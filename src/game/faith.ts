@@ -2,7 +2,7 @@
 //  · ⛪ 신앙 센터·순례관: 우리 도시 민심 +(단계×0.6), 세계 영향력 문화 갈래 +
 //  · 🤝 종교 간 대화 센터: 점령지 민심 +(단계×1), 다른 신앙 도시 저항 ↓(장악도 저항 확률 × (1 − 0.1×단계))
 //  · 🏛️ 고대 성지 수호소: 세계 영향력 문화·외교 갈래 +, 단계마다 관광 수입 조금
-// 그림은 /mnt/project-files/guides/faith-art(faith-<id>-<단계>.png). 그림이 오기 전에는 글자 아이콘.
+// 그림(11-29 넣음): src/assets/icons/faith-<id>-<단계>.webp · faith-icon-<신앙>.webp, 성지 scenes/scene-holy-site.webp. 없으면 글자 아이콘.
 import type { GameState } from './state';
 import { budgetPerDay } from './state';
 import { registerCityLoyaltyRows } from './civ';
