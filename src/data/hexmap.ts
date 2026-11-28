@@ -6,6 +6,7 @@
 // 배치는 정해진 규칙(목표 자리에 가장 가까운 빈 곳)으로 계산하므로 언제나 같은 결과가 나온다.
 import { COUNTRIES, type Country } from './world';
 import type { Res } from './economy';
+import { BASE_CITY_N, MAIN_N, MAIN_N_DEFAULT } from './citiesMore';
 import { CITY_LONLAT, islandXY } from './realmap';
 
 export const HEX_SIZE = 5.2;
@@ -67,6 +68,14 @@ const LATE1 = new Set(['tw', 'pl', 'ph', 'pk', 'sa']);
 const LATE2 = new Set(['eg', 'ng', 'za', 'et', 'dz', 'br', 'ar', 'co', 've', 'cl', 'au', 'ca', 'mx', 'fr', 'it', 'es', 'gr', 'fi']);
 const LATE = new Set([...LATE1, ...LATE2]);
 export function citySizesOf(countryId: string, n: number): CitySize[] {
+  // 11-29 새 도시(citiesMore.ts): 주요 도시는 중도시, 지방 도시는 소도시
+  const base0 = BASE_CITY_N[countryId] ?? n;
+  if (n > base0) {
+    const head = citySizesOf(countryId, base0);
+    const main = MAIN_N[countryId] ?? MAIN_N_DEFAULT;
+    for (let i = base0; i < n; i++) head.push(i - base0 < main ? 3 : 2);
+    return head;
+  }
   // 11-24: 대장 고향 여수·순천·익산은 중도시(칸 271)
   // 11-25: 점령 도시·내정 도시 나누며 도시 67곳 추가. 원래 도시 크기는 그대로, 새 도시는 뒤에 붙음
   const old = OLD_CITY_N[countryId] ?? n;
@@ -302,6 +311,11 @@ function build() {
   };
   const placeJob = (j: Job) => {
     const id = `${j.country.id}-${j.idx}`;
+    // 11-29 새 도시 535곳은 육각 땅을 차지하지 않음(세계지도는 실제 위치, 도시 화면은 cityMap.ts). 크기·자리만
+    if (j.idx >= (BASE_CITY_N[j.country.id] ?? Infinity)) {
+      centers[id] = { ...j.target, size: j.size };
+      return;
+    }
     const n = SIZE_TILES[j.size];
     const ok = (h: Hex) => free([h], landGroup(j.country));
     let done: { c: Hex; tiles: Hex[] } | null = null;

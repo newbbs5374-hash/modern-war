@@ -2,6 +2,7 @@
 // 가까운 미래. 처음엔 모두 평화롭지만 자원·바닷길 다툼으로 긴장이 쌓여 전쟁이 날 수 있다.
 // 지도는 게임용으로 줄인 세계지도(지역 5개). 지도자는 실제 같은 가상 인물(data/leaders.ts).
 // 나라 id(us, kr…)는 그림 파일 이름(leader-kr.png 등)에도 쓰므로 바꾸지 않는다.
+import { MORE_CITIES } from './citiesMore';
 
 export type ContinentId = 'eurona' | 'norga' | 'sahar' | 'asien' | 'amern' | 'namer' | 'afric' | 'samer';
 export type BlocId = 'pacific' | 'continental' | 'europe' | 'independent';
@@ -420,6 +421,9 @@ export const COUNTRIES: Country[] = [
     shapes: [{ x: 200, y: 40, w: 30, h: 50 }],
   }),
 ];
+
+// 11-29 도시 2.5배: 새 도시를 나라 도시 목록 뒤에 붙임(옛 도시 id 그대로)
+for (const c of COUNTRIES) for (const m of MORE_CITIES[c.id] ?? []) if (!c.cities.includes(m[0])) c.cities.push(m[0]);
 
 export type Relation = '전쟁' | '휴전' | '연합' | '중립';
 

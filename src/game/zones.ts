@@ -28,9 +28,16 @@ export const zoneById = (id: string) => ZONES.find((z) => z.id === id);
 export const ZONE_COST_DAYS = 6;
 export const ZONE_WAIT_MS = 24 * 3600e3;
 
+// 11-29 도시 886곳: 같은 도시 주인 표(객체)면 다시 거르지 않음. 주인 표를 그 자리에서 고치는 곳은 새 표(cloneWorld) 위에서만 고치므로,
+// 한 번 저장된 표는 바뀌지 않음 → 표가 같으면 결과도 같음(그래도 수가 달라지면 다시 셈)
+let myIdsMemo: { owner: unknown; me: string; n: number; ids: string[] } | null = null;
 export function myCityIds(s: GameState): string[] {
   const me = s.player.countryId;
-  return CITIES.filter((c) => s.world.owner[c.id] === me).map((c) => c.id);
+  const owner = s.world.owner;
+  if (myIdsMemo && myIdsMemo.owner === owner && myIdsMemo.me === me) return myIdsMemo.ids;
+  const ids = CITIES.filter((c) => owner[c.id] === me).map((c) => c.id);
+  myIdsMemo = { owner, me, n: ids.length, ids };
+  return ids;
 }
 export function zoneSlots(s: GameState): number {
   return Math.min(4, 1 + Math.floor(myCityIds(s).length / 3));

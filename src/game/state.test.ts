@@ -12,7 +12,7 @@ const HOUR = 60 * 60 * 1000;
 describe('세계 데이터', () => {
   it('나라 36개(11-27 새 나라 18개), 도시 8~13개·점령 도시 5~6개(11-25, 11-26 미국·중국·러시아는 더 많음), 대륙 8개', () => {
     expect(COUNTRIES).toHaveLength(36);
-    const big: Record<string, [number, number]> = { us: [20, 8], cn: [16, 7], ru: [15, 6] };
+    const big: Record<string, [number, number]> = { us: [50, 8], cn: [42, 7], ru: [36, 6] };
     for (const c of COUNTRIES) {
       const front = CITIES.filter((x) => x.home === c.id && x.front).length;
       if (big[c.id]) {
@@ -20,8 +20,9 @@ describe('세계 데이터', () => {
         expect(front, c.id).toBe(big[c.id][1]);
         continue;
       }
-      expect(c.cities.length).toBeGreaterThanOrEqual(8);
-      expect(c.cities.length).toBeLessThanOrEqual(13);
+      // 11-29 도시 2.5배(최소 20, 한국 39)
+      expect(c.cities.length, c.id).toBeGreaterThanOrEqual(20);
+      expect(c.cities.length, c.id).toBeLessThanOrEqual(c.id === 'kr' ? 39 : 35);
       expect(front, c.id).toBeGreaterThanOrEqual(5);
       expect(front, c.id).toBeLessThanOrEqual(6);
     }

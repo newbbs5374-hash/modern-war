@@ -2,6 +2,7 @@
 import { COUNTRIES } from './world';
 import { CITY_HEX, type CitySize } from './hexmap';
 import { CITY_LONLAT, project } from './realmap';
+import { BASE_CITY_N, MAIN_N, MAIN_N_DEFAULT, MORE_CITIES } from './citiesMore';
 
 /** 수입 무게: 대도시 1.5 · 중도시 1.2 · 소도시 1 */
 const VALUE: Record<CitySize, number> = { 4: 1.5, 3: 1.2, 2: 1 };
@@ -22,7 +23,13 @@ export interface City {
   front: boolean;
   /** 따라가는 점령 도시 id(점령 도시는 자기 자신). 내정 도시는 이 도시 주인을 따라감 */
   hub: string;
+  /** 11-29 도시 3단계: 거점(점령 도시) · 주요 도시 · 지방 도시(새 도시, 가벼운 내정) */
+  tier: CityTier;
 }
+export type CityTier = 'front' | 'main' | 'local';
+export const TIER_NAME: Record<CityTier, string> = { front: '거점 도시', main: '주요 도시', local: '지방 도시' };
+/** 11-29 새 도시 수입 무게: 주요 1 · 지방 0.6(나라 예산은 '가진 도시 ÷ 처음 도시' 비율이라 도시가 늘어도 예산이 부풀지 않음) */
+const MORE_VALUE = { main: 1, local: 0.6 };
 
 /** 나라별 점령 도시(11-25 대장 결정). 나머지는 내정 도시 */
 export const FRONT_CITIES: Record<string, string[]> = {
@@ -71,8 +78,11 @@ export const CITIES: City[] = COUNTRIES.flatMap((c) =>
     const h = CITY_HEX[id];
     // 세계지도 자리 = 실제 위치(육각 칸 자리는 CITY_HEX, 도시·전투 화면용)
     const p = project(...CITY_LONLAT[name]);
-    const front = i === 0 || (FRONT_CITIES[c.id] ?? c.cities).includes(name);
-    return { id, name, home: c.id, capital: i === 0, size: h.size, value: VALUE[h.size], x: p.x, y: p.y, front, hub: id };
+    const front = i === 0 || (FRONT_CITIES[c.id] ?? c.cities.slice(0, BASE_CITY_N[c.id])).includes(name);
+    const more = i - (BASE_CITY_N[c.id] ?? Infinity);
+    const tier: CityTier = front ? 'front' : more < 0 ? 'main' : more < (MAIN_N[c.id] ?? MAIN_N_DEFAULT) ? 'main' : 'local';
+    const value = more < 0 ? VALUE[h.size] : MORE_VALUE[tier === 'local' ? 'local' : 'main'];
+    return { id, name, home: c.id, capital: i === 0, size: h.size, value, x: p.x, y: p.y, front, hub: id, tier };
   }),
 );
 // 내정 도시 → 실제 거리로 가장 가까운 같은 나라 점령 도시
@@ -126,6 +136,8 @@ export const COASTAL_CITIES: ReadonlySet<string> = new Set([
   '아테네', '테살로니키', '파트라스', '헤라클리온', '로도스', '알렉산드루폴리스', '미틸레네',
   '헬싱키', '투르쿠', '오울루', '바사',
 ]);
+// 11-29 새 도시 중 바닷가
+for (const list of Object.values(MORE_CITIES)) for (const m of list) if (m[3]) (COASTAL_CITIES as Set<string>).add(m[0]);
 /** 도시가 바다에 닿았는지(분쟁 지역처럼 도시가 아닌 곳은 늘 바닷가) */
 export function isCoastalCity(id: string): boolean {
   const c = CITIES.find((x) => x.id === id);
@@ -140,6 +152,8 @@ export function cityById(id: string): City {
 }
 
 /** 나라가 처음 가진 도시 무게 합 */
+const homeValues = new Map<string, number>();
+for (const c of CITIES) homeValues.set(c.home, (homeValues.get(c.home) ?? 0) + c.value);
 export function homeValue(countryId: string): number {
-  return CITIES.filter((c) => c.home === countryId).reduce((s, c) => s + c.value, 0);
+  return homeValues.get(countryId) ?? 0;
 }

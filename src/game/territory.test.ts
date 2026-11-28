@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CITIES, cityById } from '../data/cities';
 import { COUNTRIES } from '../data/world';
-import { newWorld } from './world';
+import { newWorld, syncFollowers } from './world';
 import { inProv, landCount, landOwners, noteCapture, provinces, provincesOf } from './territory';
 
 describe('도(주·성) 땅', () => {
@@ -26,6 +26,7 @@ describe('도(주·성) 땅', () => {
     const before = landCount(w, 'kr');
     noteCapture(w, busan.id, 'jp');
     w.owner[busan.id] = 'jp';
+    syncFollowers(w); // 11-29 부산을 따르는 새 도시도 함께 넘어감
     const o = landOwners(w);
     expect(landCount(w, 'kr')).toBeLessThan(before - 1);
     const seoulProv = provinces().find((p) => p.c === 'kr' && inProv(p, seoul.x, seoul.y))!;
@@ -33,6 +34,7 @@ describe('도(주·성) 땅', () => {
     // 되찾으면 원래대로
     noteCapture(w, busan.id, 'kr');
     w.owner[busan.id] = 'kr';
+    syncFollowers(w);
     expect(landCount(w, 'kr')).toBe(before);
   });
 });

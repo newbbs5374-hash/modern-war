@@ -13,6 +13,8 @@ import {
   voronoiCells,
 } from "./realmap";
 import { COUNTRIES } from "./world";
+import { BASE_CITY_N } from './citiesMore';
+import { isCoastalCity } from './cities';
 
 describe("현실 세계지도", () => {
   it("13개 나라 모양이 모두 있음", () => {
@@ -22,6 +24,11 @@ describe("현실 세계지도", () => {
   it("모든 도시가 지도 안, 대부분 땅 위", () => {
     let land = 0;
     for (const c of CITIES) {
+      // 11-29 새 도시 535곳: 땅 모양 밖이면 바닷가·섬 도시여야 함
+      if (Number(c.id.split('-')[1]) >= BASE_CITY_N[c.home]) {
+        if (!isLand(c.x, c.y)) expect(isCoastalCity(c.id), c.name).toBe(true);
+        continue;
+      }
       expect(c.x).toBeGreaterThan(0);
       expect(c.x).toBeLessThan(GEO.W);
       expect(c.y).toBeGreaterThan(0);
@@ -30,7 +37,7 @@ describe("현실 세계지도", () => {
     }
     // 11-26 새 나라: 작은 섬(마궁·바스코)·바닷가(다바오·삼보앙가·지잔)는 거친 땅 모양 밖일 수 있음
     // 11-27 새 나라 18개: 바닷가·섬 도시(후르가다·더반·툴롱·팔마·로도스 등 19곳)도 거친 땅 모양 밖일 수 있음
-    expect(land).toBeGreaterThanOrEqual(CITIES.length - 34);
+    expect(land).toBeGreaterThanOrEqual(CITIES.filter((c) => Number(c.id.split('-')[1]) < BASE_CITY_N[c.home]).length - 34);
   });
   it("분쟁 지역·성지는 바다 위(다른 나라 땅과 겹치지 않음)", () => {
     for (const id of Object.keys(ISLAND_LONLAT)) {
