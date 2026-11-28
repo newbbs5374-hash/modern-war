@@ -54,6 +54,7 @@ import { secOf } from '../game/security';
 import { wcById, wcOf } from '../game/worldCrisis';
 import { DayPlan, TodoList, TreeScreen, dayFree, todoCount } from './TreeScreen';
 import { snsUnread } from '../game/leaderSns';
+import { OccupiedMap, occupiedLands } from './OccupiedMap';
 
 export interface GameActions {
   claim: () => void;
@@ -103,6 +104,7 @@ export function HomeScreen(props: ScreenProps) {
   const [crisisOpen, setCrisisOpen] = useState(false);
   const [ordersOpen, setOrdersOpen] = useState(false);
   const [snsOpen, setSnsOpen] = useState(false);
+  const [occOpen, setOccOpen] = useState(false);
   const crisis = crisisOf(state).open;
   const gstep = guideStep(state);
   const gready = !!gstep && gstep.done(state);
@@ -199,6 +201,7 @@ export function HomeScreen(props: ScreenProps) {
       {crisisOpen && crisis && <CrisisModal state={state} apply={actions.apply} onClose={() => setCrisisOpen(false)} />}
       {snsOpen && <SnsPhone state={state} actions={actions} onClose={() => setSnsOpen(false)} />}
       {ordersOpen && <OrdersModal state={state} apply={actions.apply} onClose={() => setOrdersOpen(false)} />}
+      {occOpen && <OccupiedMap world={state.world} me={me.id} atWar={wars.length > 0} dayMode={dayMode} onDayMode={setDayMode} onCity={setCityPick} onClose={() => setOccOpen(false)} />}
       {cityPick && <CityModal {...props} id={cityPick} atWar={wars.length > 0} onClose={() => setCityPick(null)} />}
       {brfOpen && <BriefingModal state={state} onClose={() => setBrfOpen(false)} goTab={goTab} />}
 
@@ -217,6 +220,15 @@ export function HomeScreen(props: ScreenProps) {
             {wars.length > 0 ? `전쟁 ${wars.length}` : `긴장 ${tension}%`}
           </small>
         </button>
+        {/* 11-29 대장 요청: 레이더 밑 점령도시 버튼 → 점령한 나라 지도 */}
+        {(() => {
+          const n = occupiedLands(state.world, me.id).reduce((s, l) => s + l.mine, 0);
+          return (
+            <button className="occ-btn" onClick={() => setOccOpen(true)} aria-label={`점령도시 ${n}곳`}>
+              🏴 점령도시{n > 0 && <em>{n}</em>}
+            </button>
+          );
+        })()}
       </div>
       {pop === 'urgent' && (
         <Modal title="급한 일" icon="🚨" onClose={() => setPop(null)}>
