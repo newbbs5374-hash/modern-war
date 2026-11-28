@@ -1800,7 +1800,12 @@ html[data-map-still] .hl-wx i { animation: none !important; }
 .ctl-gar button small { display: block; font-size: 10px; }
 .faith-list { display: flex; flex-direction: column; gap: 6px; }
 .faith-row { display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
-.faith-ico { font-size: 26px; width: 36px; text-align: center; }
+.faith-ico { font-size: 26px; width: 56px; flex: none; text-align: center; }
+.faith-ico img { width: 56px; height: 56px; object-fit: contain; display: block; }
+.faith-ico img.dim { opacity: 0.45; filter: grayscale(0.6); }
+.faith-holy { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 6px; }
+.faith-me { display: flex; align-items: center; gap: 6px; }
+.faith-sym { width: 32px; height: 32px; object-fit: contain; flex: none; }
 .faith-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .faith-row button small { display: block; font-size: 10px; }
 .inf-rank { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
