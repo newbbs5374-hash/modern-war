@@ -911,7 +911,8 @@ function landingCraft(ship,s){ // 상륙정: 배에서 해안까지
 
 /* ───────── 화면 후처리: 외곽선 · 구석 그늘 · 빛 번짐 · 색 보정 ─────────
    장면을 한 번 그림판(렌더 타깃)에 그린 다음, 깊이 정보를 읽어서 다듬어 화면에 냄 */
-const post={on:true,ok:true,auto:true,fpsT:0,fpsN:0,fpsSum:0};
+// 11-29 대장 요청: 모든 3D 전투(훈련 포함)는 효과 끈 상태로 시작(버튼으로 켤 수 있음)
+const post={on:false,ok:true,auto:false,fpsT:0,fpsN:0,fpsSum:0};
 let rtScene=null, rtA=null, rtB=null;
 const fsScene=new THREE.Scene(), fsCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 const fsQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),null); fsQuad.frustumCulled=false; fsScene.add(fsQuad);
