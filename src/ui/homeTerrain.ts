@@ -74,7 +74,7 @@ export interface HomeTerrain {
   /** 도(시·주·성) 경계(본부 좌표) */
   inner: string;
   /** 우리나라 도 모양(본부 좌표): 빼앗긴 도를 색칠할 때 씀 */
-  provs: Array<{ id: string; name: string; d: string }>;
+  provs: Array<{ id: string; name: string; d: string; x: number; y: number; a: number }>;
   onLand: (x: number, y: number) => boolean;
   /** 배가 도는 바다 길(화면 안에 바다가 없으면 null) */
   seaLoop: string | null;
@@ -165,7 +165,10 @@ export function homeTerrain(countryId: string): HomeTerrain {
       return `${x.toFixed(1)},${y.toFixed(1)}`;
     });
   const inner = toT(countryId === 'kr' ? KR_INNER : (GEO_PROV_INNER[countryId] ?? ''));
-  const provs = provincesOf(countryId).map((p) => ({ id: p.id, name: p.name, d: toT(p.d) }));
+  const provs = provincesOf(countryId).map((p) => {
+    const [x, y] = T(p.x, p.y);
+    return { id: p.id, name: p.name, d: toT(p.d), x, y, a: p.a * s * s };
+  });
   const cityPos: Record<string, [number, number]> = {};
   const far: string[] = [];
   mine.forEach((c, i) => {

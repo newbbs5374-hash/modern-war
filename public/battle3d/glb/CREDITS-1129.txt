@@ -1,0 +1,13 @@
+11-29 새 병과 3D 모형 (Sketchfab, 게임용으로 줄이고 방향 맞춤)
+Eng.glb · Tank (Combat engineering vehicle) · zhe_kan · CC-BY-4.0 · https://sketchfab.com/3d-models/tank-combat-engineering-vehicle-71bcc2f9bd1c4944abcc7eea3b81484e
+Hgv.glb · Fattah hypersonic missile · Mehdi Shahsavan · CC-BY-4.0 · https://sketchfab.com/ahmagh2e
+Mpa.glb · Boeing P-8 Poseidon · Spark_Customs · CC-BY-4.0 · https://sketchfab.com/3d-models/boeing-p-8-poseidon-8d6b86e382414a7a9e026099e621ace6
+Ewa.glb · Low poly 1:1 EA18G Growler · Yi Tsung Lee · Sketchfab Standard · https://sketchfab.com/3d-models/low-poly-11-ea18g-growler-344cc000ff614afeba2508054fe7d354
+Swarm.glb · Military drone · Yahor Yurkavets · CC-BY-4.0 · https://sketchfab.com/3d-models/military-drone-d65ebf8175c34ffaa176ce1d443b645f
+Tanker.glb · Boeing KC-46 Pegasus · Spark_Customs · CC-BY-4.0 · https://sketchfab.com/3d-models/boeing-kc-46-pegasus-32ade9488bd745dcbd9ea7dd43ebeb0d
+Cuas.glb · Air defence (free) · CG Lads · CC-BY-4.0 · https://sketchfab.com/CGlads
+Ugv.glb · UGV Ratel X · FLIGHTCLUB · CC-BY-4.0 · https://sketchfab.com/3d-models/ugv-ratel-x-e36e98026ccc4ced8c62bac33ee2fa5c
+Marine.glb · Modern tactical soldier · ItsKrish7 · CC-BY-4.0
+Mlay.glb · M21 Patrol Boat · gogiart · CC-BY-4.0 · https://sketchfab.com/3d-models/m21-patrol-boat-598d3938b4214f2e9f385c29b3a3744a
+EBoat.glb · CB-90 Fast Class Assault Craft · DIGITAL01 · CC-BY-4.0 · https://sketchfab.com/3d-models/cb-90-fast-class-assault-craft-1a674c118767487a8d0f63063be9d87c
+Tech.glb · Pick-up Truck Improvised Fighting Vehicle · Mateusz Woliński · Sketchfab Standard · https://sketchfab.com/3d-models/pick-up-truck-improvised-fighting-vehicle-bc5604e0a7b341909de1077d0b3bc176

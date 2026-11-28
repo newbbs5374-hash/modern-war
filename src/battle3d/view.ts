@@ -272,6 +272,8 @@ const GLB_FILES={tank:"K2",spg:"K9",heli:"Apache",jet:"KF21",
   inf:"Inf",ifv:"IFV",aa:"Biho",hack:"EW",dd:"Sejong",sub:"SonWonil",ssn:"SSN",lha:"LHA",laser:"Zumwalt",bomber:"B2",missile:"Tomahawk",drone:"Shahed",cvjet:"F18",
   ruinH:"RuinHouse",ruinB:"RuinBig",ruinP:"RuinPack",barrier:"Barrier",dBunker:"DefBunker",dSand:"DefSandbag",dHedge:"DefHedgehog",dRadar:"DefRadar",
   // 11-26 새 병과 모형(Sketchfab CC BY, 대장이 받아 줌) · 항공모함(Gerald Ford)
+  // 11-29 새 병과 모형(Sketchfab, 대장이 받아 줌) — 없으면 예전처럼 비슷한 모형(look)을 빌려 씀
+  eng:"Eng",hgv:"Hgv",mpa:"Mpa",ewa:"Ewa",swarm:"Swarm",tanker:"Tanker",cuas:"Cuas",ugv:"Ugv",marine:"Marine",mlay:"Mlay",eboat:"EBoat",tech:"Tech",
   bm:"BM",mlrs:"MLRS",sam:"SAM",csm:"CSM",uav:"UAV",f35:"F35",awacs:"AWACS",gunship:"Gunship",aav:"AAV",ford:"Ford",
   tree1:"CommonTree_1",tree2:"CommonTree_2",tree3:"CommonTree_3",tree4:"CommonTree_4",tree5:"CommonTree_5",pine1:"PineTree_1",pine2:"PineTree_2",pine3:"PineTree_3",birch:"BirchTree_1",
   rock1:"Rock_1",rock2:"Rock_2",rock3:"Rock_3",rock5:"Rock_5",mrock:"Rock_Moss_1",bush:"Bush_1",bush2:"Bush_2",grass:"Grass",dead:"CommonTree_Dead_1",stump:"TreeStump",log:"WoodLog",
@@ -284,6 +286,7 @@ const GLB_FIT={tank:{rot:Math.PI,len:1.4},spg:{rot:0,len:1.6},heli:{rot:-Math.PI
   lha:{rot:Math.PI/2,len:3.4},laser:{rot:0,len:2.6},bomber:{rot:0,len:3.2},missile:{rot:0,len:1.1},drone:{rot:Math.PI,len:.85},cvjet:{rot:Math.PI,len:1.9},
   ruinH:{h:1.6},ruinB:{h:2.4},ruinP:{h:1.9},barrier:{len:.9},dBunker:{len:1.1},dSand:{len:1.3},dHedge:{h:.32},dRadar:{len:1.4},
   bm:{rot:Math.PI,len:1.95},mlrs:{rot:Math.PI,len:1.7},sam:{rot:-Math.PI/2,len:1.75},csm:{rot:0,len:1.75},aav:{rot:0,len:1.45},
+  eng:{len:1.45},hgv:{h:1.5},mpa:{len:3},ewa:{len:1.9},swarm:{len:.75},tanker:{len:3.2},cuas:{len:1.3},ugv:{len:1.05},marine:{h:.5},mlay:{len:2.1},eboat:{len:1.5},tech:{len:1.2},
   uav:{rot:Math.PI,len:2.3},f35:{rot:Math.PI,len:1.8},awacs:{rot:Math.PI/2,len:3.1},gunship:{rot:Math.PI,len:2.7},ford:{rot:0,len:3.9},
   tree1:{h:2},tree2:{h:2.2},tree3:{h:2},tree4:{h:1.9},tree5:{h:1.8},pine1:{h:2.1},pine2:{h:2.4},pine3:{h:2.3},birch:{h:2.2},
   rock1:{len:.5},rock2:{len:.55},rock3:{len:.5},rock5:{len:.7},mrock:{h:.6},bush:{h:.5},bush2:{h:.45},grass:{h:.28},dead:{h:1.7},stump:{len:.45},log:{len:.9},
@@ -353,9 +356,9 @@ function glb(k,side){
 }
 
 /* ───────── 유닛 모형 (모형 단위, 나중에 SC배로 줄임) ───────── */
-function soldier(side,spec){
+function soldier(side,spec,key){
   const P=PAL[side], cloth=tm(side,"cloth");
-  const gs=glb("inf",side); // 11-27 실제 병사 모형(Kolos Studios) — 다리는 따로 안 움직이고 몸 전체가 걸음에 맞춰 들썩임
+  const gs=glb(key||"inf",side); // 11-27 실제 병사 모형(Kolos Studios) — 다리는 따로 안 움직이고 몸 전체가 걸음에 맞춰 들썩임
   if(gs){const g=new THREE.Group();if(spec)gs.traverse(m=>{if(m.isMesh)m.material=Array.isArray(m.material)?m.material.map(()=>MAT.black):MAT.black;});g.add(gs);g.userData.legs=[new THREE.Object3D(),new THREE.Object3D()];return dyn(g);}
   const g=new THREE.Group();
   const legs=[-.035,.035].map(x=>{const pv=dyn(new THREE.Group());pv.position.set(x,.14,0);pv.add(box(.05,.14,.06,spec?MAT.black:MAT.pants,0,-.07,0),box(.055,.035,.08,MAT.track,0,-.13,.01));g.add(pv);return pv;});
@@ -367,16 +370,16 @@ function soldier(side,spec){
   g.add(box(.025,.035,.26,MAT.metal,.03,.23,.1),box(.02,.05,.03,MAT.metal,.03,.195,.08),box(.014,.014,spec?.14:.08,MAT.metal,.03,.235,spec?.28:.26));
   g.userData.legs=legs; g.scale.setScalar(1.25); return dyn(g);
 }
-const NEW_GLB=new Set(["bm","mlrs","sam","csm","uav","f35","awacs","gunship","aav","cv","ifv","aa","hack","dd","lha","laser"]);
+const NEW_GLB=new Set(["eng","hgv","mpa","ewa","swarm","tanker","cuas","ugv","mlay","boat","tech","bm","mlrs","sam","csm","uav","f35","awacs","gunship","aav","cv","ifv","aa","hack","dd","lha","laser"]);
 function makeModel(kind,side){
-  if(DEF[kind].look){const m=makeModel(DEF[kind].look,side);if(DEF[kind].lookScale)m.root.scale.multiplyScalar(DEF[kind].lookScale);if(DEF[kind].ally){m.parts.ring.material.color.setHex(0x5dffb0);m.parts.hpf.material.color.setHex(0x5dffb0);}if(DEF[kind].swarm&&m.parts.plane){const pl=m.parts.plane;pl.scale.setScalar(.6);for(const[ox,oz]of[[.55,.3],[-.55,.3],[.32,-.5],[-.32,-.5],[0,.65],[0,-.15]]){const c=pl.clone();c.position.x+=ox;c.position.z+=oz;c.position.y+=(ox*oz)*.4;c.scale.setScalar(.5);pl.parent.add(c);}}return m;}
+  if(DEF[kind].look&&!(GLB[kind==="boat"?"eboat":kind]&&NEW_GLB.has(kind))&&!(kind==="marine"&&GLB.marine)){const m=makeModel(DEF[kind].look,side);if(DEF[kind].lookScale)m.root.scale.multiplyScalar(DEF[kind].lookScale);if(DEF[kind].ally){m.parts.ring.material.color.setHex(0x5dffb0);m.parts.hpf.material.color.setHex(0x5dffb0);}if(DEF[kind].swarm&&m.parts.plane){const pl=m.parts.plane;pl.scale.setScalar(.6);for(const[ox,oz]of[[.55,.3],[-.55,.3],[.32,-.5],[-.32,-.5],[0,.65],[0,-.15]]){const c=pl.clone();c.position.x+=ox;c.position.z+=oz;c.position.y+=(ox*oz)*.4;c.scale.setScalar(.5);pl.parent.add(c);}}return m;}
   const P=PAL[side], hull=tm(side,"hull"), dark=tm(side,"dark"), light=tm(side,"light"), ship=tm(side,"ship"), deck=tm(side,"deck");
   const root=new THREE.Group(), body=new THREE.Group(); root.add(body);
   const parts={body}; const d=DEF[kind];
   const gk=d.model||kind;
   const gm=(gk==="tank"||gk==="spg"||gk==="jet"||gk==="heli")?glb(gk,side):gk==="cvjet"?glb("cvjet",side):null;
   // 11-26 새 병과·항공모함: 받은 모형이 있으면 그것, 없으면 아래 코드 모형
-  const NG=NEW_GLB.has(kind)?glb(kind==="cv"?"ford":kind,side):null;
+  const NG=NEW_GLB.has(kind)?glb(kind==="cv"?"ford":kind==="boat"?"eboat":kind,side):null;
   if(NG&&d.dom!=="air"){
     body.add(NG); parts.model=true;
     if(kind==="cv"){parts.ship=true;parts.muzzle=new THREE.Vector3(.4,.8,0);}
@@ -388,6 +391,7 @@ function makeModel(kind,side){
   }else if(NG){
     const pl=dyn(new THREE.Group()); pl.position.set(kind==="uav"?.8:kind==="gunship"?1.3:0,d.y,0); pl.add(NG); body.add(pl);
     if(d.jet){const glow=new THREE.Mesh(new THREE.SphereGeometry(.07,6,4),fireMat);glow.position.set(0,.05,-.9);if(kind!=="awacs")pl.add(glow);}
+    if(d.swarm){pl.scale.setScalar(.6);for(const[ox,oz]of[[.55,.3],[-.55,.3],[.32,-.5],[-.32,-.5],[0,.65],[0,-.15]]){const c=pl.clone();c.position.x+=ox;c.position.z+=oz;c.position.y+=(ox*oz)*.4;c.scale.setScalar(.5);body.add(c);}}
     parts.plane=pl; parts.loiter=kind==="uav"||kind==="gunship"; parts.muzzle=new THREE.Vector3(pl.position.x,d.y,.8);
   }else if(gm&&(kind==="tank"||kind==="spg")){
     body.add(gm); parts.model=true; parts.muzzle=kind==="tank"?new THREE.Vector3(0,.42,1.05):new THREE.Vector3(0,.7,1.15);
@@ -408,10 +412,10 @@ function makeModel(kind,side){
     [-.32,.32].forEach(x=>{const pod=cyl(.05,.05,.32,dark,6);pod.rotation.x=Math.PI/2;pod.position.set(x,-.22,.15);h.add(pod);});
     const rot=dyn(new THREE.Group()); rot.position.y=gm?.22:.2; rot.add(box(1.9,.015,.06,MAT.metal,0,0,0),box(.06,.015,1.9,MAT.metal,0,0,0)); h.add(rot);
     parts.heli=h; parts.rot=[rot]; parts.muzzle=new THREE.Vector3(0,d.y,.6);
-  }else if(kind==="inf"||kind==="sf"){
+  }else if(kind==="inf"||kind==="sf"||kind==="marine"){
     parts.men=[];
     const off=kind==="sf"?[[0,.2],[-.24,-.1],[.24,-.1]]:[[0,.24],[-.26,0],[.26,0],[0,-.26]];
-    off.forEach(([x,z])=>{const s=soldier(side,kind==="sf");s.position.set(x,0,z);s.userData.base=new THREE.Vector3(x,0,z);body.add(s);parts.men.push(s);});
+    off.forEach(([x,z])=>{const s=soldier(side,kind==="sf",kind==="marine"?"marine":"inf");s.position.set(x,0,z);s.userData.base=new THREE.Vector3(x,0,z);body.add(s);parts.men.push(s);});
     parts.muzzle=new THREE.Vector3(0,.3,.4);
   }else if(kind==="ifv"){
     body.add(box(.74,.3,1.3,hull,0,.32,0),box(.6,.16,.36,hull,0,.4,.62),box(.76,.05,1.32,dark,0,.48,-.02),box(.5,.18,.04,dark,0,.3,-.66));
@@ -911,7 +915,8 @@ function landingCraft(ship,s){ // 상륙정: 배에서 해안까지
 
 /* ───────── 화면 후처리: 외곽선 · 구석 그늘 · 빛 번짐 · 색 보정 ─────────
    장면을 한 번 그림판(렌더 타깃)에 그린 다음, 깊이 정보를 읽어서 다듬어 화면에 냄 */
-const post={on:true,ok:true,auto:true,fpsT:0,fpsN:0,fpsSum:0};
+// 11-29 대장 요청: 모든 3D 전투(훈련 포함)는 효과 끈 상태로 시작(버튼으로 켤 수 있음)
+const post={on:false,ok:true,auto:false,fpsT:0,fpsN:0,fpsSum:0};
 let rtScene=null, rtA=null, rtB=null;
 const fsScene=new THREE.Scene(), fsCam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
 const fsQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),null); fsQuad.frustumCulled=false; fsScene.add(fsQuad);

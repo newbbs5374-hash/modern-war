@@ -1,17 +1,14 @@
 // 본부 배경: 살아 있는 우리나라 지도. 땅은 수도 둘레 실제 해안선(homeTerrain.ts).
 // - 두 손가락/휠로 확대·축소, 끌어서 이동, 도시를 누르면 가까이 가서 정보 팝업
-// - 평소: 도로에 자동차·버스, 바다에 배, 하늘에 여객기, 구름 그림자, 흐르는 강, 실제 시각에 맞춘 낮·밤과 불빛
-// - 전쟁 때만: 공격받는 도시에 연기·불꽃, 군 차량 행렬, 전투기 / 빼앗긴 도시에는 상대 깃발
+// - 평소: (11-29 도로·차량·건물 무리 지움, 행정구역 경계선·실제 주요 고속도로·랜드마크만) 구름 그림자, 흐르는 강, 실제 시각에 맞춘 낮·밤과 불빛
+// - 전쟁 때만: 공격받는 도시에 연기·불꽃 / 빼앗긴 도시에는 상대 깃발
 // 꾸밈 그림: src/assets/field/land-*.png 가 있으면 건물·나무·산을 그 그림으로 그림(명령문 src/assets/field/LAND.md). 도로·강·차량·날씨·전쟁 연출은 그대로 코드로 그림.
-import { Carrier, Escort } from './units';
-import { Mover } from './mover';
 import { MapMotionButton, useMapMotion } from './mapMotion';
-import { iconArt } from './iconArt';
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type WheelEvent as RWheelEvent } from 'react';
 import { CITIES, type City } from '../data/cities';
 import { CITY_DEFENSE_MAX } from '../game/balance';
 import { FLAG_DEF } from './flag';
-import { CITY_LANDMARK, LAND_ART, fieldArt, landPick } from './fieldArt';
+import { CITY_LANDMARK, LAND_ART, fieldArt } from './fieldArt';
 import type { WorldState } from '../game/world';
 import { homeTerrain } from './homeTerrain';
 import { WEATHER_ICON, weatherAt } from '../game/weather';
@@ -89,37 +86,6 @@ const clampView = (v: View): View => {
   return { k, x: Math.min(0, Math.max(W - W * k, v.x)), y: Math.min(0, Math.max(H - H * k, v.y)) };
 };
 
-// 11-25 대장 요청: 하늘의 비행체를 실사 그림으로(부대·연구 그림 재사용). 그림은 오른쪽(여객기는 왼쪽)을 봄.
-const PLANE_ART = { fighter: iconArt('icon-unit-fighter'), airliner: iconArt('icon-tech-m-tanker') };
-/** 실사 비행기: 길 방향으로 돌고(rotate=auto), 그림자를 땅에 드리움. flipY = 오른쪽→왼쪽 길에서 뒤집힘 방지 */
-function PlaneArt({ kind, size, flipY = false, trail = false }: { kind: 'fighter' | 'airliner'; size: number; flipY?: boolean; trail?: boolean }) {
-  const href = PLANE_ART[kind];
-  if (!href) return null;
-  // 여객기 그림은 왼쪽을 보므로 좌우를 뒤집어 진행 방향(오른쪽)에 맞춤
-  const sx = kind === 'airliner' ? -1 : 1;
-  const sy = flipY ? -1 : 1;
-  return (
-    <g transform={`scale(${sx},${sy})`}>
-      {trail && <path d={`M${-size * 0.35 * sx},-1.2 l${-size * 1.4 * sx},0 M${-size * 0.35 * sx},1.2 l${-size * 1.4 * sx},0`} stroke="#ffffff" strokeOpacity="0.4" strokeWidth="0.9" />}
-      <image href={href} x={-size / 2} y={-size / 2} width={size} height={size} filter="url(#plane-shadow)" />
-    </g>
-  );
-}
-
-// 11-25 움직이는 것 실사 그림: 군용은 부대 그림, 민간 차·배는 대장 그림(move-*.webp, 없으면 코드 도형)
-const MOVE_ART = {
-  cars: landPick(['move-car-1', 'move-car-2', 'move-car-3']),
-  bus: fieldArt('move-bus'),
-  ferry: fieldArt('move-ferry'),
-  fishing: fieldArt('move-fishing'),
-  carrier: fieldArt('unit-carrier'),
-  escort: fieldArt('unit-destroyer'),
-  ifv: iconArt('icon-unit-ifv'),
-  tank: fieldArt('unit-tank'),
-};
-
-const CAR_COLORS = ['#f8fafc', '#ef4444', '#3b82f6', '#facc15', '#22c55e', '#a855f7', '#0ea5e9', '#f97316'];
-
 export function HomeLand(props: {
   countryId: string;
   world: WorldState;
@@ -135,8 +101,12 @@ export function HomeLand(props: {
   /** 11/28 개편: 도시 위 경보(붉은 원 + 글). 누르면 onAlert */
   alerts?: Record<string, string>;
   onAlert?: (cityId: string) => void;
+  /** 11-29 점령도시 보기: 보는 사람(내 나라). countryId 는 점령한 나라 */
+  viewer?: string;
 }) {
-  const { countryId, world, atWar, dayMode, onDayMode, onCity, focus, cityGrowth, cityTags, alerts, onAlert } = props;
+  const { countryId, world, atWar, dayMode, onDayMode, onCity, focus, cityGrowth, cityTags, alerts, onAlert, viewer } = props;
+  /** 점령도시 보기(남의 나라 지도에서 내가 가진 도시·땅을 내 색으로) */
+  const occView = !!viewer && viewer !== countryId;
   const geo = useHomeGeo(countryId);
   // 11-25 실제 위성 바탕·정밀 해안선·바다 깊이·해 방향 그림자(없으면 예전 그림 바닥)
   const sat = useHomeSat(countryId);
@@ -168,56 +138,13 @@ export function HomeLand(props: {
   // 11-25 산·숲 그림은 지웠지만, 뒤 도시 배치가 그대로이도록 같은 수만큼 난수를 씀
   for (let k = 0; k < 190; k++) r();
   const riverY = 260 + r() * 120;
-  // 도시마다 건물 무리(가운데가 높음)
-  const blocks = homeCities.map((_c, i) => {
-    const [cx, cy] = pos(i);
-    // 수도: 가운데 고층 빌딩 숲 → 바깥으로 낮은 주택가
-    const n = 64;
-    return Array.from({ length: n }, (_, j) => {
-      const a = (j / n) * Math.PI * 2 * 3 + r();
-      const d = 6 + Math.sqrt(j / n) * 80 + r() * 8;
-      const w = 6 + r() * 6;
-      const h = Math.max(5, 34 + r() * 26 - d * 0.42);
-      return { x: cx + Math.cos(a) * d - w / 2, y: cy + Math.sin(a) * d * 0.62 - h, w, h, d };
-    });
-  });
-  // 도로: 수도 ↔ 다른 도시, 그리고 이웃 도시끼리
-  const roads: Array<{ id: string; d: string; a: number; b: number }> = [];
-  const road = (a: number, b: number) => {
-    const [x1, y1] = pos(a);
-    const [x2, y2] = pos(b);
-    const mx = (x1 + x2) / 2 + (y2 - y1) * 0.18;
-    const my = (y1 + y2) / 2 - (x2 - x1) * 0.18;
-    roads.push({ id: `road-${countryId}-${a}-${b}`, d: `M${x1},${y1} Q${mx.toFixed(1)},${my.toFixed(1)} ${x2},${y2}`, a, b });
-  };
-  // 수도 순환 도로 + 수도 ↔ 다른 도시 고속도로
-  const [ccx, ccy] = CAP;
-  const ring = (rx: number, ry: number) => `M${ccx - rx},${ccy} a${rx},${ry} 0 1,0 ${rx * 2},0 a${rx},${ry} 0 1,0 ${-rx * 2},0`;
-  roads.push({ id: `road-${countryId}-ring1`, d: ring(58, 36), a: 0, b: 0 });
-  homeCities.forEach((_c, i) => {
-    if (i && !terrain.far.includes(homeCities[i].id)) road(0, i);
-  });
-
-  // 대장이 만든 꾸밈 그림(있을 때만). 없으면 아래 도형 그대로
-  const art = {
-    landmark: fieldArt(LAND_ART.landmark),
-    towers: landPick(LAND_ART.towers),
-    offices: landPick(LAND_ART.offices),
-    houses: landPick(LAND_ART.houses),
-    factory: fieldArt(LAND_ART.factory),
-    port: fieldArt(LAND_ART.port),
-    base: fieldArt(LAND_ART.base),
-    trees: landPick(LAND_ART.trees),
-    mountain: fieldArt(LAND_ART.mountain),
-  };
-  /** 건물 칸의 그림: 가운데 고층 → 중간 빌딩 → 바깥 주택 */
-  const blockArt = (d: number, j: number): string | null => {
-    const set = d < 34 ? art.towers : d < 62 ? art.offices : art.houses;
-    return set.length ? set[j % set.length] : null;
-  };
+  // 11-29 대장 요청: 도시 건물 무리·가짜 도로(수도에서 뻗는 길)·차량은 지움. 실제 주요 고속도로와 행정구역 경계선만
+  // 랜드마크 그림(있을 때만). 공용 수도 랜드마크는 내 나라 본부에서만
+  const art = { landmark: occView ? null : fieldArt(LAND_ART.landmark) };
   const lands = landOwners(world);
-  const status = homeCities.map((c) => cityStatus(c, world, countryId, atWar));
-  const hot = status.some((s) => s === '공격받음' || s === '점령당함');
+  // 도 이름: 화면에서 넓은 도만, 도시 자리와 가까우면 뺌
+  const provLabels = terrain.provs.filter((p) => p.a > 700 && p.x > 0 && p.x < W && p.y > 0 && p.y < H && !Object.values(terrain.cityPos).some(([cx, cy]) => Math.hypot(cx - p.x, cy - p.y) < 30) && !terrain.marks.some((m) => Math.hypot(m.x - p.x, m.y - p.y) < 24));
+  const status = homeCities.map((c): CityStatus => (occView && world.owner[c.id] === viewer ? '평화' : cityStatus(c, world, countryId, atWar)));
   const [moving] = useMapMotion();
   const [night, setNight] = useState(() => nightLevel(dayMode));
   useEffect(() => {
@@ -397,14 +324,9 @@ export function HomeLand(props: {
             <stop offset="0%" stopColor="#1f2937" stopOpacity="0.95" />
             <stop offset="100%" stopColor="#374151" stopOpacity="0" />
           </radialGradient>
-          {/* 배 길: 수도 가까운 실제 바다(바다가 화면에 없으면 배를 안 그림) */}
-          <path id={`coast-${countryId}`} d={terrain.seaLoop ?? 'M0,0'} />
           <clipPath id={`home-land-${countryId}`}>
             <path d={land} />
           </clipPath>
-          <path id={`air-${countryId}`} d="M-40,120 L430,40" />
-          <path id={`jet-${countryId}`} d="M430,560 C300,420 200,300 -40,200" />
-          <path id={`cap-${countryId}`} d="M-60,470 C60,560 250,640 450,560" />
         </defs>
         <g style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})`, transformOrigin: '0 0', transition: smooth ? 'transform .5s ease' : 'none' }}>
           {/* 바다 */}
@@ -476,8 +398,8 @@ export function HomeLand(props: {
             .filter((p) => (lands[p.id] ?? countryId) !== countryId)
             .map((p) => (
               <g key={p.id} pointerEvents="none">
-                <path d={p.d} fill={COUNTRY_COLORS[lands[p.id]] ?? '#ef4444'} fillOpacity="0.45" />
-                <path d={p.d} fill="url(#home-occ)" />
+                <path d={p.d} fill={COUNTRY_COLORS[lands[p.id]] ?? '#ef4444'} fillOpacity={occView && lands[p.id] === viewer ? 0.38 : 0.45} />
+                {!(occView && lands[p.id] === viewer) && <path d={p.d} fill="url(#home-occ)" />}
               </g>
             ))}
           {/* 11-25 대장 요청: 나라·도 윤곽선(흰 점선) 없앰 */}
@@ -487,10 +409,7 @@ export function HomeLand(props: {
                 {/* 실제 강 */}
                 <path d={geo.river} fill="none" stroke="#2b7fa3" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
                 <path className="river-flow" d={geo.river} fill="none" stroke="#e0f2fe" strokeWidth="0.9" strokeDasharray="3 9" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-                {/* 실제 국도(작은 나라만)·철도·고속도로 */}
-                {geo.road2 && <path d={geo.road2} fill="none" stroke="#e7dcc0" strokeOpacity="0.55" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
-                {/* 11-25: 철도의 흰 점선이 나라 경계선처럼 보여서 은은한 실선만 남김 */}
-                <path d={geo.rail} fill="none" stroke="#3b3f46" strokeOpacity="0.4" strokeWidth="0.9" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+                {/* 11-29 대장 요청: 국도·철도는 빼고 주요 고속도로만 */}
                 <path d={geo.road} fill="none" stroke="#3a3d42" strokeOpacity="0.55" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
                 <path d={geo.road} fill="none" stroke="#f3c969" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
               </g>
@@ -523,43 +442,19 @@ export function HomeLand(props: {
             </g>
           )}
 
-          {/* 도로와 차량 */}
-          {roads.map((rd) => (
-            <g key={rd.id}>
-              <path d={rd.d} fill="none" stroke="#c9c2a8" strokeWidth="7" strokeLinecap="round" opacity="0.6" />
-              <path id={rd.id} d={rd.d} fill="none" stroke="#5b5f66" strokeWidth="4" strokeLinecap="round" />
-              <path d={rd.d} fill="none" stroke="#fde68a" strokeWidth="0.6" strokeDasharray="4 4" />
+          {/* 11-29 대장 요청: 행정구역(시·도) 경계선 + 이름(도시 이름과 겹치면 뺌) */}
+          {terrain.inner && (
+            <g pointerEvents="none" clipPath={`url(#home-land-${countryId})`}>
+              <path d={terrain.inner} fill="none" stroke="#0b1220" strokeOpacity="0.45" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              <path d={terrain.inner} fill="none" stroke="#e6eef6" strokeOpacity="0.78" strokeWidth="1.1" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             </g>
-          ))}
-          {roads.flatMap((rd, ri) =>
-            [0, 1, 2].map((j) => {
-              const back = (ri + j) % 2 === 1;
-              const bus = j === 2 && ri % 2 === 0;
-              const dur = 9 + ((ri * 5 + j * 3) % 7);
-              // 11-25 실사 차량 그림(있으면): 승용차 3종·버스
-              const art = bus ? MOVE_ART.bus : MOVE_ART.cars[(ri * 3 + j) % Math.max(1, MOVE_ART.cars.length)];
-              if (art)
-                return (
-                  <Mover key={`${rd.id}-car${j}`} path={rd.d} dur={dur} begin={-j * dur / 3} tilt={35} reverse={back}>
-                    <image href={art} x={bus ? -7 : -5} y={bus ? -7 : -5} width={bus ? 14 : 10} height={bus ? 14 : 10} />
-                    {nightOn && <circle cx={bus ? 6 : 4.5} cy="1" r="1.4" fill="#fef9c3" opacity={night} />}
-                  </Mover>
-                );
-              if (!moving) return null;
-              const color = CAR_COLORS[(ri * 3 + j) % CAR_COLORS.length];
-              return (
-                <g key={`${rd.id}-car${j}`}>
-                  {bus ? <rect x="-5" y="-2" width="10" height="4" rx="1" fill="#16a34a" stroke="#052e16" strokeWidth="0.4" /> : <rect x="-3" y="-1.6" width="6" height="3.2" rx="1" fill={color} stroke="#111" strokeWidth="0.3" />}
-                  {nightOn && <circle cx={bus ? 5.5 : 3.5} cy="0" r="1.4" fill="#fef9c3" opacity={night} />}
-                  <animateMotion dur={`${dur}s`} begin={`${-j * dur / 3}s`} repeatCount="indefinite" rotate="auto" keyPoints={back ? '1;0' : '0;1'} keyTimes="0;1" calcMode="linear">
-                    <mpath href={`#${rd.id}`} />
-                  </animateMotion>
-                </g>
-              );
-            }),
           )}
-
-          {/* 도시: 건물 무리 · 밤 불빛 */}
+          {provLabels.map((p) => (
+            <text key={p.id} x={p.x} y={p.y} textAnchor="middle" className="homeland-prov" pointerEvents="none">
+              {p.name}
+            </text>
+          ))}
+          {/* 도시: 랜드마크(없으면 점) · 밤 불빛 */}
           {homeCities.map((c, i) => {
             const [x, y] = pos(i);
             const st = status[i];
@@ -581,51 +476,21 @@ export function HomeLand(props: {
                 </g>
               );
             }
+            // 도시별 랜드마크 그림(있으면), 수도는 없으면 공용 랜드마크. 없으면 도시 점(주인 나라 색)
+            const lm = (CITY_LANDMARK[c.name] && fieldArt(CITY_LANDMARK[c.name])) || (c.capital ? art.landmark : null);
+            const own = world.owner[c.id] ?? c.home;
+            const occMine = occView && own === viewer;
+            const dotCol = COUNTRY_COLORS[own] ?? FLAG_DEF[own]?.color ?? '#ef4444';
             return (
               <g key={c.id} className="city" onClick={() => tapCity(c.id, x, y)}>
                 <g transform={`translate(${x},${y}) scale(${citySc(i)}) translate(${-x},${-y})`}>
-                <ellipse cx={x} cy={y + 4} rx={c.capital ? 100 : 22} ry={c.capital ? 60 : 10} fill="url(#g-urban)" mask="url(#g-urban-mask)" opacity="0.9" />
-                {c.capital && art.factory && <image href={art.factory} x={x - 118} y={y - 6} width="44" height="44" />}
-                {c.capital && art.base && <image href={art.base} x={x - 96} y={y + 34} width="48" height="48" />}
-                {c.capital && art.port && <image href={art.port} x={x + 72} y={y + 10} width="48" height="48" />}
-                {[...blocks[i]]
-                  .map((b, j) => ({ b, j }))
-                  .sort((p, q) => p.b.y + p.b.h - (q.b.y + q.b.h))
-                  .map(({ b, j }) => {
-                    const img = blockArt(b.d, j);
-                    if (img) {
-                      // 그림은 정사각형: 건물 높이에 맞춰 조금 크게, 바닥 가운데를 맞춤
-                      const sz = Math.max(b.w * 1.9, b.h * 1.25);
-                      return (
-                        <g key={j}>
-                          <image href={img} x={b.x + b.w / 2 - sz / 2} y={b.y + b.h - sz} width={sz} height={sz} />
-                          {nightOn && <circle cx={b.x + b.w / 2} cy={b.y + b.h * 0.4} r={b.w * 0.6} fill="#fde047" opacity={night * 0.22} />}
-                        </g>
-                      );
-                    }
-                    return (
-                  <g key={j}>
-                    <rect x={b.x} y={b.y} width={b.w} height={b.h} fill={j % 3 === 0 ? '#cbd5e1' : j % 3 === 1 ? '#94a3b8' : '#e2e8f0'} stroke="#334155" strokeWidth="0.4" />
-                    <rect x={b.x} y={b.y} width={b.w} height="1.6" fill="#64748b" />
-                    {nightOn && (
-                      <rect x={b.x + 1} y={b.y + 2.5} width={Math.max(1, b.w - 2)} height={Math.max(1, b.h - 4)} fill="#fde047" opacity={night * (0.35 + ((j * 37) % 10) / 20)} className="win" style={{ animationDelay: `${-j}s` }} />
-                    )}
-                  </g>
-                    );
-                  })}
-                {(() => {
-                  // 도시별 랜드마크 그림(있으면), 수도는 없으면 공용 랜드마크
-                  const lm = (CITY_LANDMARK[c.name] && fieldArt(CITY_LANDMARK[c.name])) || (c.capital ? art.landmark : null);
-                  if (!lm) return null;
-                  const sz = c.capital ? 64 : 84;
-                  return <image href={lm} x={x - sz / 2} y={y - sz - (c.capital ? 2 : 8)} width={sz} height={sz} />;
-                })()}
+                {lm && <image href={lm} x={x - (c.capital ? 32 : 42)} y={y - (c.capital ? 66 : 92)} width={c.capital ? 64 : 84} height={c.capital ? 64 : 84} />}
                 {nightOn && st !== '공격받음' && st !== '점령당함' && (
                   <circle cx={x} cy={y - 4} r={(c.capital ? 110 : 24) * (0.7 + 0.8 * (cityGrowth?.[c.id] ?? 0.4))} fill="url(#glow)" opacity={night * (0.45 + 0.5 * (cityGrowth?.[c.id] ?? 0.4))} />
                 )}
                 {/* 전쟁: 공격받거나 빼앗긴 도시는 불이 꺼짐(등화관제) */}
                 {nightOn && (st === '공격받음' || st === '점령당함') && <circle cx={x} cy={y} r={c.capital ? 120 : 40} fill="#020617" opacity={night * 0.55} />}
-                {st === '점령당함' ? (
+                {st === '점령당함' || occMine ? (
                   <g transform={`translate(${x + 8},${y - 34})`}>
                     <line x1="0" y1="0" x2="0" y2="26" stroke="#e5e7eb" strokeWidth="1.2" />
                     <g className="flag-wave">
@@ -652,6 +517,8 @@ export function HomeLand(props: {
                   </g>
                 )}
                 </g>
+                {/* 랜드마크가 없는 도시: 점(점령도시 보기에서 내 도시는 내 나라 색) */}
+                {(!lm || occView) && <circle cx={x} cy={y} r={c.capital ? 4.4 : 3.4} fill={dotCol} stroke={occMine ? '#fff' : '#0b1220'} strokeWidth={occMine ? 1.6 : 1} />}
                 {cityTags?.[c.id] && (
                   <text x={x} y={y - (c.capital ? 44 : 22)} textAnchor="middle" className="homeland-city small homeland-tag">
                     {cityTags[c.id]}
@@ -678,7 +545,7 @@ export function HomeLand(props: {
                 <text x={x} y={y + (c.capital ? 20 : 12)} textAnchor="middle" className={c.capital ? 'homeland-city' : 'homeland-city small'}>
                   {c.capital ? '★ ' : ''}
                   {c.name}
-                  {st === '공격받음' ? ' 🔥' : st === '점령당함' ? ' (빼앗김)' : ''}
+                  {st === '공격받음' ? ' 🔥' : st === '점령당함' && !occView ? ' (빼앗김)' : ''}
                 </text>
                 <circle cx={x} cy={y - 4} r={c.capital ? 22 : 14} fill="transparent" />
               </g>
@@ -694,82 +561,11 @@ export function HomeLand(props: {
               </text>
             </g>
           ))}
-          {/* 바다: 배 · 여객선 */}
-          {terrain.seaLoop &&
-            [0, 1, 2].map((j) => {
-              const art = j === 1 ? MOVE_ART.ferry : MOVE_ART.fishing;
-              if (art)
-                return (
-                  <Mover key={`boat${j}`} path={terrain.seaLoop!} dur={50 + j * 15} begin={-j * 20} tilt={15} reverse={j === 2}>
-                    <image href={art} x={-7} y={-7} width={14} height={14} />
-                  </Mover>
-                );
-              if (!moving) return null;
-              return (
-                <g key={`boat${j}`}>
-                  <path d="M-5,0 L5,0 L3.5,2.4 L-3.5,2.4Z" fill={j === 1 ? '#f8fafc' : '#b45309'} />
-                  <rect x="-2" y="-3" width={j === 1 ? 5 : 3} height="3" fill={j === 1 ? '#ef4444' : '#f8fafc'} />
-                  <path d="M-5,1 l-8,-2 M-5,1.6 l-8,2" stroke="#e0f2fe" strokeWidth="0.6" opacity="0.7" />
-                  <animateMotion dur={`${50 + j * 15}s`} begin={`${-j * 20}s`} repeatCount="indefinite" rotate="auto" keyPoints={j === 2 ? '1;0' : '0;1'} keyTimes="0;1" calcMode="linear">
-                    <mpath href={`#coast-${countryId}`} />
-                  </animateMotion>
-                </g>
-              );
-            })}
-
-          {/* 우리 함대: 항모 전단이 앞바다를 천천히 순찰(11-25 실사 부대 그림) */}
-          {terrain.seaLoop &&
-            [0, 1, 2].map((j) =>
-              MOVE_ART.carrier && MOVE_ART.escort ? (
-                <Mover key={`cv${j}`} path={terrain.seaLoop!} dur={150} begin={-40 - j * 5} tilt={12} reverse>
-                  <image href={j === 0 ? MOVE_ART.carrier : MOVE_ART.escort} x={j === 0 ? -14 : -9} y={j === 0 ? -14 : -9} width={j === 0 ? 28 : 18} height={j === 0 ? 28 : 18} />
-                </Mover>
-              ) : !moving ? null : (
-                <g key={`cv${j}`}>
-                  {j === 0 ? <Carrier s={2.1} color={mine} /> : <Escort s={1.6} color={mine} />}
-                  <animateMotion dur="150s" begin={`${-40 - j * 5}s`} repeatCount="indefinite" rotate="auto" keyPoints="1;0" keyTimes="0;1" calcMode="linear">
-                    <mpath href={`#coast-${countryId}`} />
-                  </animateMotion>
-                </g>
-              ),
-            )}
-
-          {/* 전쟁 때만: 군 차량 행렬(11-25 실사 장갑차·전차 그림) */}
-          {hot &&
-            roads.slice(0, 2).map((rd) =>
-              [0, 1, 2].map((j) =>
-                MOVE_ART.ifv ? (
-                  <Mover key={`${rd.id}-mil${j}`} path={rd.d} dur={16} begin={-j * 1.6} tilt={30}>
-                    <image href={(j === 1 && MOVE_ART.tank) || MOVE_ART.ifv} x={-6} y={-6} width={12} height={12} />
-                  </Mover>
-                ) : !moving ? null : (
-                  <g key={`${rd.id}-mil${j}`}>
-                    <rect x="-4" y="-2" width="8" height="4" rx="0.6" fill="#4d5b2c" stroke="#1a2010" strokeWidth="0.4" />
-                    <rect x="1" y="-1.4" width="2.4" height="2.8" fill="#3a4520" />
-                    <animateMotion dur="16s" begin={`${-j * 1.6}s`} repeatCount="indefinite" rotate="auto" keyPoints="0;1" keyTimes="0;1" calcMode="linear">
-                      <mpath href={`#${rd.id}`} />
-                    </animateMotion>
-                  </g>
-                ),
-              ),
-            )}
+          {/* 11-29 대장 요청: 바다의 배·함대와 하늘의 비행기는 지움 */}
         </g>
 
         {/* 하늘 층(확대와 상관없이 위를 지나감) */}
         <g className="sky" pointerEvents="none">
-          {/* 평시 초계 비행: 전투기 두 대가 남쪽 바다를 지나감 */}
-          {!hot &&
-            moving &&
-            [0, 1].map((j) => (
-              <g key={`pj${j}`}>
-                <g transform={`translate(${-j * 10},${j * 8})`}>
-                  <PlaneArt kind="fighter" size={22} trail />
-                </g>
-                <animateMotion dur="22s" begin="-6s" repeatCount="indefinite" rotate="auto">
-                  <mpath href={`#cap-${countryId}`} />
-                </animateMotion>
-              </g>
-            ))}
           {[0, 1, 2].map((j) => (
             <g key={`cl${j}`} className="cloud" style={{ animationDuration: `${70 + j * 25}s`, animationDelay: `${-j * 30}s` }}>
               <ellipse cx={40} cy={120 + j * 170} rx="46" ry="16" fill="#00000022" transform="translate(14,26)" />
@@ -777,25 +573,6 @@ export function HomeLand(props: {
               <ellipse cx={66} cy={112 + j * 170} rx="30" ry="13" fill="url(#cloud)" opacity={0.75 - night * 0.45} />
             </g>
           ))}
-          {moving && (
-          <g>
-            <PlaneArt kind="airliner" size={26} />
-            {nightOn && <circle cx="-8" cy="0" r="1.2" fill="#ef4444" className="blink" />}
-            <animateMotion dur="26s" repeatCount="indefinite" rotate="auto">
-              <mpath href={`#air-${countryId}`} />
-            </animateMotion>
-          </g>
-          )}
-          {hot &&
-            moving &&
-            [0, 1].map((j) => (
-              <g key={`jet${j}`}>
-                <PlaneArt kind="fighter" size={20} flipY trail />
-                <animateMotion dur="7s" begin={`${-j * 0.6}s`} repeatCount="indefinite" rotate="auto">
-                  <mpath href={`#jet-${countryId}`} />
-                </animateMotion>
-              </g>
-            ))}
           {/* 낮·밤 */}
           {night > 0 && night < 1 && <rect x="0" y="0" width={W} height={H} fill="#fb923c" opacity={(1 - Math.abs(night - 0.5) * 2) * 0.12} />}
           <rect x="0" y="0" width={W} height={H} fill="url(#g-sun)" pointerEvents="none" />

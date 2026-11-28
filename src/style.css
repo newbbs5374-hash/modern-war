@@ -438,6 +438,7 @@ button.gold { background: linear-gradient(180deg, #ffb020, #d97706); color: #8b5
 .homeland-city { font-size: 12px; font-weight: 700; fill: #f8fafc; paint-order: stroke; stroke: #3b4855; stroke-width: 3px; }
 .homeland-city.small { font-size: 10px; stroke-width: 2.6px; }
 .homeland-mark { font-size: 9px; font-weight: 600; fill: #e2e8f0; paint-order: stroke; stroke: #3b4855; stroke-width: 2.4px; }
+.homeland-prov { font-size: 8.5px; font-weight: 600; fill: #e8eef5; fill-opacity: 0.72; letter-spacing: 1px; paint-order: stroke; stroke: #0b1220; stroke-opacity: 0.55; stroke-width: 2.2px; }
 .home-res { position: absolute; top: 6px; left: 6px; right: 6px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; z-index: 2; }
 .home-res .ichip { justify-content: center; flex-direction: column; gap: 0; padding: 3px 2px; background: #3b4855cc; backdrop-filter: blur(3px); font-size: 12px; text-align: center; }
 .home-res .ichip small { font-size: 10px; }
@@ -1800,7 +1801,12 @@ html[data-map-still] .hl-wx i { animation: none !important; }
 .ctl-gar button small { display: block; font-size: 10px; }
 .faith-list { display: flex; flex-direction: column; gap: 6px; }
 .faith-row { display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
-.faith-ico { font-size: 26px; width: 36px; text-align: center; }
+.faith-ico { font-size: 26px; width: 56px; flex: none; text-align: center; }
+.faith-ico img { width: 56px; height: 56px; object-fit: contain; display: block; }
+.faith-ico img.dim { opacity: 0.45; filter: grayscale(0.6); }
+.faith-holy { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 6px; }
+.faith-me { display: flex; align-items: center; gap: 6px; }
+.faith-sym { width: 32px; height: 32px; object-fit: contain; flex: none; }
 .faith-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .faith-row button small { display: block; font-size: 10px; }
 .inf-rank { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
