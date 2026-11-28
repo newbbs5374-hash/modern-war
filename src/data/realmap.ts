@@ -1,6 +1,7 @@
 // 현실 세계지도: 실제 경도·위도 → 지도 그림 좌표. 세계지도 화면(WorldMap)·도시 점·분쟁 지역 자리에 씀.
 // 육각 칸(hexmap.ts)은 도시 화면·전투 화면 안에서만 쓰고, 세계지도에는 그리지 않는다.
 import { GEO, GEO_POLYS } from "./realGeo";
+import { MORE_CITIES } from "./citiesMore";
 
 export { GEO, GEO_PATH } from "./realGeo";
 
@@ -180,6 +181,9 @@ export const CITY_LONLAT: Record<string, [number, number]> = {
   아테네: [23.73, 37.98], 테살로니키: [22.94, 40.64], 파트라스: [21.73, 38.25], 헤라클리온: [25.14, 35.34], 로도스: [28.22, 36.43], 라리사: [22.42, 39.64], 알렉산드루폴리스: [25.87, 40.85], 이오아니나: [20.85, 39.66], 미틸레네: [26.56, 39.1],
   헬싱키: [24.94, 60.17], 탐페레: [23.76, 61.5], 투르쿠: [22.27, 60.45], 오울루: [25.47, 65.01], 라펜란타: [28.19, 61.06], 로바니에미: [25.73, 66.5], 쿠오피오: [27.68, 62.89], 바사: [21.62, 63.1], 이발로: [27.42, 68.66],
 };
+// 11-29 새 도시 535곳(citiesMore.ts)
+for (const list of Object.values(MORE_CITIES)) for (const [n, lon, lat] of list) CITY_LONLAT[n] ??= [lon, lat];
+
 
 /** 분쟁 지역(실제 분쟁 지역, 11-24)·고대 성지 자리 [경도, 위도]. 섬 자체가 땅으로 그려진 곳(브랑겔·스발바르)은 바로 옆 바다 */
 export const ISLAND_LONLAT: Record<string, [number, number]> = {

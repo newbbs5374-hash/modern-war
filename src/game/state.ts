@@ -24,7 +24,7 @@ import { COUNTRIES, countryById } from '../data/world';
 import { RANKS, TITLES, firstTierOfRank } from '../data/ranks';
 import { TITLE_MAX, syncTitle } from './title';
 import { PERSONALITIES } from '../data/leaders';
-import { aiTick, applyNowConflicts, cloneWorld, incomeShare, newWorld, type WorldState } from './world';
+import { aiTick, applyNowConflicts, cloneWorld, incomeShare, newWorld, shareBatch, type WorldState } from './world';
 import { applyContracts, contractMoneyPerHour } from './economy';
 import { autoTrade } from './tradeAdvice';
 import { TRUST_START, generalDefense, newOfficer, officerTick, type OfficerState } from './officer';
@@ -487,7 +487,9 @@ export function troopsBreakdown(s: GameState): Array<[string, string]> {
 }
 
 /** 쌓이는 것만 ms만큼(판단 없이) */
-function accrue(s: GameState, ms: number): GameState {
+/** 11-29 도시가 많아 나라마다 도시 몫을 다시 세지 않게 한 번에 계산 */
+const accrue = (s: GameState, ms: number): GameState => shareBatch(() => accrue0(s, ms));
+function accrue0(s: GameState, ms: number): GameState {
   if (!(ms > 0)) return s;
   const days = ms / REAL_MS_PER_GAME_DAY;
   const nations: Record<string, NationState> = {};

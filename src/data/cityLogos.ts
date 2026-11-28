@@ -4,6 +4,8 @@
 // 그림이 없는 도시(중국·인도 일부·이란 일부·튀르키예 일부·북한 일부, 11-25 새 도시 44곳)는 코드로 그린 방패 표지가 나옴.
 // 11-25 새 도시 상징은 scripts/find_city_logos.py로 찾고 눈으로 확인해 23곳만 남김(다른 도시·학교·회사 그림은 뺌).
 
+import { BASE_CITY_N, MORE_CITIES } from './citiesMore';
+
 export interface CityLogoSrc {
   key: string;
   /** 위키미디어 공용 파일 이름 (없으면 공개된 상징을 못 찾은 도시) */
@@ -225,3 +227,6 @@ export const CITY_LOGO: Record<string, CityLogoSrc> = {
   아테네: { key: 'athens' }, 테살로니키: { key: 'thessaloniki' }, 파트라스: { key: 'patras' }, 헤라클리온: { key: 'heraklion' }, 로도스: { key: 'rhodes' }, 라리사: { key: 'larissa' }, 알렉산드루폴리스: { key: 'alexandroupoli' }, 이오아니나: { key: 'ioannina' }, 미틸레네: { key: 'mytilene' },
   헬싱키: { key: 'helsinki' }, 탐페레: { key: 'tampere' }, 투르쿠: { key: 'turku' }, 오울루: { key: 'oulu' }, 라펜란타: { key: 'lappeenranta' }, 로바니에미: { key: 'rovaniemi' }, 쿠오피오: { key: 'kuopio' }, 바사: { key: 'vaasa' }, 이발로: { key: 'ivalo' },
 };
+
+// 11-29 새 도시 535곳: 상징 칸만 만들어 두고(그림은 방패 표지), 위키미디어에서 찾으면 file을 채움
+for (const [cid, list] of Object.entries(MORE_CITIES)) list.forEach(([n], i) => { CITY_LOGO[n] ??= { key: `${cid}${(BASE_CITY_N[cid] ?? 0) + i}` }; });

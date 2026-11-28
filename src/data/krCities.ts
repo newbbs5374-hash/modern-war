@@ -2,6 +2,8 @@
 // 인구·면적은 2024년 무렵 주민등록·통계 기준 어림값. 시설 위치는 실제 경도·위도(도시 화면에 그 자리로 찍힘).
 // 숫자 효과는 시험판용(balance에서 맞춤).
 
+import { KR_MORE_INFO } from './krCitiesMore';
+
 /** 도시·시설 효과(나라 전체에 더해짐. 민심은 그 도시만) */
 export interface CityEff {
   /** 나라 예산 배율 + */
@@ -371,6 +373,9 @@ export const KR_CITY_INFO: Record<string, KrCityInfo> = {
     rivers: [{ name: '태화강', w: 1.2, pts: [[129.15, 35.6], [129.22, 35.57], [129.28, 35.555], [129.33, 35.545], [129.38, 35.53]] }],
   },
 };
+
+// 11-29 새 도시 26곳 합치기
+Object.assign(KR_CITY_INFO, KR_MORE_INFO);
 
 export const krInfo = (name: string): KrCityInfo | null => KR_CITY_INFO[name] ?? null;
 

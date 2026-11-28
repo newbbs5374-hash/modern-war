@@ -20,7 +20,7 @@ import { Rng } from './rng';
 import { bullyDoctrineOf } from './bully';
 import type { GameState, NationState } from './state';
 import { isVassalPair, lordOf } from './surrender';
-import { declareWar, eul, ga, gwa, incomeShare, isAlive, isLosing, isRival, pairKey, playerFronts, relationOf, sameBloc, type WorldState } from './world';
+import { declareWar, eul, ga, gwa, incomeShare, shareBatch, isAlive, isLosing, isRival, pairKey, playerFronts, relationOf, sameBloc, type WorldState } from './world';
 
 const H = 3600e3;
 
@@ -360,7 +360,9 @@ export function hegemonyTick(s: GameState): GameState {
   const alive = COUNTRIES.map((c) => c.id).filter((id) => isAlive(w, id));
   const ais = alive.filter((id) => id !== me);
   const score: Record<string, number> = {};
-  for (const id of alive) score[id] = strengthScore(s, id);
+  shareBatch(() => {
+    for (const id of alive) score[id] = strengthScore(s, id);
+  });
   const world = [...alive].sort((a, b) => score[b] - score[a]);
   const stand: Record<string, Array<{ id: string; score: number; share: number }>> = {};
   for (const r of liveRegions(s)) stand[r] = regionStanding(s, r, score);

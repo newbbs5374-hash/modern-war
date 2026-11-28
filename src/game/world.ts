@@ -287,17 +287,47 @@ export function isAlive(w: WorldState, countryId: string): boolean {
 /** 도시 소유에 따른 수입 배율(처음 그대로면 1, 남의 도시는 절반만).
  *  budget=true면 나라 예산용(11-27 점령 도시 세금 군정 60%·민정 85%), 아니면 병력·자원용 */
 export function incomeShare(w: WorldState, countryId: string, budget = false): number {
-  let v = 0;
+  // 11-29 도시 886곳: 여러 나라를 한꺼번에 셈하는 곳(shareBatch 안)에서는 모든 나라 몫을 한 번에 계산해 둠
+  if (batchDepth > 0) {
+    const slot = budget ? 1 : 0;
+    let m = batchMemo[slot];
+    if (!m || m.owner !== w.owner || m.annex !== w.annex || m.annexed !== w.annexed) {
+      m = { owner: w.owner, annex: w.annex, annexed: w.annexed, res: allShares(w, budget) };
+      batchMemo[slot] = m;
+    }
+    return m.res.get(countryId) ?? 0;
+  }
+  return allShares(w, budget, countryId).get(countryId) ?? 0;
+}
+let batchDepth = 0;
+const batchMemo: Array<{ owner: unknown; annex: unknown; annexed: unknown; res: Map<string, number> } | undefined> = [];
+/** 이 안에서는 도시 주인이 바뀌지 않는다고 보고 incomeShare를 한 번만 계산(나라 36개 × 도시 886곳 반복을 피함) */
+export function shareBatch<T>(fn: () => T): T {
+  batchDepth++;
+  try {
+    return fn();
+  } finally {
+    if (--batchDepth === 0) batchMemo.length = 0;
+  }
+}
+function allShares(w: WorldState, budget: boolean, only?: string): Map<string, number> {
+  const v = new Map<string, number>();
   for (const c of CITIES) {
-    if (w.owner[c.id] !== countryId) continue;
-    if (homeOf(w, c.id) === countryId) { v += c.value; continue; }
+    const o = w.owner[c.id];
+    if (!o || (only && o !== only)) continue;
+    const home = w.annexed?.[c.id] ?? c.home;
+    if (home === o) {
+      v.set(o, (v.get(o) ?? 0) + c.value);
+      continue;
+    }
     const a = w.annex?.[c.hub];
     const k = a?.mode === 'puppet' ? PUPPET_INCOME : a?.mode === 'base' ? BASE_INCOME : a?.mode === 'zone' ? 1 : a?.stage === '민정' ? (budget ? CIVIL_BUDGET : CIVIL_INCOME) : budget ? OCCUPIED_BUDGET : OCCUPIED_INCOME;
     // 11-28 장악도가 낮으면 세금이 덜 들어옴(0 → 60%, 100 → 100%)
     const ctl = a && !a.mode ? 0.6 + 0.4 * ((a.ctl ?? 50) / 100) : 1;
-    v += c.value * k * ctl * (1 - Math.min(90, a?.damage ?? 0) / 100);
+    v.set(o, (v.get(o) ?? 0) + c.value * k * ctl * (1 - Math.min(90, a?.damage ?? 0) / 100));
   }
-  return v / homeValue(countryId);
+  for (const [id, x] of v) v.set(id, x / homeValue(id));
+  return v;
 }
 
 /**

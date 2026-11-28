@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CITY_HEX, HEX_DIRS, ISLAND_TILES, PIONEER_ISLANDS, SIZE_TILES, TILES, TILE_AT, citySizes, citySizesOf, disk, hexDist, hexKey, hexToPixel, pixelToHex } from './hexmap';
 import { COUNTRIES } from './world';
+import { BASE_CITY_N } from './citiesMore';
 
 describe('육각 타일 지도', () => {
   it('도시 크기: 소 19 · 중 37 · 대 61칸(모양은 자연스럽게)', () => {
@@ -19,10 +20,11 @@ describe('육각 타일 지도', () => {
     for (const c of COUNTRIES) {
       const n = TILES.filter((t) => t.home === c.id).length;
       expect(n).toBe(want[c.id]);
-      expect(n).toBe(citySizesOf(c.id, c.cities.length).reduce((a, s) => a + SIZE_TILES[s], 0));
+      // 11-29 새 도시 535곳은 육각 땅을 차지하지 않음(옛 도시만 셈)
+      expect(n).toBe(citySizesOf(c.id, BASE_CITY_N[c.id]).reduce((a, s) => a + SIZE_TILES[s], 0));
     }
     expect(new Set(TILES.map((t) => `${t.q},${t.r}`)).size).toBe(TILES.length);
-    for (const [id, h] of Object.entries(CITY_HEX)) expect(TILES.filter((t) => t.place === id)).toHaveLength(SIZE_TILES[h.size]);
+    for (const [id, h] of Object.entries(CITY_HEX)) if (Number(id.split('-')[1]) < BASE_CITY_N[id.split('-')[0]]) expect(TILES.filter((t) => t.place === id)).toHaveLength(SIZE_TILES[h.size]);
   });
   it('분쟁 지역 12개(작은 7칸), 다른 땅과 떨어져 있음', () => {
     expect(PIONEER_ISLANDS).toHaveLength(12);
