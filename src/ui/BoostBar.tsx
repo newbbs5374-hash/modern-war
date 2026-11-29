@@ -1,12 +1,12 @@
 // 가속 버튼: ⏩ 30분(가속권 1장) · ⚡ 바로 끝내기(필요한 만큼). 가속권이 모자라면 루비로(1장 = 💎5)
-import { boostCapLeft, boostLeft, boostPrice, boostsAffordable, boostsOf, boostsToFinish, useBoost, type BoostTarget } from '../game/boost';
+import { boostOn, boostCapLeft, boostLeft, boostPrice, boostsAffordable, boostsOf, boostsToFinish, useBoost, type BoostTarget } from '../game/boost';
 import { rubyOf } from '../game/goals';
 import type { GameState } from '../game/state';
 
 export const priceText = (p: { boosts: number; ruby: number }) => [p.boosts ? `🎫${p.boosts}` : '', p.ruby ? `💎${p.ruby}` : ''].filter(Boolean).join('+');
 
 export function BoostBar({ state, apply, target, compact }: { state: GameState; apply: (f: (s: GameState) => GameState) => void; target: BoostTarget; compact?: boolean }) {
-  if (boostLeft(state, target) <= 0) return null;
+  if (!boostOn() || boostLeft(state, target) <= 0) return null;
   const cap = boostCapLeft(state, target);
   const can = Math.min(boostsAffordable(state), cap);
   const need = boostsToFinish(state, target);
@@ -32,7 +32,7 @@ export function BoostBar({ state, apply, target, compact }: { state: GameState; 
 
 /** 카드 안에 넣는 작은 가속 버튼(11-24): 시설·연구·체제 카드. 카드 누르기와 겹치지 않게 막음 */
 export function BoostMini({ state, apply, target, cls }: { state: GameState; apply: (f: (s: GameState) => GameState) => void; target: BoostTarget; cls?: string }) {
-  if (boostLeft(state, target) <= 0) return null;
+  if (!boostOn() || boostLeft(state, target) <= 0) return null;
   const can = Math.min(boostsAffordable(state), boostCapLeft(state, target));
   const need = boostsToFinish(state, target);
   const one = boostPrice(state, 1);
@@ -55,7 +55,7 @@ export function BoostMini({ state, apply, target, cls }: { state: GameState; app
  * need = 바로 끝내는 데 드는 가속권 수. why가 있으면(돈·경험치 모자람 등) 누를 수 없음.
  */
 export function BoostStart({ state, apply, need, why, run, label = '바로', cls }: { state: GameState; apply: (f: (s: GameState) => GameState) => void; need: number; why?: string | null; run: (s: GameState) => GameState; label?: string; cls?: string }) {
-  if (need <= 0) return null;
+  if (!boostOn() || need <= 0) return null;
   const can = boostsAffordable(state);
   const all = boostPrice(state, need);
   const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();

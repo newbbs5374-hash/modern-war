@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame, setRank } from './state';
 import { buyGrand, canBuyGrand, noteGrand } from './acts';
 import { GRAND_BOOST_PER_DAY, GRAND_EXTRA_RUBY, GRAND_PER_DAY } from './balance';
-import { boostCapLeft, useBoost } from './boost';
+import { boostCapLeft, forceBoost } from './boost';
 import { goalsOf } from './goals';
 import { FRONT } from '../data/cities';
 import { RANKS } from '../data/ranks';
@@ -14,10 +14,10 @@ describe('11-28 중과금 밸런스', () => {
   it('대전투 가속권은 하루 24장까지, 다음 날 다시 참', () => {
     let s = fresh();
     s = { ...s, officer: { ...s.officer, boosts: 100, grandReadyMs: s.worldMs + 100 * H } };
-    s = useBoost(s, { kind: 'grand' }, 30);
+    s = forceBoost(s, { kind: 'grand' }, 30);
     expect(s.officer.boosts).toBe(100 - GRAND_BOOST_PER_DAY);
     expect(boostCapLeft(s, { kind: 'grand' })).toBe(0);
-    expect(useBoost(s, { kind: 'grand' }, 1)).toBe(s);
+    expect(forceBoost(s, { kind: 'grand' }, 1)).toBe(s);
     // 다른 가속은 상한 없음
     expect(boostCapLeft(s, { kind: 'chore' })).toBe(Infinity);
     expect(boostCapLeft({ ...s, worldMs: s.worldMs + 24 * H }, { kind: 'grand' })).toBe(GRAND_BOOST_PER_DAY);

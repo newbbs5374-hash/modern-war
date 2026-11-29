@@ -7,7 +7,7 @@ import { hearingNow } from './cabinetOps';
 import { addResearch, canResearch, civOf, hasTech, startResearch, techLeft, techPayWhy } from './civ';
 import { CARD_SWAP_FREE_MS, TECH_PTS_PER_BOOST, techById } from '../data/civ';
 import { rubyOf } from './goals';
-import { GRAND_BOOST_PER_DAY } from './balance';
+import { GRAND_BOOST_PER_DAY, TEST_MODE } from './balance';
 
 const DAY_MS = 24 * 3600e3;
 
@@ -131,8 +131,16 @@ export function boostCapLeft(s: GameState, t: BoostTarget): number {
   return Math.max(0, GRAND_BOOST_PER_DAY - used);
 }
 
-/** 가속권 n장 사용(남은 시간보다 많이 쓰지 않음, 모자라면 루비로) */
+/** 가속을 쓸 수 있는가(11-29 시험판: 가속권·루비 가속 모두 끔) */
+export const boostOn = () => !TEST_MODE.noBoost;
+
+/** 가속권 n장 사용. 시험판(TEST_MODE.noBoost)에서는 아무 일도 안 함 */
 export function useBoost(s: GameState, t: BoostTarget, n: number): GameState {
+  return boostOn() ? forceBoost(s, t, n) : s;
+}
+
+/** 가속 계산 그대로(시험 코드에서 시간 앞당기기용, 화면에서는 안 씀) */
+export function forceBoost(s: GameState, t: BoostTarget, n: number): GameState {
   const left = boostLeft(s, t);
   const k = Math.min(n, boostsAffordable(s), Math.ceil(left / BOOST_MS), boostCapLeft(s, t));
   if (k <= 0) return s;

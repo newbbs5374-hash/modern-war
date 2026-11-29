@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import * as C from './civ';
 import { TECHS, TECH_PTS_PER_BOOST, techById } from '../data/civ';
-import { boostLeft, BOOST_MS, useBoost } from './boost';
+import { boostLeft, BOOST_MS, forceBoost } from './boost';
 
 const withMoney = (s: GameState, money: number, res = 500): GameState => ({
   ...s,
@@ -57,7 +57,7 @@ describe('연구 비용(11-27)', () => {
     s = C.startResearch(s, t.id);
     const left = C.techLeft(s, t);
     expect(Math.ceil((boostLeft(s, { kind: 'research', line: 'mil' })! - s.worldMs) / BOOST_MS)).toBe(Math.ceil(left / TECH_PTS_PER_BOOST));
-    const ns = useBoost(s, { kind: 'research', line: 'mil' }, 1);
+    const ns = forceBoost(s, { kind: 'research', line: 'mil' }, 1);
     expect(left - C.techLeft(ns, t)).toBeCloseTo(TECH_PTS_PER_BOOST);
   });
   it('옛 저장: 진행 중인 연구는 낸 것으로 침', () => {

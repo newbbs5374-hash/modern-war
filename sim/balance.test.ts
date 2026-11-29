@@ -49,7 +49,7 @@ const LOGINS = env('LOGINS', '8,13,21').split(',').map(Number);
 const ENGAGE = Number(env('ENGAGE', '0.7')); // 모의 실험이 흉내 못 내는 할 일(투표·사건·첩보·협정)을 해낼 확률
 const TRAINS = Number(env('TRAINS', '3')); // 접속마다 훈련 수
 const PUPPET = env('PUPPET', '0') === '1';
-const USE_BOOST = env('USE_BOOST', '1') === '1';
+const USE_BOOST = env('USE_BOOST', '1') === '1'; // 11-29 시험판은 TEST_MODE.noBoost라 useBoost가 아무 일도 안 함(켜 보려면 BAL='{"TEST_MODE":{"freeTraining":true,"skip24":true,"noBoost":false}}')
 const BOOST_SHARE = Number(env('BOOST_SHARE', '1')); // 얻은 루비·가속권 중 정복(대전투)에 쓰는 몫. 나머지는 건물·연구 등 다른 데 쓴 것으로 침
 // 11-28 중후반 개편 뒤: PAID=하루 산 루비(중과금 150) · EXTRA=1 대전투 추가 구매 · LADDER=1 분쟁 사다리(명분→총동원 24h)로 선포 · UNIFY=1 통일 권유
 const PAID = Number(env('PAID', '0'));
