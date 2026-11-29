@@ -94,3 +94,5 @@
 | 용인 | [용인시 홈페이지 · 용인의 상징](https://www.yongin.go.kr/home/yiIf/yiIfProd/yiIfProd04.jsp) | 시청 CI(공식 홈페이지) | 용인특례시 |
 | 천안 | [천안시 홈페이지 · 심벌마크](https://www.cheonan.go.kr/kor/sub04_01_05.do) | 시청 CI(공식 홈페이지) | 천안시 |
 | 경주 | [경주시 홈페이지 · 기관상징](https://www.gyeongju.go.kr/open_content/ko/page.do?mnu_uid=280) | 시청 CI(공식 홈페이지) | 경주시 |
+| 진주 | 진주시 CI(대장 제공) | 시청 CI | 진주시 |
+| 군산 | 군산시 CI(대장 제공) | 시청 CI | 군산시 |
