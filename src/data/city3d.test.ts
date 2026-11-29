@@ -14,7 +14,7 @@ describe('도시 3D 자료(11/26)', () => {
   });
   it('한국 도시는 모두, 다른 나라는 수도를 포함해 3곳', () => {
     // 11-29 새 도시 26곳은 3D 자료를 만드는 중(원래 13곳만 확인)
-    for (const c of CITIES.filter((c) => c.home === 'kr' && Number(c.id.split('-')[1]) < 13)) expect(CITY3D_FILE[c.id], c.name).toBeTruthy();
+    for (const c of CITIES.filter((c) => c.home === 'kr')) expect(CITY3D_FILE[c.id], c.name).toBeTruthy();
     const homes = new Set(CITIES.map((c) => c.home));
     for (const h of homes) {
       if (h === 'kr') continue;

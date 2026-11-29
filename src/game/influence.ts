@@ -1,5 +1,5 @@
 // 11-28 대장 결정 "세계 영향력 승리": 군사 250 · 경제 200 · 외교 200 · 문화(신앙 포함) 200 · 과학 150 = 1000점.
-//  · 600점 이상 + 2등의 1.5배 이상을 7일 지키면 세계 영향력 승리
+//  · 700점 이상 + 2등의 1.5배 이상을 10일 지키면 세계 영향력 승리
 //  · 실제 12주가 지나면 "점수 마감": 그때 1등이면 승리, 아니면 순위만 남기고 끝(계속 플레이 가능)
 // AI 나라도 같은 잣대로 셈(문화는 스스로 쌓은 문화, 과학은 기술 성장 단계).
 import { FRONT } from '../data/cities';
@@ -28,9 +28,9 @@ export const INF_BRANCHES: Array<{ id: InfBranch; icon: string; name: string; ma
   { id: 'cul', icon: '🎨', name: '문화·신앙', max: 200, how: '쌓은 문화의 세계 몫 + 신앙 시설' },
   { id: 'sci', icon: '🔬', name: '과학', max: 150, how: '연구한 기술 몫' },
 ];
-export const INF_WIN = 600;
+export const INF_WIN = 700;
 export const INF_LEAD = 1.5;
-export const INF_HOLD_DAYS = 7;
+export const INF_HOLD_DAYS = 10;
 /** 실제 12주 점수 마감 */
 export const INF_DEADLINE_DAYS = 84;
 
