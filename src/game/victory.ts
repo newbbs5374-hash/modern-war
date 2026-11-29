@@ -2,7 +2,7 @@
 import type { LegacyHero } from './peopleGrow';
 //  팝업에서 '승리 선언(새 나라로)' 또는 '계속 플레이'(기록만 남기고 판을 이어 감, 11-25)를 고름.
 //  ① 연합 승리: 내 나라 + 연합국이 세계 도시 76% 이상
-//  ② 정복 승리: 내 나라 혼자 세계 도시 48% 이상
+//  ② 정복 승리: 내 나라 혼자 세계 도시 60% 이상(11-29 중과금 밸런스: 48→60%)
 //  ③ 평화 승리: 세계 평화 헌장(서명 2/3)을 7일 지킴 — peace.ts
 //  ④ 문화 승리: 다른 나라 2/3에서 문화 우세 + 5단계 문화 시설 2곳을 7일 지킴 — culture.ts
 //  둘 중 하나를 HOLD_DAYS일 동안 계속 지켜야 이김(지도자가 된 날 바로 끝나지 않게)
@@ -19,8 +19,8 @@ import { INF_HOLD_DAYS, influenceProgress } from './influence';
 
 export const VICTORY_RANK = RANKS.length - 1;
 export const ALLIED_SHARE = 0.76;
-export const ALONE_SHARE = 0.48;
-export const HOLD_DAYS = 7;
+export const ALONE_SHARE = 0.6;
+export const HOLD_DAYS = 10;
 const HOLD_MS = HOLD_DAYS * 24 * 3600e3;
 
 export interface Ending {
@@ -112,7 +112,7 @@ export function checkVictory(s: GameState): GameState {
   return finish(s, kind, p);
 }
 
-/** 11-28 세계 영향력: 600점 + 2등 1.5배를 7일 · 실제 12주 점수 마감 */
+/** 11-28 세계 영향력: 700점 + 2등 1.5배를 10일 · 실제 12주 점수 마감 */
 function inflTick(s: GameState): GameState {
   const f = s.infl ?? { startMs: s.worldMs, winSinceMs: null };
   if (!s.infl) s = { ...s, infl: f };

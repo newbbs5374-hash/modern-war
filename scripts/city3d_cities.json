@@ -630,6 +630,266 @@
    "region": "asia/gcc-states",
    "half": 5,
    "max": 6000
+  },
+  {
+   "id": "kr-13",
+   "file": "suwon",
+   "name": "수원",
+   "lon": 127.03,
+   "lat": 37.26,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-14",
+   "file": "goyang",
+   "name": "고양",
+   "lon": 126.83,
+   "lat": 37.66,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-15",
+   "file": "yongin",
+   "name": "용인",
+   "lon": 127.18,
+   "lat": 37.24,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-16",
+   "file": "seongnam",
+   "name": "성남",
+   "lon": 127.13,
+   "lat": 37.42,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-17",
+   "file": "hwaseong",
+   "name": "화성",
+   "lon": 126.83,
+   "lat": 37.2,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-18",
+   "file": "cheongju",
+   "name": "청주",
+   "lon": 127.49,
+   "lat": 36.64,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-19",
+   "file": "cheonan",
+   "name": "천안",
+   "lon": 127.15,
+   "lat": 36.81,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-20",
+   "file": "changwon",
+   "name": "창원",
+   "lon": 128.68,
+   "lat": 35.23,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-21",
+   "file": "pyeongtaek",
+   "name": "평택",
+   "lon": 127.11,
+   "lat": 36.99,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-22",
+   "file": "paju",
+   "name": "파주",
+   "lon": 126.78,
+   "lat": 37.76,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-23",
+   "file": "chuncheon",
+   "name": "춘천",
+   "lon": 127.73,
+   "lat": 37.88,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-24",
+   "file": "wonju",
+   "name": "원주",
+   "lon": 127.95,
+   "lat": 37.34,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-25",
+   "file": "sokcho",
+   "name": "속초",
+   "lon": 128.59,
+   "lat": 38.21,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-26",
+   "file": "chungju",
+   "name": "충주",
+   "lon": 127.93,
+   "lat": 36.99,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-27",
+   "file": "sejong",
+   "name": "세종",
+   "lon": 127.29,
+   "lat": 36.48,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-28",
+   "file": "seosan",
+   "name": "서산",
+   "lon": 126.45,
+   "lat": 36.78,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-29",
+   "file": "gunsan",
+   "name": "군산",
+   "lon": 126.71,
+   "lat": 35.97,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-30",
+   "file": "mokpo",
+   "name": "목포",
+   "lon": 126.39,
+   "lat": 34.81,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-31",
+   "file": "pohang",
+   "name": "포항",
+   "lon": 129.37,
+   "lat": 36.02,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-32",
+   "file": "gyeongju",
+   "name": "경주",
+   "lon": 129.22,
+   "lat": 35.86,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-33",
+   "file": "andong",
+   "name": "안동",
+   "lon": 128.73,
+   "lat": 36.57,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-34",
+   "file": "gumi",
+   "name": "구미",
+   "lon": 128.34,
+   "lat": 36.12,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-35",
+   "file": "jinju",
+   "name": "진주",
+   "lon": 128.08,
+   "lat": 35.18,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-36",
+   "file": "gimhae",
+   "name": "김해",
+   "lon": 128.88,
+   "lat": 35.23,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-37",
+   "file": "geoje",
+   "name": "거제",
+   "lon": 128.62,
+   "lat": 34.88,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
+  },
+  {
+   "id": "kr-38",
+   "file": "seogwipo",
+   "name": "서귀포",
+   "lon": 126.56,
+   "lat": 33.25,
+   "region": "asia/south-korea",
+   "half": 4,
+   "max": 5000
   }
  ]
 }
