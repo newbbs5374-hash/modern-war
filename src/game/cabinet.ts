@@ -8,6 +8,7 @@ import { NEEDS, type Need } from '../data/needs';
 import { LOOK, ethOfName, makeNameEth, pickUsEth } from '../data/names';
 import { US_ETH, deckSize, type UsEth } from '../data/faces';
 import { ageForBand, assignFaces, deckSlot, faceTag } from '../data/faces';
+import { allNames } from './identity';
 import {
   FACTION_BONUS_AT,
   GRADES,
@@ -34,13 +35,19 @@ import { MIN_LV_MAX, minLvPower } from '../data/ministryGrowth';
 import type { GameState } from './state';
 
 const H = 3600e3;
-export const POOL_MAX = 20;
-/** 인재 명단: 실제 1시간마다 새 후보 2명 */
-export const POOL_EVERY_MS = H;
-export const POOL_ADD = 2;
+// 11-29 대장 결정 "명단 줄이기": 인재 명단 20칸 → 12칸, 1시간에 2명 → 3시간에 1명, 안 뽑은 사람은 72시간 뒤 떠남
+export const POOL_MAX = 12;
+/** 인재 명단: 실제 3시간마다 새 후보 1명 */
+export const POOL_EVERY_MS = 3 * H;
+export const POOL_ADD = 1;
+/** 명단에 올라온 뒤 이 시간이 지나면 떠남 */
+export const POOL_STAY_MS = 72 * H;
 export const HEARING_MS = 0.5 * H;
 export const VICE_POWER = 0.4;
-export const REFRESH_RUBY = 10;
+/** 11-29 인재 초빙(💎30, 하루 10번, 7번째마다 영웅 이상). 시험판은 횟수 제한 없음(SCOUT.limit = null) */
+export const REFRESH_RUBY = 30;
+export const SCOUT_PITY = 7;
+export const SCOUT = { limit: null as number | null, live: 10 };
 export const VET_INTEL = 30;
 /** 시험판: 장관 청문회 생략(11-24 대장 지시 "테스트 한정 청문회는 생략"). 시험에서는 skip=false로 */
 export const HEARING = { skip: true };
@@ -83,6 +90,10 @@ export interface Person {
   /** 얼굴 갈래(미국만: we·bl·hi·as) · 얼굴 번호(data/faces.ts, 11-24) */
   eth?: string;
   face?: number;
+  /** 11-29 경력(자리·사건 한 줄씩, 최근 12개) */
+  career?: string[];
+  /** 11-29 경험치(레벨 1~30, lvOf) */
+  xp?: number;
 }
 export interface CabBuff {
   key: 'build' | 'res' | 'secScore' | 'diploScore' | 'econScore' | 'socScore' | 'approval' | 'counter';
@@ -92,6 +103,12 @@ export interface CabBuff {
 }
 export interface CabinetState {
   seed: number;
+  /** 11-29 인재 초빙: 게임 날짜·그날 횟수·모두 합(7번째마다 영웅 확정) */
+  scout?: { day: number; n: number; total: number };
+  /** 11-29 명단 줄이기 옮김 표시 */
+  poolV?: number;
+  /** 11-29 얼굴 섞는 판 씨앗(새 판마다 다른 얼굴). 옛 저장은 없음(0) */
+  faceSalt?: number;
   nextId: number;
   people: Person[];
   poolMs: number;
@@ -267,7 +284,7 @@ const NPC_TITLES: Array<{ group: Group; title: string; origin: PersonOrigin[]; n
 /** 판을 시작할 때(또는 옛 저장을 처음 열 때) 인물 약 100명 중 나라 안·밖 인물을 만듦 */
 export function newCabinet(s: Pick<GameState, 'world' | 'worldMs' | 'player'>): CabinetState {
   const seed = (((s.world.seed ?? 1) * 31 + 7) >>> 0) || 1;
-  const c: CabinetState = { seed, nextId: 1, people: [], poolMs: s.worldMs, hearing: null, tasks: {}, buffs: [], log: [] };
+  const c: CabinetState = { seed, faceSalt: seed, poolV: 2, nextId: 1, people: [], poolMs: s.worldMs, hearing: null, tasks: {}, buffs: [], log: [] };
   const rng = new Rng(seed);
   const me = s.player.countryId;
   const taken = new Set<string>();
@@ -287,8 +304,8 @@ export function newCabinet(s: Pick<GameState, 'world' | 'worldMs' | 'player'>): 
     g.known = true;
     c.people.push(g);
   }
-  // 인재 명단 처음 16명
-  for (let i = 0; i < 16; i++) c.people.push(poolPerson(c, rng, me, s.worldMs, taken));
+  // 인재 명단 처음 12명(11-29 명단 줄이기)
+  for (let i = 0; i < POOL_MAX; i++) c.people.push(poolPerson(c, rng, me, s.worldMs, taken));
   linkPeople(c.people.filter((p) => p.group === '인재' || p.group === '군'), rng, 10);
   c.seed = rng.seed;
   giveFaces(c);
@@ -303,7 +320,7 @@ const faceScreen = (p: Person) => (p.group === '인재' || p.group === '내각' 
  * 11-27 대장 "얼굴은 50대인데 나이가 40세": 받은 얼굴의 나이대에 나이를 맞춤(40대 얼굴 42~49 · 50대 50~59 · 60대 60~69) */
 export function giveFaces(c: CabinetState) {
   for (const p of c.people) if (p.country === 'us' && !p.eth) p.eth = ethOfName('us', p.name);
-  const m = assignFaces(c.people.map((p) => ({ id: p.id, sex: p.sex, age: p.age, country: p.country, eth: p.eth, face: p.face, rank: faceRank(p), screen: faceScreen(p) })));
+  const m = assignFaces(c.people.map((p) => ({ id: p.id, sex: p.sex, age: p.age, country: p.country, eth: p.eth, face: p.face, rank: faceRank(p), screen: faceScreen(p) })), c.faceSalt ?? 0);
   for (const p of c.people) {
     p.face = m.get(p.id);
     if (p.face !== undefined) p.age = ageForBand(p.age, deckSlot(faceTag(p.country, p.eth), p.sex, p.face).band, p.id);
@@ -315,8 +332,9 @@ const POOL_AGE: [number, number] = [46, 68];
 /** 인재 명단 후보 한 명(나라 사람 90%, 다른 나라에서 온 사람 10%) */
 export function poolPerson(c: CabinetState, rng: Rng, me: string, worldMs: number, taken: Set<string>): Person {
   const country = rng.chance(0.1) ? rng.pick(COUNTRIES.filter((x) => x.id !== me)).id : me;
-  // 5%는 전설 등급(드물게 나타나는 큰 인물)
-  const grade = rng.chance(0.05) ? '전설' : undefined;
+  // 11-29: 전설 2% · 영웅 6%(인재를 "많이"가 아니라 "귀하게")
+  const r = rng.next();
+  const grade: Grade | undefined = r < 0.02 ? '전설' : r < 0.08 ? '영웅' : undefined;
   return genPerson(c, rng, { country, group: '인재', age: POOL_AGE, grade }, worldMs, taken);
 }
 
@@ -324,7 +342,8 @@ export function cabinetOf(s: GameState): CabinetState {
   return s.cabinet ?? newCabinet(s);
 }
 export const personById = (s: GameState, id: number) => cabinetOf(s).people.find((p) => p.id === id) ?? null;
-export const takenNames = (c: CabinetState) => new Set(c.people.map((p) => p.name));
+/** 쓰인 이름(11-29: 판 상태를 주면 지사·행정관·요원 이름도 함께) */
+export const takenNames = (c: CabinetState, s?: Pick<GameState, 'polity' | 'occAdmin' | 'agents'>) => new Set([...c.people.map((p) => p.name), ...(s ? allNames({ ...s, cabinet: undefined }) : [])]);
 
 /* ───────── 장관 힘 ───────── */
 
@@ -342,6 +361,28 @@ export function needPower(p: Person, need: Need, spec: readonly string[]): numbe
 export const fitPct = (p: Person, need: Need, spec: readonly string[]) => Math.max(0, Math.min(100, Math.round((needPower(p, need, spec) / 1.6) * 100)));
 export const needOf = (id: string): Need => NEEDS[id];
 
+/* ───────── 11-29 인물 카드: 레벨 1~30 · 경력 ───────── */
+/** 등급마다 레벨 상한(일반 15 · 우수 20 · 영웅 25 · 전설 30) */
+export const LV_CAP: Record<Grade, number> = { 일반: 15, 우수: 20, 영웅: 25, 전설: 30 };
+/** 경험치(자리에 앉은 실제 1시간 = 1)로 레벨: 레벨 n이 되려면 1.2 × (n-1)² 시간(20레벨 ≈ 18일, 30레벨 ≈ 42일) */
+export function lvOf(p: Pick<Person, 'xp' | 'grade'>): number {
+  return Math.min(LV_CAP[p.grade] ?? 15, 1 + Math.floor(Math.sqrt((p.xp ?? 0) / 1.2)));
+}
+/** 다음 레벨까지 필요한 경험치(상한이면 null) */
+export function xpToNext(p: Pick<Person, 'xp' | 'grade'>): number | null {
+  const lv = lvOf(p);
+  if (lv >= (LV_CAP[p.grade] ?? 15)) return null;
+  return Math.max(0, Math.ceil(1.2 * lv * lv - (p.xp ?? 0)));
+}
+/** 레벨 배율: 1레벨 ×1.00 → 30레벨 ×1.29 */
+export const lvMult = (p: Pick<Person, 'xp' | 'grade'>) => 1 + 0.01 * (lvOf(p) - 1);
+const DAY_MS = 24 * H;
+/** 경력 한 줄 더하기(게임 날짜, 최근 12줄) */
+export function addCareer(p: Person, text: string, worldMs?: number) {
+  const line = worldMs == null ? text : `${Math.floor(worldMs / DAY_MS) + 1}일째 · ${text}`;
+  p.career = [...(p.career ?? []), line].slice(-12);
+}
+
 /** 사람 한 명이 그 부처에서 내는 힘(일반 장관 ≈ 1) */
 export function personPower(p: Person, min: MinistryId, c?: CabinetState): number {
   const m = ministryById(min);
@@ -349,6 +390,7 @@ export function personPower(p: Person, min: MinistryId, c?: CabinetState): numbe
   if (p.trait === '야심') v *= 1.15;
   if (p.hidden === '숨은 천재') v *= 1.25;
   v *= p.loyalty >= 80 ? 1.1 : p.loyalty < 30 ? 0.5 : 1;
+  v *= lvMult(p);
   if (c) {
     const seated = c.people.filter((x) => (x.seat || x.post) && x.id !== p.id);
     if (p.pals.some((id) => seated.some((x) => x.id === id))) v *= 1.1;
@@ -380,6 +422,7 @@ export function personPostPower(p: Person, id: PostId): number {
   if (p.trait === '야심') v *= 1.15;
   if (p.hidden === '숨은 천재') v *= 1.25;
   v *= p.loyalty >= 80 ? 1.1 : p.loyalty < 30 ? 0.5 : 1;
+  v *= lvMult(p);
   return Math.max(0, v);
 }
 /** 자리 힘 = 사람 힘 × (1 + 실장 힘 × 0.2) */
@@ -532,10 +575,11 @@ export function recruit(s: GameState, id: number): GameState {
   if (canRecruit(s, id)) return s;
   const me = s.player.countryId;
   const cost = recruitCost(s, personById(s, id)!);
-  return withCab({ ...s, nations: { ...s.nations, [me]: { ...s.nations[me], treasury: s.nations[me].treasury - cost } } }, (c) => {
+  return withCab({ ...s, nations: { ...s.nations, [me]: { ...s.nations[me], treasury: s.nations[me].treasury - cost } } }, (c, ns) => {
     const p = c.people.find((x) => x.id === id)!;
     p.group = '내각';
     p.loyalty = clamp(p.loyalty + 10);
+    addCareer(p, '🤝 영입', ns.worldMs);
     cabLog(c, `🤝 ${p.name}(${PERSON_ORIGINS[p.origin].name})을(를) 영입했어요.`);
   });
 }
@@ -559,10 +603,11 @@ export function canAppointMinister(s: GameState, pid: number, min: MinistryId): 
 export function appointMinister(s: GameState, pid: number, min: MinistryId): GameState {
   if (canAppointMinister(s, pid, min)) return s;
   if (HEARING.skip)
-    return withCab(s, (c) => {
+    return withCab(s, (c, ns) => {
       const p = c.people.find((x) => x.id === pid)!;
       p.seat = { kind: 'min', id: min };
       p.loyalty = clamp(p.loyalty + 10);
+      addCareer(p, `🏛️ ${ministryById(min).name} 장관`, ns.worldMs);
       cabLog(c, `✅ ${p.name}을(를) ${ministryById(min).name} 장관으로 임명했어요(시험판: 청문회 생략).`);
     });
   return withCab(s, (c, ns) => {
@@ -581,9 +626,10 @@ export function canAppointVice(s: GameState, pid: number, min: MinistryId): stri
 }
 export function appointVice(s: GameState, pid: number, min: MinistryId): GameState {
   if (canAppointVice(s, pid, min)) return s;
-  return withCab(s, (c) => {
+  return withCab(s, (c, ns) => {
     const p = c.people.find((x) => x.id === pid)!;
     p.seat = { kind: 'vice', id: min };
+    addCareer(p, `📌 ${ministryById(min).name} 차관`, ns.worldMs);
     cabLog(c, `📌 ${p.name}을(를) ${ministryById(min).name} 차관으로 앉혔어요.`);
   });
 }
@@ -608,7 +654,7 @@ export function canAppointPost(s: GameState, pid: number, id: PostId): string | 
 }
 export function appointPost(s: GameState, pid: number, id: PostId): GameState {
   if (canAppointPost(s, pid, id)) return s;
-  return withCab(s, (c) => {
+  return withCab(s, (c, ns) => {
     const old = c.people.find((x) => x.post === id);
     if (old) {
       old.post = undefined;
@@ -617,6 +663,7 @@ export function appointPost(s: GameState, pid: number, id: PostId): GameState {
     const p = c.people.find((x) => x.id === pid)!;
     p.post = id;
     p.loyalty = clamp(p.loyalty + 8);
+    addCareer(p, `🏢 ${postById(id).name}`, ns.worldMs);
     cabLog(c, `🏢 ${p.name}을(를) ${postById(id).name}(으)로 임명했어요.${old ? ` ${old.name}은(는) 물러났어요.` : ''}`);
   });
 }
@@ -689,43 +736,71 @@ export function originsFor(want: PoolWant): PersonOrigin[] {
   const byFac = want.faction ? all.filter((o) => PERSON_ORIGINS[o].faction === want.faction) : all;
   return byFac.length ? byFac : all;
 }
-export const POOL_SIZE = 16;
-/** 루비로 인재 명단 새로 받기. want를 주면 16명 모두 그 성향·분야로 */
+/** 11-29 인재 초빙: 한 번에 한 명(예전 "명단 새로 받기 16명"을 바꿈) */
+export const POOL_SIZE = 1;
+/** 오늘(게임 날짜) 초빙한 횟수 · 영웅 확정까지 남은 수 */
+export function scoutInfo(s: GameState): { today: number; left: number | null; pity: number } {
+  const c = cabinetOf(s);
+  const day = Math.floor(s.worldMs / (24 * H));
+  const today = c.scout && c.scout.day === day ? c.scout.n : 0;
+  const total = c.scout?.total ?? 0;
+  return { today, left: SCOUT.limit == null ? null : Math.max(0, SCOUT.limit - today), pity: SCOUT_PITY - (total % SCOUT_PITY) };
+}
+export function canScout(s: GameState): string | null {
+  if ((s.goals?.ruby ?? 0) < REFRESH_RUBY || !s.goals) return `루비 💎${REFRESH_RUBY}이 필요해요`;
+  const i = scoutInfo(s);
+  if (i.left === 0) return `오늘은 ${SCOUT.limit}번 다 했어요`;
+  return null;
+}
+/** 루비로 인재 한 명 초빙. want를 주면 그 성향·분야로. 우수 70% · 영웅 25% · 전설 5%, 7번째마다 영웅 이상 확정 */
 export function refreshPool(s: GameState, want: PoolWant = {}): GameState {
-  const ruby = s.goals?.ruby ?? 0;
-  if (ruby < REFRESH_RUBY || !s.goals) return s;
-  const s2: GameState = { ...s, goals: { ...s.goals, ruby: ruby - REFRESH_RUBY } };
-  const picky = !!(want.faction || want.spec);
+  if (canScout(s)) return s;
+  const ruby = s.goals!.ruby;
+  const s2: GameState = { ...s, goals: { ...s.goals!, ruby: ruby - REFRESH_RUBY } };
   const origins = originsFor(want);
   return withCab(s2, (c, ns) => {
-    c.people = c.people.filter((p) => p.group !== '인재');
     const rng = new Rng(c.seed);
-    const taken = takenNames(c);
+    const taken = takenNames(c, ns);
     const me = ns.player.countryId;
-    for (let i = 0; i < POOL_SIZE; i++) {
-      if (!picky) {
-        c.people.push(poolPerson(c, rng, me, ns.worldMs, taken));
-        continue;
-      }
-      const country = rng.chance(0.1) ? rng.pick(COUNTRIES.filter((x) => x.id !== me)).id : me;
-      const grade = rng.chance(0.05) ? '전설' : undefined;
-      const p = genPerson(c, rng, { country, group: '인재', age: POOL_AGE, grade, origin: rng.pick(origins) }, ns.worldMs, taken);
-      if (want.spec) p.spec = want.spec;
-      if (want.faction) p.faction = want.faction;
-      c.people.push(p);
-    }
+    const day = Math.floor(ns.worldMs / (24 * H));
+    const total = (c.scout?.total ?? 0) + 1;
+    const pity = total % SCOUT_PITY === 0;
+    const r = rng.next();
+    const grade: Grade = pity ? (r < 0.2 ? '전설' : '영웅') : r < 0.05 ? '전설' : r < 0.3 ? '영웅' : '우수';
+    const country = rng.chance(0.1) ? rng.pick(COUNTRIES.filter((x) => x.id !== me)).id : me;
+    const p = genPerson(c, rng, { country, group: '인재', age: POOL_AGE, grade, origin: rng.pick(origins) }, ns.worldMs, taken);
+    if (want.spec) p.spec = want.spec;
+    if (want.faction) p.faction = want.faction;
+    p.career = [`💎 인재 초빙으로 명단에 올라옴`];
+    c.people.push(p);
+    c.scout = { day, n: (c.scout && c.scout.day === day ? c.scout.n : 0) + 1, total };
+    trimPool(c);
     c.seed = rng.seed;
-    giveFaces(c); // 11-27 새 후보도 바로 얼굴·나이 맞춤
-    const tag = [want.faction, want.spec].filter(Boolean).join(' · ');
-    cabLog(c, picky ? `📋 인재 명단을 새로 받았어요(${tag}).` : '📋 인재 명단을 새로 받았어요.');
+    giveFaces(c);
+    cabLog(c, `💎 ${GRADES[grade].icon}${grade} ${p.name}을(를) 모셔 왔어요${pity ? `(${SCOUT_PITY}번째 확정)` : ''}.`);
   });
+}
+/** 명단이 12칸을 넘으면 오래된 사람부터 떠남(초빙한 사람은 맨 뒤) */
+export function trimPool(c: CabinetState) {
+  const pool = c.people.filter((p) => p.group === '인재');
+  if (pool.length <= POOL_MAX) return;
+  const drop = new Set(pool.sort((a, b) => a.sinceMs - b.sinceMs).slice(0, pool.length - POOL_MAX).map((p) => p.id));
+  c.people = c.people.filter((p) => !drop.has(p.id));
+}
+
+/** 11-29 옛 저장: 명단 20칸 → 12칸(새로 온 순서로 남김), 오래된 후보도 한꺼번에 떠나지 않게 들어온 시각을 하루 전으로 */
+export function migratePool(c: CabinetState, worldMs: number): void {
+  if (c.poolV === 2) return;
+  for (const p of c.people) if (p.group === '인재') p.sinceMs = Math.max(p.sinceMs, worldMs - 24 * H);
+  trimPool(c);
+  c.poolV = 2;
 }
 
 /** 지도자 출신의 옛 동료(새 게임 시작 때 한 명 합류) */
 export function addBuddy(s: GameState, origin: PersonOrigin, spec: SpecId | null): GameState {
   return withCab(s, (c, ns) => {
     const rng = new Rng(c.seed ^ 0x5bd1);
-    const p = genPerson(c, rng, { country: ns.player.countryId, group: '내각', origin, grade: '우수', age: [48, 62] }, ns.worldMs, takenNames(c));
+    const p = genPerson(c, rng, { country: ns.player.countryId, group: '내각', origin, grade: '우수', age: [48, 62] }, ns.worldMs, takenNames(c, ns));
     if (spec) p.spec = spec;
     p.loyalty = 80;
     p.known = true;

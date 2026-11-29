@@ -8,6 +8,7 @@ import {
   occAdminOf, occKind, propCost, propsOfCity, rejectProp, teamCost, teamName, teamOf, type OccProp, type OccTeam,
 } from '../game/occAdmin';
 import { countryFaceUrl } from './Portrait';
+import { occFace } from '../game/identity';
 import { Card } from './common';
 
 const H = 3600e3;
@@ -20,7 +21,7 @@ const hrs = (ms: number) => {
 
 function Face({ state, p, size = 40 }: { state: GameState; p: { sex: 'm' | 'f'; age: number; face: number }; size?: number }) {
   const c = state.player.countryId;
-  const url = countryFaceUrl({ country: c, sex: p.sex, age: p.age, id: p.face }, LOOK[c] ?? 'we');
+  const url = countryFaceUrl({ country: c, sex: p.sex, age: p.age, id: p.face, face: occFace(state, p)?.face, eth: occFace(state, p)?.eth }, LOOK[c] ?? 'we');
   return (
     <span className="cab-face" style={{ width: size, height: size, fontSize: size * 0.5, flex: 'none' }}>
       {url ? <img className="face-img" src={url} alt="" draggable={false} /> : '🧑‍💼'}

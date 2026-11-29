@@ -789,7 +789,7 @@ function ZonesCard({ state, actions }: Pick<ScreenProps, "state" | "actions">) {
         <Help title="특구 지정">
           <p>
             내 도시를 특구로 지정하면 나라 전체에 효과가 나요(한 종류는 한
-            도시만). 도시 3곳마다 1곳 더, 최대 4곳.
+            도시만). 도시 8곳마다 1곳 더, 최대 6곳.
           </p>
           <p>
             지정할 때 나라 예산 💵{fmt(zoneCost(state))}. 특구가 2곳 넘으면 '균형

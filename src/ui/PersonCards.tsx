@@ -6,7 +6,7 @@ import { postById } from '../data/staff';
 import { ALL_STATS, STAT18, STAT_GROUPS18, STAT_SLUG, originStrongWeak, type AnyStat } from '../data/stats2';
 import { iconArt } from './iconArt';
 import { COUNTRIES } from '../data/world';
-import { cabinetOf, fitPct, type Person } from '../game/cabinet';
+import { cabinetOf, fitPct, lvOf, type Person } from '../game/cabinet';
 import { statTotal } from '../game/cabinetOps';
 import type { GameState } from '../game/state';
 import { PersonFace, RARITY_NAME, rarityOf } from './CabinetUI';
@@ -24,6 +24,7 @@ export function PersonCard({ state, p, onOpen, badge }: { state: GameState; p: P
       <span className="pcard-face">
         <PersonFace p={p} size={52} />
         <span className="pcard-grade">{GRADES[p.grade].icon}</span>
+        <span className="pcard-lv">Lv{lvOf(p)}</span>
       </span>
       <span className="pcard-main">
         <b className="pcard-name">

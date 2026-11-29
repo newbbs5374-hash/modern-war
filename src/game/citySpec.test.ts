@@ -43,16 +43,16 @@ describe('도시 특화 나무', () => {
     s = upSpec(s, c, 'tour');
     expect(liveSpecs(s)[0][1]).toEqual({ path: 'tour', lv: 1 });
   });
-  it('같은 길 3곳이면 벨트 덤', () => {
+  it('같은 길 5곳이면 벨트 덤(11-29 도시 2.5배라 3 → 5)', () => {
     let s = rich();
-    const cs = myCityIds(s).slice(0, 3);
+    const cs = myCityIds(s).slice(0, 5);
     const base = domEff(s, 'res');
-    for (const c of cs.slice(0, 2)) s = upSpec(s, c, 'ind');
+    for (const c of cs.slice(0, 4)) s = upSpec(s, c, 'ind');
     expect(beltOn(s, 'ind')).toBe(false);
-    expect(domEff(s, 'res') - base).toBeCloseTo(0.024);
-    s = upSpec(s, cs[2], 'ind');
+    expect(domEff(s, 'res') - base).toBeCloseTo(0.048);
+    s = upSpec(s, cs[4], 'ind');
     expect(beltOn(s, 'ind')).toBe(true);
-    expect(domEff(s, 'res') - base).toBeCloseTo(0.036 * SPEC_BELT_MUL);
+    expect(domEff(s, 'res') - base).toBeCloseTo(0.06 * SPEC_BELT_MUL);
   });
   it('빼앗긴 도시의 특화는 효과가 없다', () => {
     let s = rich();

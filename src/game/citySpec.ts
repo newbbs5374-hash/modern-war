@@ -30,7 +30,7 @@ export const specById = (id: string) => SPECS.find((x) => x.id === id);
 export const SPEC_COST_DAYS = [1, 2.5, 5];
 export const SPEC_NEED_STAGE = [0, 2, 4];
 /** 같은 길 도시가 이만큼이면 그 길 효과 ×SPEC_BELT_MUL */
-export const SPEC_BELT_AT = 3;
+export const SPEC_BELT_AT = 5; // 11-29 도시 2.5배라 3 → 5
 export const SPEC_BELT_MUL = 1.25;
 
 export interface CitySpec {

@@ -11,6 +11,7 @@ import { countryById } from '../data/world';
 import { Rng } from './rng';
 import { pushReport } from './report';
 import { priceBase, type GameState } from './state';
+import { allNames } from './identity';
 
 const H = 3600e3;
 
@@ -167,7 +168,7 @@ export function agentsOf(s: GameState): AgentsState {
   }
   const seed = (s.world.seed ^ 0x9e3779b9) >>> 0;
   const rng = new Rng(seed);
-  const taken = new Set<string>();
+  const taken = allNames(s);
   const list: Agent[] = [];
   const base: GameState = { ...s, agents: { list, nextId: 1, seed, prisoners: [], weak: {} } };
   for (let i = 0; i < AGENT_START; i++) list.push(makeAgent(base, rng, i + 1, taken));
@@ -233,7 +234,7 @@ export function recruitAgent(s: GameState): { state: GameState; text: string } {
   if (why) return { state: s, text: why };
   const ag = agentsOf(s);
   const rng = new Rng(ag.seed);
-  const a = makeAgent(s, rng, ag.nextId, new Set(ag.list.map((x) => x.name)));
+  const a = makeAgent(s, rng, ag.nextId, new Set([...allNames(s), ...ag.list.map((x) => x.name)]));
   const c = recruitCost(s);
   const me = s.player.countryId;
   const ns: GameState = {

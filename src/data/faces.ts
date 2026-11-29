@@ -265,9 +265,11 @@ export interface FacePerson {
 /** 사람 번호·얼굴 번호로 섞는 값 */
 const mix = (id: number, k: number) => (Math.imul(id * 2654435761 + k * 40503, 2246822519) >>> 0) % 100003;
 
-export function assignFaces(people: FacePerson[]): Map<number, number> {
+export function assignFaces(people: FacePerson[], salt = 0, reserved?: Map<string, Set<number>>): Map<number, number> {
   const out = new Map<number, number>();
   const used = new Map<string, number[]>();
+  // 11-29 대장 "새 게임마다 이름·얼굴 절대 안 겹치게": 판마다 다른 섞기 값(salt) + 다른 무리(지사·점령 행정관 등)가 쓰는 얼굴은 빈 얼굴에서 뺌
+  const seedOf = (id: number) => (salt ? (Math.imul(id + 1, 0x9e3779b1) ^ salt) >>> 0 : id);
   /** 묶음·성별·화면 → 그 화면에서 쓴 얼굴 */
   const onScreen = new Map<string, Set<number>>();
   const order = [...people].sort((a, b) => b.rank - a.rank || a.id - b.id);
@@ -275,8 +277,13 @@ export function assignFaces(people: FacePerson[]): Map<number, number> {
     const tag = faceTag(p.country, p.eth);
     const key = `${tag}-${p.sex}`;
     const size = deckSize(tag, p.sex);
-    const cnt = used.get(key) ?? new Array(size).fill(0);
-    used.set(key, cnt);
+    let cnt = used.get(key);
+    if (!cnt) {
+      cnt = new Array(size).fill(0);
+      for (const k of reserved?.get(key) ?? []) if (k >= 0 && k < size) cnt[k]++;
+      used.set(key, cnt);
+    }
+    const res = reserved?.get(key);
     const sk = `${key}|${p.screen ?? ''}`;
     const scr = onScreen.get(sk) ?? new Set<number>();
     onScreen.set(sk, scr);
@@ -288,8 +295,9 @@ export function assignFaces(people: FacePerson[]): Map<number, number> {
     const free = cnt
       .map((c, k) => (c === 0 ? k : -1))
       .filter((k) => k >= 0)
-      .sort((x, y) => mix(p.id, x) - mix(p.id, y));
-    const okOld = p.face !== undefined && p.face >= 0 && p.face < size && !scr.has(p.face) && (cnt[p.face] === 0 || free.length === 0);
+      .sort((x, y) => mix(seedOf(p.id), x) - mix(seedOf(p.id), y));
+    // 이미 받은 얼굴은 다른 무리가 쓰더라도 그대로(다른 무리 쪽이 바꿈, game/identity.ts)
+    const okOld = p.face !== undefined && p.face >= 0 && p.face < size && !scr.has(p.face) && (cnt[p.face] - (res?.has(p.face) ? 1 : 0) === 0 || free.length === 0);
     let i = okOld ? p.face! : -1;
     // 이미 받은 얼굴은 그대로(나이를 얼굴에 맞춤, cabinet giveFaces). 새 사람은 맞는 나이대 → 가까운 나이대
     if (i < 0) for (const b of near) if (i < 0) i = free.find((k) => bandOf(k) === b) ?? -1;

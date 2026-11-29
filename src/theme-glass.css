@@ -11,6 +11,7 @@
   --bad: #ff5d5d;
   --rare-gold: #f5c451;
   --rare-purple: #a78bfa;
+  --rare-blue: #5aa9f5;
   --rare-teal: #3fb8c9;
   --rare-grey: #8796a5;
   --f-title: 'Black Han Sans', 'IBM Plex Sans KR', system-ui, sans-serif;
@@ -313,6 +314,7 @@ button.gx-opt.rec { border-color: var(--hud); box-shadow: 0 0 0 1px var(--hud) i
 /* ── 7단계: 인물 등급 테두리(겉모습만) ── */
 .rare-gold { --rc: var(--rare-gold); }
 .rare-purple { --rc: var(--rare-purple); }
+.rare-blue { --rc: var(--rare-blue); }
 .rare-teal { --rc: var(--rare-teal); }
 .rare-grey { --rc: var(--rare-grey); }
 .cab-face[class*='rare-'] { box-shadow: 0 0 0 2px var(--rc); }

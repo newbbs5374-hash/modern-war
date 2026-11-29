@@ -1853,3 +1853,4 @@ html[data-map-still] .hl-wx i { animation: none !important; }
 .if-pad .fa-big { width: 130px; font-size: 20px; }
 .if-pad button:disabled { opacity: 0.45; }
 .if-pad .if-jump { background: rgba(60, 140, 90, 0.7); }
+.city-tier-tabs { margin: 8px 0 6px; }

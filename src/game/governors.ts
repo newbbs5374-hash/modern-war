@@ -10,7 +10,8 @@ import { myCityIds } from './zones';
 import { homeOf } from './world';
 import { cityById } from '../data/cities';
 import { isHometown } from '../data/krCities';
-import { makeName } from '../data/names';
+import { makeNameEth } from '../data/names';
+import { allNames } from './identity';
 
 export const DEMAND_GAP_H: [number, number] = [14, 22];
 export const DEMAND_MS = 12 * H;
@@ -41,7 +42,7 @@ export const coopGoal = (s: GameState, g: Governor) => clamp((g.party === 'rulin
 function makeGov(s: GameState, rng: Rng, party: 'ruling' | 'opp', taken: Set<string>): Governor {
   const sex: 'm' | 'f' = rng.next() < 0.3 ? 'f' : 'm';
   const age = 54 + Math.floor(rng.next() * 14); // 11-27 시·도지사는 50~60대
-  const name = makeName(s.player.countryId, sex, rng, taken);
+  const name = makeNameEth(s.player.countryId, sex, rng, taken).name; // 11-29 미국은 갈래 섞어서(얼굴 묶음이 고르게)
   return { name, sex, age, id: 7000 + Math.floor(rng.next() * 90000), party, coop: party === 'ruling' ? 58 + Math.floor(rng.next() * 10) : 33 + Math.floor(rng.next() * 10) };
 }
 
@@ -57,7 +58,7 @@ export function ensureGovernors(s: GameState): GameState {
   const have = Object.keys(p.governors);
   if (mine.length === have.length && mine.every((id) => p.governors[id])) return s;
   const rng = new Rng(p.seed ^ 0x9e37);
-  const taken = new Set(Object.values(p.governors).map((g) => g.name));
+  const taken = allNames(s);
   const governors: Record<string, Governor> = {};
   for (const id of mine) governors[id] = p.governors[id] ?? makeGov(s, rng, rng.next() < 0.55 ? 'ruling' : 'opp', taken);
   return withPolity(s, { governors, seed: rng.seed });
@@ -73,7 +74,7 @@ export function localElection(s: GameState, share: number): GameState {
   let ns = ensureGovernors(s);
   const p = polityOf(ns);
   const rng = new Rng(p.seed ^ 0x51ed);
-  const taken = new Set(Object.values(p.governors).map((g) => g.name));
+  const taken = allNames(s);
   const governors: Record<string, Governor> = {};
   let win = 0;
   let flip = 0;
