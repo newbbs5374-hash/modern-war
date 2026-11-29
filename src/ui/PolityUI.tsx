@@ -1,4 +1,5 @@
 // 내정 새 콘텐츠 8가지 화면(11/26): 사회 → 📋 국정(국회·선거 / 재난 / 감사 / 지방 / 인구 / 개헌 / 연설), 경제 → 📈 경기, 개인 → 일정(연설)
+import { BoostBar } from './BoostBar';
 import { useState } from 'react';
 import type { ScreenProps } from './screens';
 import type { GameState } from '../game/state';
@@ -704,7 +705,13 @@ export function MacroPanel({ state, actions }: ScreenProps) {
   ];
   return (
     <>
-      {e.crisis && <p className="pol-alert">📉 {e.crisis.kind === 'bank' ? '금융위기' : '집값 거품 붕괴'} · {timeLeft(e.crisis.untilMs - state.worldMs)} 남음 · 성장률 −3 · 지지도 −5</p>}
+      {e.crisis && e.crisis.untilMs > state.worldMs && (
+        <>
+          <p className="pol-alert">📉 {e.crisis.kind === 'bank' ? '금융위기' : '집값 거품 붕괴'} · {timeLeft(e.crisis.untilMs - state.worldMs)} 남음 · 성장률 −3 · 지지도 −5</p>
+          <small className="muted" style={{ display: 'block', margin: '-4px 0 4px' }}>⏩ 줄이기: 🎫 가속권·💎 루비(아래) · 경제 위기 탭의 💰 긴급 재정 투입·🩹 회복 조치·🏛️ IMF</small>
+          <BoostBar state={state} apply={actions.apply} target={{ kind: 'econCrisis' }} />
+        </>
+      )}
       {!e.crisis && (() => {
         const o = overheat(state);
         const pct = Math.min(100, (o.stress / o.at) * 100);
