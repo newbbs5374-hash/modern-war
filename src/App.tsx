@@ -23,6 +23,8 @@ import { CloudAskModal } from './ui/CloudUI';
 import { Safe, logError } from './ui/Safe';
 import { IcbmVideo } from './ui/IcbmVideo';
 import { dropClip } from './game/strat';
+import { PreludeScreen } from './ui/PreludeScreen';
+import { inPrelude, startPrelude } from './game/prelude';
 
 /** 이만큼 넘게 비웠다 오면 '자리 비운 동안' 보고 창 */
 const AWAY_REPORT_MS = 20 * 60e3;
@@ -220,7 +222,8 @@ export function App() {
     return (
       <StartScreen
         onStart={(name, countryId, pick) => {
-          const s = applyLegacy(G.newGame(name, countryId, Date.now(), { ...pick, acts: true }), loadHall()); // 11-26 난이도: 새 판은 시험판 자원 지급 없이 적게 시작
+          let s = applyLegacy(G.newGame(name, countryId, Date.now(), { ...pick, acts: true }), loadHall()); // 11-26 난이도: 새 판은 시험판 자원 지급 없이 적게 시작
+          if (pick.prelude) s = startPrelude(s, Date.now()); // 11-29 성장 5막부터
           saveGame(s);
           stateRef.current = s;
           setState(s);
@@ -302,6 +305,13 @@ export function App() {
     },
   };
 
+  if (inPrelude(state)) {
+    return (
+      <Safe where="성장 과정">
+        <PreludeScreen state={state} apply={update} />
+      </Safe>
+    );
+  }
   const View = SCREENS[screen];
   return (
     <PeopleProvider state={state} actions={actions} go={go}>

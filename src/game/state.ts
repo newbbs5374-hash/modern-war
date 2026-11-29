@@ -244,6 +244,8 @@ export interface GameState {
   land?: import('./landAdmin').LandState;
   /** 11-29 경제 위기 경보판 */
   risk?: import('./econRisk').RiskState;
+  /** 11-29 지도자가 되기까지 성장 5막 */
+  prelude?: import('./prelude').PreludeState;
   /** 장관 사직 요청(11-28) */
   resign?: ResignState;
   /** 인물 대화 기록(11-25) */
@@ -554,6 +556,8 @@ export function advance(s: GameState, ms: number): GameState {
 export function catchUp(s: GameState, now: number, speed = 1): GameState {
   const dt = now - s.lastRealTime;
   if (dt <= 0) return { ...s, lastRealTime: now };
+  // 11-29 성장 과정 동안 세계는 멈추고 성장 시계만 감
+  if (s.prelude && !s.prelude.done) return { ...s, prelude: { ...s.prelude, nowMs: s.prelude.nowMs + dt * speed }, lastRealTime: now };
   return { ...advance(s, dt * speed), lastRealTime: now };
 }
 
