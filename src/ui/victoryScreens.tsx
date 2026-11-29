@@ -1,6 +1,9 @@
 // 승리 조건 진행 카드 · 엔딩 · 명예의 전당
 import { RANKS } from '../data/ranks';
 import { MEGAS, MEGA_STAGES, megaLv, megaTotal } from '../game/megaPlan';
+import { GRADES } from '../data/cabinet';
+import { lvOf } from '../game/cabinet';
+import { heroCandidates, toHero } from '../game/peopleGrow';
 import { ALLIED_SHARE, ALONE_SHARE, continueAfterWin, hasWon, HOLD_DAYS, holdLeft, loadHall, recordHall, victoryProgress, VICTORY_RANK, type Ending, type HallEntry } from '../game/victory';
 import { timeLeft } from './officerScreens';
 import { Card } from './common';
@@ -96,7 +99,13 @@ function PeacePart({ state, onPropose }: { state: ScreenProps['state']; onPropos
 
 export function EndingCard({ state, actions }: ScreenProps) {
   const e = state.ending;
+  const cands = heroCandidates(state);
+  const [hero, setHero] = useState<number | null>(cands[0]?.id ?? null);
   if (!e) return null;
+  const heroOf = () => {
+    const p = cands.find((x) => x.id === hero);
+    return p ? toHero(p) : undefined;
+  };
   return (
     <div className="ending">
       <h2>{e.kind === '평화 승리' ? '🕊️' : e.kind === '문화 승리' ? '🎨' : e.kind === '과학 승리' ? '🔬' : e.kind === '세계 영향력 승리' ? '🌐' : e.kind === '점수 마감' ? '⏱️' : '🏆'} {e.kind}{e.kind === '점수 마감' ? ` · ${e.place ?? '?'}위` : '!'}</h2>
@@ -107,13 +116,25 @@ export function EndingCard({ state, actions }: ScreenProps) {
         도시 {e.cities}개{e.captured.length ? ` · 점령: ${e.captured.join(', ')}` : ''}
         {e.generals.length ? ` · 장군: ${e.generals.join(', ')}` : ''}
       </p>
+      {cands.length > 0 && (
+        <div className="ending-hero">
+          <p className="small">🏛️ 다음 판에 데려갈 인물 한 명(명예의 전당):</p>
+          <div className="row" style={{ gap: 4, flexWrap: 'wrap' }}>
+            {cands.map((p) => (
+              <button key={p.id} className={hero === p.id ? 'on primary' : ''} onClick={() => setHero(p.id)}>
+                {GRADES[p.grade].icon} {p.name} <small>Lv{lvOf(p)}</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <p className="small muted">승리를 선언하면 명예의 전당에 오르고 다른 나라로 새 판을 시작해요. 계속 플레이하면 승리 기록만 남기고 지금 판을 그대로 이어 가요.</p>
       <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
         <button
           className="primary"
           onClick={() => {
             if (!window.confirm('승리를 선언하고 새 판을 시작할까요? 지금 판은 끝나요.')) return;
-            recordHall(e, Date.now());
+            recordHall({ ...e, hero: heroOf() }, Date.now());
             actions.reset();
           }}
         >

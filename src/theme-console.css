@@ -1508,3 +1508,14 @@ select.wide, button.wide { width: 100%; }
 .tw-exam b, .tw-exam small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tw-exam button { margin-top: 3px; padding: 3px 10px; }
 .tw-ways { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+/* 11-29 키우기 */
+.grow-list { display: flex; flex-direction: column; gap: 5px; }
+.grow-row { display: flex; gap: 8px; align-items: center; padding: 6px; border-radius: 10px; background: rgba(11, 20, 27, 0.3); min-width: 0; }
+.grow-face { padding: 0; background: none; border: 0; flex: none; }
+.grow-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.grow-main b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grow-lv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; align-items: center; }
+.grow-acts { display: flex; gap: 4px; flex-wrap: wrap; }
+.grow-acts button { font-size: 11px; padding: 3px 7px; }
+.grow-teams { margin: 4px 0; }
+.ending-hero { margin: 6px 0; }

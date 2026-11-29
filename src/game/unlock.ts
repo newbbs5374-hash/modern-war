@@ -1,4 +1,5 @@
 // 11-27 종합 확장안 개편 8: 첫 판은 대한민국으로 시작, 이기면 나라가 열림 + 유산(다음 판 시작 보너스).
+import { addHero, type LegacyHero } from './peopleGrow';
 // 따로 저장하지 않고 명예의 전당(이긴 기록)에서 셈. 시험용 '모든 나라 열기' 스위치는 이 기기에만 저장.
 import { COUNTRIES } from '../data/world';
 import { nearestOf } from './acts';
@@ -48,5 +49,9 @@ export function applyLegacy(s: GameState, hall: unknown[]): GameState {
   const l = legacyOf(hall);
   if (!l.wins) return s;
   const g = goalsOf(s);
-  return { ...s, goals: { ...g, ruby: g.ruby + l.ruby }, officer: { ...s.officer, boosts: (s.officer.boosts ?? 0) + l.boosts } };
+  let ns: GameState = { ...s, goals: { ...g, ruby: g.ruby + l.ruby }, officer: { ...s.officer, boosts: (s.officer.boosts ?? 0) + l.boosts } };
+  // 11-29 다음 판 유산: 가장 최근 승리에서 고른 인물 한 명
+  const last = (hall as Array<{ hero?: LegacyHero; kept?: boolean }>).find((h) => h && !h.kept && h.hero);
+  if (last?.hero) ns = addHero(ns, last.hero);
+  return ns;
 }
