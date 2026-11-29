@@ -19,6 +19,7 @@ import { ctlOf } from './control';
 import { canUnrestAct, doUnrestAct, unrestOf, unrestActCost } from './unrest';
 import { pushReport } from './report';
 import { addPresMod } from './approval';
+import { goalsOf } from './goals';
 
 const H = 3600e3;
 const DAY = 24 * H;
@@ -85,6 +86,8 @@ export interface LandState {
   fx: Record<string, Array<{ v: number; untilMs: number; why: string }>>;
   /** 예외 종류별 마지막 알림(같은 것 반복 막기) */
   seen: Record<string, number>;
+  /** 11-29 💎 긴급 돌봄 오늘 산 횟수 */
+  rush?: { day: number; n: number };
 }
 
 export const FOUND_DAYS = 3;
@@ -381,6 +384,28 @@ export function landTick(s: GameState): GameState {
   if (!l?.on || s.worldMs < l.nextMs) return s;
   const ns = landRound(s);
   return withLand(ns, (x) => (x.nextMs = ns.worldMs + DAY / roundsPerDay(ns)));
+}
+
+/** 11-29 고과금 밸런스: 💎 긴급 돌봄(지금 한 번 더 돌봄, 하루 2번, 20 → 30) */
+export const RUSH_MAX = 2;
+export const rushPrice = (n: number) => Math.round(20 * Math.pow(1.5, n));
+export const rushToday = (s: GameState) => {
+  const r = landOf(s).rush;
+  return r && r.day === Math.floor(s.worldMs / DAY) ? r.n : 0;
+};
+export function canRush(s: GameState): string | null {
+  if (!landOf(s).on) return '국토관리부가 없어요';
+  const n = rushToday(s);
+  if (n >= RUSH_MAX) return `오늘 ${RUSH_MAX}번 다 했어요`;
+  if ((s.goals?.ruby ?? 0) < rushPrice(n)) return `루비 ${rushPrice(n)} 필요`;
+  return null;
+}
+export function rush(s: GameState): GameState {
+  if (canRush(s)) return s;
+  const n = rushToday(s);
+  const g = goalsOf(s);
+  const ns = landRound({ ...s, goals: { ...g, ruby: g.ruby - rushPrice(n) } });
+  return withLand(ns, (l) => (l.rush = { day: Math.floor(s.worldMs / DAY), n: n + 1 }));
 }
 
 /* ───────── 예외 처리 ───────── */

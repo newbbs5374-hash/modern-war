@@ -210,8 +210,12 @@ export const ACT_REWARD: Record<number, { ruby: number; boosts: number }> = { 1:
 /** 하루(실제 24시간) 대전투 상한. 빼앗긴 우리 도시 되찾기는 세지 않음.
  * 11-28 중과금 밸런스: 무료 4번 + 루비로 1번 더(💎60, 2·4장에는 살 수 없음). 예전 3번 + 💎40×2 */
 export const GRAND_PER_DAY = 4;
-export const GRAND_EXTRA_MAX = 1;
+// 11-29 고과금 밸런스: 추가 구매를 하루 4번까지, 살 때마다 1.5배(💎60 → 90 → 135 → 203)
+export const GRAND_EXTRA_MAX = 4;
 export const GRAND_EXTRA_RUBY = 60;
+export const GRAND_EXTRA_STEP = 1.5;
+/** 오늘 extra번째(0부터) 추가 대전투 값 */
+export const grandExtraRuby = (extra: number) => Math.round(GRAND_EXTRA_RUBY * Math.pow(GRAND_EXTRA_STEP, extra));
 /** 루비로 대전투를 더 살 수 없는 장(2장 이웃 다툼·4장 마지막 전쟁) */
 export const GRAND_NOBUY_ACTS: number[] = [2, 4];
 /** 대전투 준비(진행 중 대전투)·다음 대전투까지 간격에 쓰는 가속권 하루 상한(시험판도 같음) */

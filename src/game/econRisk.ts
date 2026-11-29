@@ -61,6 +61,8 @@ export interface RiskState {
   active: { kind: RiskKind; startMs: number; untilMs: number } | null;
   fx: RiskFx[];
   cool: Record<string, number>;
+  /** 11-29 💎 조치 대기 없애기 오늘 횟수 */
+  rush?: { day: number; n: number };
   council: Council | null;
   imfUntil: number;
   /** 위기 없이 지낸 시작 시각 */
@@ -187,6 +189,29 @@ function nudgeEcon(s: GameState, patch: Partial<Record<'cpi' | 'house' | 'growth
   for (const [k, v] of Object.entries(patch)) (e as unknown as Record<string, number>)[k] = r1(((e as unknown as Record<string, number>)[k] ?? 0) + v!);
   e.rate = clamp(e.rate, 0.5, Math.max(8, neutralRate(s) * 2));
   return withPolity(s, { econ: e });
+}
+/** 11-29 고과금 밸런스: 💎로 조치 대기 없애기(하루 3번, 25 → 38 → 56) */
+export const RUSH_MAX = 3;
+export const rushPrice = (n: number) => Math.round(25 * Math.pow(1.5, n));
+export const rushToday = (s: GameState) => {
+  const r = riskOf(s).rush;
+  return r && r.day === Math.floor(s.worldMs / (24 * 3600e3)) ? r.n : 0;
+};
+export function canRush(s: GameState, id: string): string | null {
+  if ((riskOf(s).cool[id] ?? 0) <= s.worldMs) return '기다릴 필요가 없어요';
+  const n = rushToday(s);
+  if (n >= RUSH_MAX) return `오늘 ${RUSH_MAX}번 다 했어요`;
+  if ((s.goals?.ruby ?? 0) < rushPrice(n)) return `루비 ${rushPrice(n)} 필요`;
+  return null;
+}
+export function rushAct(s: GameState, id: string): GameState {
+  if (canRush(s, id)) return s;
+  const n = rushToday(s);
+  const g = goalsOf(s);
+  const r = riskOf(s);
+  const cool = { ...r.cool };
+  delete cool[id];
+  return { ...s, goals: { ...g, ruby: g.ruby - rushPrice(n) }, risk: { ...r, cool, rush: { day: Math.floor(s.worldMs / (24 * 3600e3)), n: n + 1 } } };
 }
 export function doAct(s: GameState, id: string): GameState {
   if (canAct(s, id)) return s;

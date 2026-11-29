@@ -2,7 +2,7 @@
 import { JOINT_DIFF, alliesOf, askChance, askSupport, canAsk, supportOn } from '../game/jointOps';
 import { PREPS, PREP_DIFF, canPrep, doPrep, prepChance, prepLive } from '../game/prepOps';
 import { buyGrand, canBuyGrand, grandCapLeft, grandToday } from '../game/acts';
-import { GRAND_EXTRA_MAX, GRAND_EXTRA_RUBY } from '../game/balance';
+import { GRAND_EXTRA_MAX, grandExtraRuby } from '../game/balance';
 import { salaryPerDay } from '../game/state';
 import { playerKeys } from '../data/looks';
 import { originFits, originOf } from '../game/origin';
@@ -338,7 +338,7 @@ export function GrandCard({ state, actions }: ScreenProps) {
           <p className="empty">{why}</p>
           {rank >= GRAND_RANK && grandCapLeft(state) <= 0 && state.world.act != null ? (
             <button className="gold" disabled={!!canBuyGrand(state)} title={canBuyGrand(state) ?? ''} onClick={() => actions.apply(buyGrand)}>
-              💎 {GRAND_EXTRA_RUBY}로 오늘 한 번 더 ({grandToday(state).extra}/{GRAND_EXTRA_MAX})
+              💎 {grandExtraRuby(grandToday(state).extra)}로 오늘 한 번 더 ({grandToday(state).extra}/{GRAND_EXTRA_MAX})
             </button>
           ) : (
             rank >= GRAND_RANK && <BoostBar state={state} apply={actions.apply} target={{ kind: 'grand' }} />

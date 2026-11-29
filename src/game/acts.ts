@@ -8,7 +8,7 @@ import { FRONT } from '../data/cities';
 import { CITY_LONLAT } from '../data/realmap';
 import { COUNTRIES, countryById } from '../data/world';
 import { TECHS } from '../data/civ';
-import { ACT1_MAX_HOURS, ACT1_MIN_HOURS, ACT1_POWER_PER_MIL, ACT1_TECHS, ACT2_MAX_HOURS, ACT2_NEIGHBORS, ACT2_SUBDUE, ACT_REWARD, EVENT_LOG_MAX, GRAND_EXTRA_MAX, GRAND_EXTRA_RUBY, GRAND_NOBUY_ACTS, GRAND_PER_DAY, actOf } from './balance';
+import { ACT1_MAX_HOURS, ACT1_MIN_HOURS, ACT1_POWER_PER_MIL, ACT1_TECHS, ACT2_MAX_HOURS, ACT2_NEIGHBORS, ACT2_SUBDUE, ACT_REWARD, EVENT_LOG_MAX, GRAND_EXTRA_MAX, GRAND_NOBUY_ACTS, grandExtraRuby, GRAND_PER_DAY, actOf } from './balance';
 import type { GameState } from './state';
 import { homeOf, isAlive, relationOf } from './world';
 import { goalsOf } from './goals';
@@ -116,14 +116,15 @@ export function canBuyGrand(s: GameState): string | null {
   if (grandCapLeft(s) > 0) return '아직 오늘 횟수가 남았어요';
   if (s.world.act != null && GRAND_NOBUY_ACTS.includes(actOf(s.world))) return `${actOf(s.world)}장에는 대전투를 더 살 수 없어요. 내일 다시 할 수 있어요`;
   if (grandToday(s).extra >= GRAND_EXTRA_MAX) return `하루 ${GRAND_PER_DAY + GRAND_EXTRA_MAX}번이 끝이에요. 내일 다시 할 수 있어요`;
-  if ((s.goals?.ruby ?? 0) < GRAND_EXTRA_RUBY) return `루비 ${GRAND_EXTRA_RUBY} 필요`;
+  const price = grandExtraRuby(grandToday(s).extra);
+  if ((s.goals?.ruby ?? 0) < price) return `루비 ${price} 필요`;
   return null;
 }
 export function buyGrand(s: GameState): GameState {
   if (canBuyGrand(s)) return s;
   const t = grandToday(s);
   const g = goalsOf(s);
-  return { ...s, goals: { ...g, ruby: g.ruby - GRAND_EXTRA_RUBY }, officer: { ...s.officer, grandDay: { key: dayKey(s), n: t.n, extra: t.extra + 1 } } };
+  return { ...s, goals: { ...g, ruby: g.ruby - grandExtraRuby(t.extra) }, officer: { ...s.officer, grandDay: { key: dayKey(s), n: t.n, extra: t.extra + 1 } } };
 }
 
 /** 막 넘기기 판정(세계 판단마다). 장이 넘어가면 소식·부관 보고·보상 */

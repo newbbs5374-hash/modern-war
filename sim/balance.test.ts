@@ -36,7 +36,7 @@ import { Rng } from '../src/game/rng';
 import { actGoals } from '../src/game/acts';
 import { victoryProgress } from '../src/game/victory';
 import { buyGrand, canBuyGrand } from '../src/game/acts';
-import { canMobilize, canStep, cbOf, doStep, ladderOf, mobilize, type StepId } from '../src/game/ladder';
+import { buyCb, canBuyCb, canMobilize, canStep, cbOf, doStep, ladderOf, mobilize, type StepId } from '../src/game/ladder';
 import { canUnify, proposeUnify } from '../src/game/unify';
 import { influenceProgress } from '../src/game/influence';
 
@@ -66,7 +66,7 @@ function grandWinChance(d: number): number {
   return 0.04;
 }
 
-interface Tally { mobs: number; steps: number; blocked: Record<string, number>; unifyTry: number; unifyOk: number; bought: number; grandTry: number; grandWin: number; boostsUsed: number; rubySpent: number; declared: number; boostGot: number; src: Record<string, number>; bsrc: Record<string, number>; lostRebel: number; lostInv: number; lostHome: number; seenT: number; elsewhere: number }
+interface Tally { mobs: number; steps: number; blocked: Record<string, number>; unifyTry: number; unifyOk: number; bought: number; grandTry: number; grandWin: number; boostsUsed: number; rubySpent: number; declared: number; boostGot: number; src: Record<string, number>; bsrc: Record<string, number>; lostRebel: number; lostInv: number; lostHome: number; seenT: number; elsewhere: number; cbBought?: number }
 
 function mkBot(seed: number) {
   const rng = new Rng(seed * 977 + 5);
@@ -127,6 +127,11 @@ function mkBot(seed: number) {
       }
       const key = why.split(' ')[0];
       tally.blocked[key] = (tally.blocked[key] ?? 0) + 1;
+      // 11-29 고과금: 명분이 모자라면 💎 여론전
+      if (PAID && key === '명분' && !canBuyCb(out, c.id)) {
+        out = act(out, (x) => buyCb(x, c.id).state);
+        tally.cbBought = (tally.cbBought ?? 0) + 1;
+      }
       if (cbOf(out, c.id) < 60)
         for (const st of ['strike', 'shadow', 'tariff', 'protest'] as StepId[])
           if (!canStep(out, c.id, st)) {
@@ -350,7 +355,7 @@ test('밸런스 모의 실험', () => {
     }
     const last = rows[rows.length - 1] as Record<string, number>;
     const ip = influenceProgress(s);
-    console.log(`  11-28: 결말 ${(mile as Record<string, unknown>).wonKind ?? '-'} d${mile.won} · 영향력 ${Math.round(ip.mine?.total ?? 0)}(${ip.place}등, 2등 ${Math.round(ip.second?.total ?? 0)}) 600+1.5배 첫날 d${mile.inf600} · 사다리 ${bot.tally.steps}번 총동원 ${bot.tally.mobs}번 막힘 ${JSON.stringify(bot.tally.blocked)} · 통일 ${bot.tally.unifyOk}/${bot.tally.unifyTry} · 대전투 추가 구매 ${bot.tally.bought}`);
+    console.log(`  11-28: 결말 ${(mile as Record<string, unknown>).wonKind ?? '-'} d${mile.won} · 영향력 ${Math.round(ip.mine?.total ?? 0)}(${ip.place}등, 2등 ${Math.round(ip.second?.total ?? 0)}) 600+1.5배 첫날 d${mile.inf600} · 사다리 ${bot.tally.steps}번 총동원 ${bot.tally.mobs}번 막힘 ${JSON.stringify(bot.tally.blocked)} · 통일 ${bot.tally.unifyOk}/${bot.tally.unifyTry} · 대전투 추가 구매 ${bot.tally.bought} · 여론전 ${bot.tally.cbBought ?? 0}`);
     if (process.env.ACTS) console.log(`  승리 d${mile.won} · 반격 막음 ${s.counter?.won ?? 0} 뺏김 ${s.counter?.lost ?? 0} · 수도 ${victoryProgress(s).capsHave}/3`);
     if (process.env.ACTS) console.log('  장 조건: ' + actGoals(s).map((g) => `${g.text} ${g.have}/${g.need}`).join(' · '));
     console.log(`${country} seed${seed} logins${LOGINS.length} skill${SKILL} wars${WARS} | 첫 점령 d${mile.firstCap} · 25% d${mile.c25} · 정복승리조건(48%) d${mile.win48} · 76% d${mile.c76} · 100% d${mile.c100} · 장 2/3/4 d${mile.act2}/d${mile.act3}/d${mile.act4} · 연구 군사 d${mile.mil100} 사회 d${mile.soc70} | 끝 d${last.day}: 도시 ${last.mine}/${total} 편입 ${last.annexed} 대전투 ${last.grandWin}/${last.grandTry} 루비 번 것 ${last.rubyEarned} 가속권 쓴 것 ${last.boostsUsed}(+루비 ${last.rubySpent}) 신뢰 ${last.trust} 잃음(반란 ${last.lostRebel}·침공 ${last.lostInv}) | ${Math.round((Date.now() - t0) / 1000)}s`);

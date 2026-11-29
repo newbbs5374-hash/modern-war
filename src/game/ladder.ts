@@ -16,6 +16,7 @@ import { pushReport } from './report';
 import { MOOD_BLOCK, moodOf } from './opinion';
 import { Rng } from './rng';
 import { budgetPerDay, type GameState } from './state';
+import { goalsOf } from './goals';
 import { lordOf } from './surrender';
 import { declareWar, gwa, isAlive, pairKey, relationOf } from './world';
 
@@ -30,6 +31,13 @@ export const MOB_HOURS = 24;
 export const STEP_COOLDOWN_H = 12;
 /** 내 행동으로 쌓인 명분이 하루에 줄어드는 양 */
 export const CB_DECAY_PER_DAY = 5;
+/** 내 행동으로 쌓을 수 있는 명분 상한(11-29: 40 → 50) */
+export const CB_MINE_MAX = 50;
+/** 11-29 고과금 밸런스: 💎 여론전(명분 +15). 하루 3번, 살 때마다 1.5배(30 → 45 → 68) */
+export const CB_BUY = 15;
+export const CB_BUY_RUBY = 30;
+export const CB_BUY_MAX = 3;
+export const cbBuyPrice = (n: number) => Math.round(CB_BUY_RUBY * Math.pow(1.5, n));
 /** 전쟁 비용: 전쟁 하나마다 하루 나라 예산의 이 몫 */
 export const WAR_COST_SHARE = 0.04;
 /** AI가 나를 향해 총동원을 거는 긴장 · 판단마다 확률(× 공격 성향) */
@@ -47,10 +55,11 @@ export const LEVELS = [
 
 export type StepId = 'protest' | 'tariff' | 'shadow' | 'strike';
 export const STEPS: Array<{ id: StepId; lv: number; icon: string; name: string; text: string; cb: number; costDays: number }> = [
-  { id: 'protest', lv: 1, icon: '🗣️', name: '공식 항의', text: '대사를 불러 항의. 긴장 +10', cb: 5, costDays: 0 },
-  { id: 'tariff', lv: 2, icon: '📦', name: '경제 제재', text: '관세 30%를 48시간 매김', cb: 6, costDays: 0 },
-  { id: 'shadow', lv: 3, icon: '🕶️', name: '그림자 공작', text: '국경 도시 방어도 −10 · 상대 예산 깎기. 들키면 긴장 크게 ↑', cb: 8, costDays: 0.15 },
-  { id: 'strike', lv: 4, icon: '🚀', name: '제한 타격', text: '미사일로 한 도시 방어도 −20. 보복이 올 수 있음', cb: 12, costDays: 0.3 },
+  // 11-29 고과금 밸런스: 명분 1.5배(5·6·8·12 → 8·9·12·18)
+  { id: 'protest', lv: 1, icon: '🗣️', name: '공식 항의', text: '대사를 불러 항의. 긴장 +10', cb: 8, costDays: 0 },
+  { id: 'tariff', lv: 2, icon: '📦', name: '경제 제재', text: '관세 30%를 48시간 매김', cb: 9, costDays: 0 },
+  { id: 'shadow', lv: 3, icon: '🕶️', name: '그림자 공작', text: '국경 도시 방어도 −10 · 상대 예산 깎기. 들키면 긴장 크게 ↑', cb: 12, costDays: 0.15 },
+  { id: 'strike', lv: 4, icon: '🚀', name: '제한 타격', text: '미사일로 한 도시 방어도 −20. 보복이 올 수 있음', cb: 18, costDays: 0.3 },
 ];
 
 export type PrepId = 'troops' | 'fort' | 'allies' | 'tariff' | 'cyber' | 'media' | 'reserve';
@@ -89,6 +98,8 @@ export interface LadderState {
   skipReport?: string[];
   /** 11-28 중-4: 전쟁 중 총선에 지면 이때까지 총동원을 못 함(전쟁 권한 축소) */
   curbMs?: number;
+  /** 11-29 💎 여론전 오늘 산 횟수 */
+  cbBuy?: { day: number; n: number };
 }
 export const ladderOf = (s: GameState): LadderState => s.ladder ?? { mobs: [], cb: {}, last: {}, hitMe: {} };
 const nm = (id: string) => countryById(id).name;
@@ -195,7 +206,7 @@ export function doStep(s: GameState, foe: string, step: StepId): { state: GameSt
       text += ` ${nm(foe)}가 보복 미사일을 쐈어요${hit ? `(${hit.name} 방어도 −8)` : ''}.`;
     }
   }
-  ns = withLadder(ns, (L) => ({ ...L, cb: { ...L.cb, [foe]: Math.min(40, (L.cb[foe] ?? 0) + st.cb) }, last: { ...L.last, [foe]: { ms: s.worldMs, lv: st.lv } } }));
+  ns = withLadder(ns, (L) => ({ ...L, cb: { ...L.cb, [foe]: Math.min(CB_MINE_MAX, (L.cb[foe] ?? 0) + st.cb) }, last: { ...L.last, [foe]: { ms: s.worldMs, lv: st.lv } } }));
   ns = { ...ns, world: { ...ns.world, events: [{ t: s.worldMs, kind: '외교', text: `${st.icon} ${text}`, mine: true }, ...ns.world.events] } };
   return { state: ns, text: `${text}${cost ? ` (나라 예산 −${cost.toLocaleString('ko-KR')})` : ''} · 명분 +${st.cb}` };
 }
@@ -211,12 +222,37 @@ export function canMobilize(s: GameState, foe: string): string | null {
   if (base) return base;
   if (lordOf(s, me) === foe) return null;
   if (mobOf(s, me, foe)) return '이미 총동원 중이에요';
-  if ((ladderOf(s).curbMs ?? 0) > s.worldMs) return '총선 패배로 국회가 전쟁 권한을 묶었어요(2일)';
+  if ((ladderOf(s).curbMs ?? 0) > s.worldMs) return '총선 패배로 국회가 전쟁 권한을 묶었어요(1일)';
   const cb = cbOf(s, foe);
   if (cb < CB_NEED) return `명분 ${cb}/${CB_NEED} · 사다리를 올라 명분을 쌓아요`;
   const ap = Math.round(approvalOf(s));
   if (ap < APPROVAL_NEED) return `지지도 ${ap}%/${APPROVAL_NEED}% · 국민이 전쟁을 원하지 않아요`;
   return null;
+}
+
+/** 11-29 💎 여론전: 오늘 몇 번 샀나 */
+export function cbBuyToday(s: GameState): number {
+  const b = ladderOf(s).cbBuy;
+  return b && b.day === Math.floor(s.worldMs / DAY) ? b.n : 0;
+}
+export function canBuyCb(s: GameState, foe: string): string | null {
+  const me = s.player.countryId;
+  if (foe === me || !isAlive(s.world, foe)) return '할 수 없는 나라';
+  if (relationOf(s.world, me, foe) === '전쟁') return '이미 전면전이에요';
+  const n = cbBuyToday(s);
+  if (n >= CB_BUY_MAX) return `오늘 ${CB_BUY_MAX}번 다 했어요`;
+  if ((ladderOf(s).cb[foe] ?? 0) >= CB_MINE_MAX) return `쌓은 명분이 이미 ${CB_MINE_MAX}이에요`;
+  if ((s.goals?.ruby ?? 0) < cbBuyPrice(n)) return `루비 ${cbBuyPrice(n)} 필요`;
+  return null;
+}
+export function buyCb(s: GameState, foe: string): { state: GameState; text: string } {
+  const why = canBuyCb(s, foe);
+  if (why) return { state: s, text: why };
+  const n = cbBuyToday(s);
+  const g = goalsOf(s);
+  let ns: GameState = { ...s, goals: { ...g, ruby: g.ruby - cbBuyPrice(n) } };
+  ns = withLadder(ns, (L) => ({ ...L, cb: { ...L.cb, [foe]: Math.min(CB_MINE_MAX, (L.cb[foe] ?? 0) + CB_BUY) }, cbBuy: { day: Math.floor(s.worldMs / DAY), n: n + 1 } }));
+  return { state: ns, text: `📢 ${nm(foe)}의 도발을 세계에 알리는 여론전! 명분 +${CB_BUY}` };
 }
 
 /** 총동원 시작(독립 전쟁은 바로 선포) */
