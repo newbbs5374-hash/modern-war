@@ -91,3 +91,6 @@
 | 구미 | [Gumi Logo.png](https://commons.wikimedia.org/wiki/File:Gumi_Logo.png) | Public domain | © gumi Inc. |
 | 거제 | [Flag of Geoje.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Geoje.svg) | Public domain | Geoje City Government |
 | 서귀포 | [Flag of Seogwipo (2006).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Seogwipo_(2006).svg) | Public domain | Seogwipo City Government |
+| 용인 | [용인시 홈페이지 · 용인의 상징](https://www.yongin.go.kr/home/yiIf/yiIfProd/yiIfProd04.jsp) | 시청 CI(공식 홈페이지) | 용인특례시 |
+| 천안 | [천안시 홈페이지 · 심벌마크](https://www.cheonan.go.kr/kor/sub04_01_05.do) | 시청 CI(공식 홈페이지) | 천안시 |
+| 경주 | [경주시 홈페이지 · 기관상징](https://www.gyeongju.go.kr/open_content/ko/page.do?mnu_uid=280) | 시청 CI(공식 홈페이지) | 경주시 |

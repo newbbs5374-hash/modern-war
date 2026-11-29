@@ -10,7 +10,7 @@ export interface CityLogoSrc {
   key: string;
   /** 위키미디어 공용 파일 이름 (없으면 공개된 상징을 못 찾은 도시) */
   file?: string;
-  lic?: 'PD' | 'CC0' | 'CC BY-SA 3.0';
+  lic?: 'PD' | 'CC0' | 'CC BY-SA 3.0' | '시청 CI';
   /** 어떤 표지인지 */
   kind?: '로고' | '휘장' | '문장' | '인장' | '시기';
   /** CC BY-SA 그림은 만든 이를 밝혀야 함 */
@@ -226,14 +226,14 @@ export const CITY_LOGO: Record<string, CityLogoSrc> = {
   마드리드: { key: 'madrid' }, 바르셀로나: { key: 'barcelona' }, 발렌시아: { key: 'valencia' }, 세비야: { key: 'seville' }, 빌바오: { key: 'bilbao' }, 카디스: { key: 'cadiz' }, 사라고사: { key: 'zaragoza' }, 라코루냐: { key: 'acoruna' }, 팔마: { key: 'palma' },
   아테네: { key: 'athens' }, 테살로니키: { key: 'thessaloniki' }, 파트라스: { key: 'patras' }, 헤라클리온: { key: 'heraklion' }, 로도스: { key: 'rhodes' }, 라리사: { key: 'larissa' }, 알렉산드루폴리스: { key: 'alexandroupoli' }, 이오아니나: { key: 'ioannina' }, 미틸레네: { key: 'mytilene' },
   헬싱키: { key: 'helsinki' }, 탐페레: { key: 'tampere' }, 투르쿠: { key: 'turku' }, 오울루: { key: 'oulu' }, 라펜란타: { key: 'lappeenranta' }, 로바니에미: { key: 'rovaniemi' }, 쿠오피오: { key: 'kuopio' }, 바사: { key: 'vaasa' }, 이발로: { key: 'ivalo' },
-  // 11-29 한국 새 도시 26곳(위키미디어 PD, 못 찾은 6곳은 방패)
+  // 11-29 한국 새 도시 26곳(위키미디어 PD · 11-29 용인·천안·경주는 시청 홈페이지 CI, 진주·김해·군산은 홈페이지 접속이 막혀 방패)
   수원: { key: 'suwon', file: 'Flag of Suwon (2022).svg', lic: 'PD', kind: '시기' },
   고양: { key: 'goyang', file: 'Flag of Goyang.svg', lic: 'PD', kind: '시기' },
-  용인: { key: 'yongin' },
+  용인: { key: 'yongin', file: 'https://www.yongin.go.kr (용인의 상징 · 통합도시브랜드)', lic: '시청 CI', kind: '로고' },
   성남: { key: 'seongnam', file: 'Flag of Seongnam.svg', lic: 'PD', kind: '시기' },
   화성: { key: 'hwaseong', file: 'Flag of Hwaseong.svg', lic: 'PD', kind: '시기' },
   청주: { key: 'cheongju', file: 'Cheongju City logo.png', lic: 'PD', kind: '로고' },
-  천안: { key: 'cheonan' },
+  천안: { key: 'cheonan', file: 'https://www.cheonan.go.kr (심벌마크)', lic: '시청 CI', kind: '휘장' },
   창원: { key: 'changwon', file: 'Flag of Changwon.svg', lic: 'PD', kind: '시기' },
   평택: { key: 'pyeongtaek', file: 'Flag of Pyeongtaek.svg', lic: 'PD', kind: '시기' },
   파주: { key: 'paju', file: 'Flag of Paju.svg', lic: 'PD', kind: '시기' },
@@ -246,7 +246,7 @@ export const CITY_LOGO: Record<string, CityLogoSrc> = {
   군산: { key: 'gunsan' },
   목포: { key: 'mokpo', file: 'Flag of Mokpo.svg', lic: 'PD', kind: '시기' },
   포항: { key: 'pohang', file: 'Flag of Pohang.svg', lic: 'PD', kind: '시기' },
-  경주: { key: 'gyeongju' },
+  경주: { key: 'gyeongju', file: 'https://www.gyeongju.go.kr (기관상징 · 시로고)', lic: '시청 CI', kind: '휘장' },
   안동: { key: 'andong', file: 'Flag of Andong.svg', lic: 'PD', kind: '시기' },
   구미: { key: 'gumi', file: 'Gumi Logo.png', lic: 'PD', kind: '로고' },
   진주: { key: 'jinju' },
