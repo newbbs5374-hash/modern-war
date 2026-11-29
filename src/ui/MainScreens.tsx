@@ -32,6 +32,9 @@ import { OpsScreen, type ScreenProps } from './screens';
 import { Tabs, useTab, type TabDef } from './kit';
 import { FieldBar } from './PresUI';
 import { PolicyPanel } from './PolicyPanel';
+import { LandPanel } from './LandUI';
+import { landOf } from '../game/landAdmin';
+const landBadge = (s: import('../game/state').GameState) => (landOf(s).exc.length || null);
 import type { DefenseTab, EconomyTab, PersonalTab, SocietyTab } from './nav';
 import { MacroPanel, PolityScreen, SpeechPanel, polityBadge } from './PolityUI';
 import { GeneralCandidates, MinistryCards, TalentPanel } from './CabinetUI';
@@ -200,6 +203,7 @@ export function societyTabs(props: ScreenProps): TabDef<SocietyTab>[] {
   return artTabs('society', [
     { id: 'mins', label: '부처·시설', icon: '🏛️', badge: choreIn(props, SOCIETY_BUILDINGS) ? '!' : null },
     { id: 'city', label: '도시', icon: '🏘️' },
+    { id: 'land', label: '국토관리부', icon: '🏢', badge: landBadge(state) },
     { id: 'gov', label: '체제·정책', icon: '🃏', badge: !civ.gov ? '!' : null },
     { id: 'tech', label: '사회 연구', icon: '📜', badge: !civ.cur.soc && needPick(state) ? '!' : null },
     { id: 'politics', label: '정계', icon: '🗳️', badge: o.chiefRival || o.dismissDeadlineMs !== null || (!assemblyOf(state).vote && !liveLaws(state).length) ? '!' : null },
@@ -230,6 +234,7 @@ export function SocietyScreen(props: ScreenProps) {
         </>
       )}
       {tab === 'city' && <CityPanel {...props} />}
+      {tab === 'land' && <LandPanel {...props} />}
       {tab === 'gov' && <GovPanel {...props} />}
       {tab === 'tech' && <ResearchPanel {...props} fixed="soc" />}
       {tab === 'politics' && (

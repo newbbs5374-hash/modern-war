@@ -77,6 +77,17 @@ export const OCC_KINDS: OccKindDef[] = [
   { id: 'bridge', icon: '🌉', name: '다리·도로 재건', when: '민정', cost: 0.5, eff: [{ k: 'damage', v: 10 }], say: '무너진 다리를 다시 놓아야 물자가 들어옵니다.', dmg: 10 },
   { id: 'police', icon: '👮', name: '현지 경찰 창설', when: '민정', cost: 0.25, eff: [{ k: 'sweep', h: 48 }, { k: 'loy', v: 2, h: 48 }], say: '군인 대신 현지 경찰이 치안을 맡으면 반발이 줄어듭니다.' },
   { id: 'shelter', icon: '⛑️', name: '이재민 임시 주택', when: 'any', cost: 0.3, eff: [{ k: 'damage', v: 5 }, { k: 'loy', v: 3, h: 72 }], say: '집을 잃은 주민들에게 임시 주택을 짓겠습니다.', dmg: 1 },
+  // 11-29 국토관리부 밑 점령지 담당으로 업무 14 → 24
+  { id: 'radio', icon: '📻', name: '선무 방송', when: '군정', cost: 0.06, eff: [{ k: 'loy', v: 3, h: 48 }, { k: 'mil', h: 1 }], say: '방송으로 우리 군이 왜 왔는지 알리겠습니다.' },
+  { id: 'resist', icon: '🤝', name: '저항군과 협상', when: '군정', cost: 0.2, eff: [{ k: 'sweep', h: 72 }, { k: 'loy', v: 2, h: 48 }], say: '저항군 지도부와 몰래 만나 총을 내려놓게 하겠습니다.' },
+  { id: 'curfew', icon: '🌙', name: '야간 통행 금지 풀기', when: '군정', cost: 0.04, eff: [{ k: 'loy', v: 5, h: 48 }], say: '밤 통행 금지를 풀면 장사가 살아납니다.' },
+  { id: 'local', icon: '🧑‍🤝‍🧑', name: '현지 유지 등용', when: 'any', cost: 0.15, eff: [{ k: 'vote', v: 2 }, { k: 'mil', h: 2 }], say: '현지에서 존경받는 사람을 고문으로 앉히겠습니다.', noTreaty: true },
+  { id: 'invest', icon: '🏗️', name: '현지 투자', when: '민정', cost: 0.45, eff: [{ k: 'loy', v: 6, h: 96 }, { k: 'vote', v: 2 }], say: '공장을 지어 현지 사람을 쓰면 마음이 우리 쪽으로 옵니다.', noTreaty: true },
+  { id: 'clinic', icon: '💉', name: '예방 접종', when: '민정', cost: 0.12, eff: [{ k: 'loy', v: 3, h: 96 }], say: '아이들 예방 접종을 무료로 해 주겠습니다.' },
+  { id: 'aidfood', icon: '🚚', name: '구호 물자 트럭', when: 'any', cost: 0.22, eff: [{ k: 'relief', v: 3, h: 48 }, { k: 'damage', v: 2 }], say: '트럭으로 쌀과 약을 실어 나르겠습니다.' },
+  { id: 'festival', icon: '🎉', name: '마을 잔치', when: '민정', cost: 0.1, eff: [{ k: 'loy', v: 4, h: 48 }, { k: 'vote', v: 1 }], say: '명절 잔치를 열어 주민과 같이 어울리겠습니다.', noTreaty: true },
+  { id: 'court', icon: '⚖️', name: '임시 법원', when: '민정', cost: 0.16, eff: [{ k: 'sweep', h: 48 }, { k: 'vote', v: 1 }], say: '억울한 일을 풀어 줄 법원을 세우겠습니다.', noTreaty: true },
+  { id: 'mine', icon: '🧨', name: '지뢰·불발탄 제거', when: 'any', cost: 0.28, eff: [{ k: 'damage', v: 6 }, { k: 'loy', v: 2, h: 72 }], say: '논밭에 남은 불발탄을 치우겠습니다.', dmg: 1 },
 ];
 export const occKind = (id: string) => OCC_KINDS.find((k) => k.id === id)!;
 
