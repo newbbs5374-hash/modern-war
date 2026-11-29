@@ -112,7 +112,7 @@ export const EVENT_LOG_MAX = 150;
 /** 시험판 전용. skip24 = 분쟁 사다리 "⏩ 24시간 뒤로" 버튼(본 서비스에선 false) */
 /** noBoost: true면 가속권·루비 가속을 모두 끔(11-29, 지금은 false).
  *  noBoostCap(11-29 대장 요청): 시험판은 가속 하루 한도(대전투 가속권 하루 24장) 없음. 본 서비스 땐 false로 */
-export const TEST_MODE = { freeTraining: true, skip24: true, noBoost: false, noBoostCap: true };
+export const TEST_MODE = { freeTraining: true, skip24: true, noBoost: false, noBoostCap: true, freeTour: true };
 
 // ── 11-26 난이도 올리기(대장 요청) ──
 

@@ -1,3 +1,4 @@
+import { TEST_MODE } from './balance';
 import { describe, expect, it } from 'vitest';
 import { newGame } from './state';
 import { cabinetOf } from './cabinet';
@@ -35,7 +36,11 @@ describe('지방 순방', () => {
     const cab = cabinetOf(s);
     expect(cab.people.length).toBe(people + 1);
     expect(cab.people.at(-1)!.home).toBe(city);
+    // 시험판(TEST_MODE.freeTour)은 바로 다시, 본 서비스는 하루 한 번
+    expect(canTour(s, city)).toBeNull();
+    TEST_MODE.freeTour = false;
     expect(canTour(s, city)).toBe('순방은 하루에 한 번이에요');
+    TEST_MODE.freeTour = true;
     expect(canTour({ ...s, worldMs: s.worldMs + TOUR_GAP_MS }, city)).toBeNull();
   });
   it('남의 도시는 못 간다', () => {

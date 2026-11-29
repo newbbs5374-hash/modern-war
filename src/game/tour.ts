@@ -7,6 +7,7 @@ import { addPresMod } from './approval';
 import { cabinetOf, genPerson, giveFaces, takenNames } from './cabinet';
 import { cityCiv, civOf } from './civ';
 import { pushReport } from './report';
+import { TEST_MODE } from './balance';
 import { Rng } from './rng';
 import { priceBase, type GameState } from './state';
 
@@ -62,7 +63,8 @@ export function canTour(s: GameState, city: string): string | null {
   const t = tourOf(s);
   if (s.world.owner[city] !== s.player.countryId) return '우리 도시만 순방할 수 있어요';
   if (t.open) return t.open.city === city ? '순방 중이에요' : `${cityById(t.open.city).name} 순방을 먼저 끝내세요`;
-  if (s.worldMs < t.nextMs) return '순방은 하루에 한 번이에요';
+  // 11-29 대장: 시험판은 순방 하루 1번 제한 없음(본 서비스 땐 TEST_MODE.freeTour=false)
+  if (!TEST_MODE.freeTour && s.worldMs < t.nextMs) return '순방은 하루에 한 번이에요';
   return null;
 }
 
