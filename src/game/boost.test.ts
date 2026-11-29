@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { TEST_MODE } from './balance';
 import { newGame, type GameState } from './state';
 import { BOOST_MS, RUBY_PER_BOOST, TEST_BOOSTS, boostLeft, boostsOf, boostsToFinish, forceBoost, useBoost } from './boost';
@@ -11,11 +11,8 @@ const ng = (): GameState => {
   return { ...s, officer: { ...s.officer, boosts: RICH as number }, nations: { ...s.nations, kr: { ...s.nations.kr, treasury: 1e6 } } };
 };
 
-// 11-29 시험판은 가속을 끔. 가속 계산 시험은 잠깐 켜고 함
-beforeAll(() => { TEST_MODE.noBoost = false; });
-afterAll(() => { TEST_MODE.noBoost = true; });
 
-describe('시험판 가속 끔(11-29)', () => {
+describe('가속 끄기 스위치(noBoost)', () => {
   test('끄면 가속권·루비를 써도 시간이 그대로', () => {
     TEST_MODE.noBoost = true;
     const b = boardNow(ng());
