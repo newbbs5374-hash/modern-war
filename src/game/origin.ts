@@ -103,8 +103,9 @@ export const originFits = (o: Origin, countryId: string) => o.fit.includes(count
 export function originEff(s: GameState, k: OriginEffKey): number {
   const o = originOf(s);
   const v = o?.eff[k] ?? 0;
-  if (!v) return 0;
-  return originFits(o!, s.player.countryId) && v > 0 ? v * 1.5 : v;
+  const pre = s.prelude?.done ? (s.prelude.eff[k] ?? 0) : 0;
+  if (!v) return pre;
+  return (originFits(o!, s.player.countryId) && v > 0 ? v * 1.5 : v) + pre;
 }
 
 /** 출신 잠금: 명예의 전당(승리 기록)으로 판단 */

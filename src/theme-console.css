@@ -1590,3 +1590,63 @@ select.wide, button.wide { width: 100%; }
 .risk-acts button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 6px; min-width: 0; }
 .risk-acts button small { font-size: 11px; color: var(--muted); }
 .risk-act.hot { border-color: var(--amber); }
+
+/* 11-29 🌱 성장 5막 · 미니게임 */
+.prelude .card { margin-bottom: 8px; }
+.pre-acts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 4px 0 8px; }
+.pre-acts span { display: flex; flex-direction: column; align-items: center; padding: 4px 0; border: 1px solid var(--line); border-radius: 6px; font-size: 18px; opacity: .55; min-width: 0; }
+.pre-acts span small { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.pre-acts span.on { opacity: 1; border-color: var(--amber); background: rgba(255,176,32,.12); }
+.pre-acts span.done { opacity: .9; border-color: var(--primary); }
+.pre-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.pre-gain { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.pre-boost { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.pre-boost button { padding: 5px 8px; font-size: 12px; }
+.pre-boost small { width: 100%; }
+.pre-pick { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5px; margin: 6px 0; }
+.pre-pick button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 6px; min-width: 0; }
+.pre-pick button small { font-size: 11px; }
+.pre-pick button.on { border-color: var(--amber); background: rgba(255,176,32,.14); }
+.pre-missions { display: flex; flex-direction: column; gap: 5px; margin: 8px 0; }
+.pre-mis { display: grid; grid-template-columns: 36px minmax(0, 1fr) 52px; gap: 6px; align-items: center; text-align: left; padding: 6px; }
+.pre-mis-ico { font-size: 24px; text-align: center; }
+.pre-mis-txt { display: flex; flex-direction: column; min-width: 0; }
+.pre-mis-txt small { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pre-mis-sc { font-family: var(--num); font-weight: 700; color: var(--amber); text-align: right; }
+.pre-mis.done { border-color: var(--primary); }
+.pre-gamehead { display: flex; flex-direction: column; margin-bottom: 8px; }
+.mg { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); margin-bottom: 8px; transition: background .2s; }
+.mg.mg-ok { background: rgba(95,208,138,.22); }
+.mg.mg-bad { background: rgba(255,91,91,.2); }
+.mg-time { position: relative; height: 14px; background: rgba(0,0,0,.3); border-radius: 7px; overflow: hidden; }
+.mg-time i { display: block; height: 100%; background: var(--primary); transition: width .1s linear; }
+.mg-time small { position: absolute; right: 6px; top: -1px; font-size: 11px; }
+.mg-big { font-family: var(--num); font-size: 30px; font-weight: 700; text-align: center; min-height: 40px; }
+.mg-q { font-size: 15px; line-height: 1.4; margin: 2px 0; min-height: 42px; }
+.mg-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+.mg-opts.col { grid-template-columns: minmax(0, 1fr); }
+.mg-opt { padding: 12px 8px; font-size: 16px; font-weight: 600; }
+.mg-opts.col .mg-opt { font-size: 14px; text-align: left; font-weight: 500; }
+.mg-opt.right { border-color: #5fd08a; background: rgba(95,208,138,.25); }
+.mg-opt.buy { background: rgba(95,208,138,.2); }
+.mg-opt.sell { background: rgba(255,176,32,.2); }
+.mg-opt.red { background: rgba(255,91,91,.25); }
+.mg-opt.yellow { background: rgba(255,176,32,.25); }
+.mg-opt.green { background: rgba(95,208,138,.25); }
+.mg-chart { width: 100%; height: 120px; background: rgba(0,0,0,.25); border-radius: 6px; }
+.mg-rhythm { position: relative; height: 34px; background: rgba(0,0,0,.3); border-radius: 6px; overflow: hidden; }
+.mg-rhythm .zone { position: absolute; top: 0; bottom: 0; background: rgba(95,208,138,.5); }
+.mg-rhythm .cursor { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--amber); }
+.mg-range { position: relative; height: 260px; background: radial-gradient(circle at 50% 120%, #4b5a3c, #2c3640); border-radius: 8px; overflow: hidden; cursor: crosshair; }
+.mg-target { position: absolute; font-size: 30px; padding: 0; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.1); border: none; }
+.mg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.mg-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mg-cell { aspect-ratio: 1; font-size: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; min-width: 0; }
+.mg-grid.four .mg-cell { font-size: 14px; }
+.mg-cell small { font-size: 10px; color: var(--muted); }
+.mg-cell.lit { background: rgba(255,176,32,.5); border-color: var(--amber); }
+.mg-cell.tap { background: rgba(63,184,201,.35); }
+.mg-cell.done { opacity: .45; }
+.mg-lab { display: flex; flex-direction: column; gap: 3px; }
+.mg-lab-row { display: flex; justify-content: space-between; align-items: center; font-size: 20px; padding: 2px 6px; border-bottom: 1px solid var(--line); }
+.mg-lab-row.cur { border-color: var(--amber); }

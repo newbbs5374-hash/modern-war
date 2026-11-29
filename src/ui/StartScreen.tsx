@@ -19,6 +19,8 @@ export interface StartPick {
   origin: OriginId;
   look: LeaderLook;
   realWorld: boolean;
+  /** 11-29 성장 과정부터 시작 */
+  prelude?: boolean;
 }
 
 interface Props {
@@ -91,8 +93,11 @@ export function StartScreen({ onStart, onImport, onCloud }: Props) {
         <small className="muted">🔒 잠긴 출신: {ORIGINS.filter((x) => !originOpen(x, hall)).map((x) => `${x.name}(${x.lock!.text})`).join(' · ') || '없음'}</small>
         <div className="row" style={{ gap: 6, marginTop: 8 }}>
           <button onClick={() => setStep('face')}>← 얼굴</button>
+          <button className="gold big" style={{ flex: 1 }} onClick={() => onStart(name.trim(), pick, { randomLeaders, origin, look, realWorld, prelude: true })}>
+            🌱 성장 과정부터<small style={{ display: 'block' }}>3~5일 · 미니게임으로 스탯 올리기</small>
+          </button>
           <button className="primary big" style={{ flex: 1 }} onClick={() => onStart(name.trim(), pick, { randomLeaders, origin, look, realWorld })}>
-            지도자로 취임하기
+            바로 취임하기
           </button>
         </div>
       </div>
