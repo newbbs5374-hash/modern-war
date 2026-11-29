@@ -1540,3 +1540,10 @@ select.wide, button.wide { width: 100%; }
 .big-run { font-size: 12px; color: var(--accent, #7fb0d8); }
 .big-alert { padding: 6px 8px; border-radius: 8px; background: rgba(230, 120, 90, .15); font-size: 13px; }
 .big-card select { max-width: 100%; }
+
+/* 11-29 도시 정렬·필터 */
+.city-tools { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin: 6px 0 8px; font-size: 12px; }
+.city-tools label { display: flex; gap: 4px; align-items: center; min-width: 0; }
+.city-tools label span { opacity: .8; white-space: nowrap; }
+.city-tools select { max-width: 150px; }
+.city-tools .city-q { width: 96px; min-width: 0; }

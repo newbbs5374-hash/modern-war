@@ -741,10 +741,44 @@ export function CityPanel(props: ScreenProps) {
   });
   const mine = CITIES.filter((c) => state.world.owner[c.id] === me);
   // 11-29 도시 2.5배: 거점·주요·지방·점령지로 나눠 보기(처음엔 거점+주요)
-  const [tier, setTier] = useState<CityTier | 'occ' | 'top'>('top');
+  const [tier, setTier] = useState<CityTier | 'occ' | 'top' | 'all'>('top');
   const cnt = (f: (c: (typeof mine)[number]) => boolean) => mine.filter(f).length;
   const occ = (c: (typeof mine)[number]) => c.home !== me;
-  const shown = mine.filter((c) => (tier === 'occ' ? occ(c) : occ(c) ? false : tier === 'top' ? c.tier !== 'local' : c.tier === tier));
+  // 11-29 대장: 정렬·필터(민심·시설 수·원래 나라·인구 등)
+  const [sort, setSort] = useState<CitySort>(() => readPref('mw-city-sort', 'base') as CitySort);
+  const [from, setFrom] = useState<string>('all');
+  const [only, setOnly] = useState<'none' | 'low' | 'build' | 'empty'>('none');
+  const [q, setQ] = useState('');
+  const homes = [...new Set(mine.map((c) => c.home))].sort((a, b) => (a === me ? -1 : b === me ? 1 : countryById(a).name.localeCompare(countryById(b).name, 'ko')));
+  const key = (c: (typeof mine)[number]): number | string => {
+    const cc = C.cityCiv(state, c.id);
+    if (sort === 'loyHi' || sort === 'loyLo') return cc.loyalty;
+    if (sort === 'pop') return C.cityPeople(state, c.id);
+    if (sort === 'dist') return cc.districts.length;
+    if (sort === 'marks') return cityMarkCount(c.id);
+    if (sort === 'stage') return cityStage(state, c.id).stage.lv + cityStage(state, c.id).frac;
+    if (sort === 'name') return c.name;
+    if (sort === 'home') return countryById(c.home).name;
+    return 0;
+  };
+  const shown = mine
+    .filter((c) => (tier === 'all' ? true : tier === 'occ' ? occ(c) : occ(c) ? false : tier === 'top' ? c.tier !== 'local' : c.tier === tier))
+    .filter((c) => from === 'all' || c.home === from)
+    .filter((c) => {
+      const cc = C.cityCiv(state, c.id);
+      if (only === 'low') return cc.loyalty < LOYALTY_OK;
+      if (only === 'build') return cc.districts.some((d) => d.doneMs > state.worldMs);
+      if (only === 'empty') return cc.districts.length < C.districtSlots(state, c.id);
+      return true;
+    })
+    .filter((c) => !q.trim() || c.name.includes(q.trim()))
+    .map((c, i) => ({ c, i, k: key(c) }))
+    .sort((a, b) => {
+      if (sort === 'base') return a.i - b.i;
+      if (typeof a.k === 'string' || typeof b.k === 'string') return String(a.k).localeCompare(String(b.k), 'ko') || a.i - b.i;
+      return (sort === 'loyLo' ? a.k - b.k : b.k - a.k) || a.i - b.i;
+    })
+    .map((x) => x.c);
   const t = C.cityTotals(state);
   return (
     <>
@@ -799,6 +833,43 @@ export function CityPanel(props: ScreenProps) {
         <button className={tier === 'occ' ? 'on' : ''} onClick={() => setTier('occ')}>
           🚩 점령지 <small>{cnt(occ)}</small>
         </button>
+        <button className={tier === 'all' ? 'on' : ''} onClick={() => setTier('all')}>
+          🗂️ 전체 <small>{mine.length}</small>
+        </button>
+      </div>
+      <div className="city-tools">
+        <label>
+          <span>↕️ 정렬</span>
+          <select value={sort} onChange={(e) => (setSort(e.target.value as CitySort), writePref('mw-city-sort', e.target.value))}>
+            {CITY_SORTS.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>🏳️ 원래 나라</span>
+          <select value={from} onChange={(e) => setFrom(e.target.value)}>
+            <option value="all">모두</option>
+            {homes.map((h) => (
+              <option key={h} value={h}>
+                {countryById(h).name} {cnt((c) => c.home === h)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>🔎 보기</span>
+          <select value={only} onChange={(e) => setOnly(e.target.value as typeof only)}>
+            <option value="none">모두</option>
+            <option value="low">😟 민심 낮은 곳</option>
+            <option value="build">⏳ 공사 중</option>
+            <option value="empty">🏗️ 구역 빈자리 있음</option>
+          </select>
+        </label>
+        <input className="city-q" value={q} placeholder="도시 이름" onChange={(e) => setQ(e.target.value)} />
+        <small className="muted">{shown.length}곳</small>
       </div>
       {shown.length === 0 && <p className="muted">이 칸의 도시가 아직 없어요.</p>}
       <div className="civ-cities">
@@ -850,6 +921,32 @@ export function CityPanel(props: ScreenProps) {
 }
 
 const cityMarkCount = (id: string) => C.cityMarks(id).length;
+type CitySort = 'base' | 'loyHi' | 'loyLo' | 'pop' | 'dist' | 'marks' | 'stage' | 'home' | 'name';
+const CITY_SORTS: Array<[CitySort, string]> = [
+  ['base', '기본 순서'],
+  ['loyHi', '😊 민심 높은 순'],
+  ['loyLo', '😟 민심 낮은 순'],
+  ['pop', '👪 인구 많은 순'],
+  ['dist', '🏗️ 지은 구역 많은 순'],
+  ['marks', '🏛️ 실제 시설 많은 순'],
+  ['stage', '🏙️ 도시 단계 높은 순'],
+  ['home', '🏳️ 원래 나라'],
+  ['name', '가나다 순'],
+];
+const readPref = (k: string, d: string) => {
+  try {
+    return localStorage.getItem(k) ?? d;
+  } catch {
+    return d;
+  }
+};
+const writePref = (k: string, v: string) => {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+    /* 저장 못 해도 괜찮음 */
+  }
+};
 
 /** 도시 칸 바깥 테두리 → 굽이진 해안선 */
 function cityCoast(tiles: Array<{ q: number; r: number; x: number; y: number }>): string {
