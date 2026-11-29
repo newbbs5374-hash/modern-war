@@ -15,6 +15,7 @@ import { goalsOf } from './goals';
 import { armyPower } from './economy';
 import { lordOf } from './surrender';
 import { pushReport } from './report';
+import { actHero } from './talent';
 
 const H = 3600e3;
 
@@ -148,5 +149,6 @@ export function actsTick(s: GameState): GameState {
   const g = goalsOf(out);
   out = { ...out, goals: { ...g, ruby: g.ruby + rw.ruby } };
   out = { ...out, officer: { ...out.officer, boosts: (out.officer.boosts ?? 0) + rw.boosts } };
+  if (first && out.cabinet) out = actHero(out, act); // 11-29 장 보상: 영웅 이상 1명
   return pushReport(out, { icon: nx.icon, text: `${nx.n}장 「${nx.name}」이 시작됐습니다. ${nx.text} ${first ? `(💎 +${rw.ruby} · 🎫 +${rw.boosts})` : ''}` });
 }

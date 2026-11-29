@@ -1499,3 +1499,12 @@ select.wide, button.wide { width: 100%; }
 .pcard-lv { position: absolute; left: -3px; bottom: -3px; font-size: 9px; font-weight: 800; padding: 0 3px; border-radius: 6px; background: rgba(11, 20, 27, 0.85); color: #f5c451; line-height: 13px; }
 .cab-career ul { margin: 4px 0 0; padding-left: 16px; }
 .cab-career li { margin: 1px 0; }
+/* 11-29 인재 얻는 길 */
+.tw { display: flex; flex-direction: column; gap: 8px; }
+.tw-box { padding: 8px; border-radius: 12px; background: var(--glass, rgba(80, 100, 120, 0.35)); border: 1px solid rgba(160, 180, 200, 0.25); }
+.tw-box h4 { margin: 0 0 4px; font-size: 13px; }
+.tw-exams { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.tw-exam { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; min-width: 0; padding: 6px 4px; border-radius: 10px; background: rgba(11, 20, 27, 0.35); }
+.tw-exam b, .tw-exam small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tw-exam button { margin-top: 3px; padding: 3px 10px; }
+.tw-ways { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
