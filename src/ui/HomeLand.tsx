@@ -229,6 +229,24 @@ export function HomeLand(props: {
     }, 650);
   };
 
+  // 11-29 대장 요청: 확대해도 도시 이름·점·깃발·랜드마크는 화면 기준 크기 그대로(확대 배율만큼 거꾸로 줄임)
+  const inv = 1 / view.k;
+  const fix = (x: number, y: number) => (inv === 1 ? undefined : `translate(${x},${y}) scale(${inv.toFixed(4)}) translate(${-x},${-y})`);
+  // 도시 이름이 화면에서 겹치면 작은 도시 이름은 숨김(점은 남김, 확대하면 다시 보임). 수도·큰 도시 먼저
+  const hideName = new Set<string>();
+  {
+    const placed: Array<[number, number, number, number]> = [];
+    const order = homeCities.map((c, i) => ({ c, i })).sort((a, b) => Number(b.c.capital) - Number(a.c.capital) || a.i - b.i);
+    for (const { c, i } of order) {
+      const [x, y] = pos(i);
+      const sx = x * view.k + view.x;
+      const sy = y * view.k + view.y + (c.capital ? 16 : terrain.far.includes(c.id) ? 13 : 9);
+      const w = (c.name.length + (c.capital ? 1 : 0)) * (c.capital ? 11.5 : 9.6) + 4;
+      const r: [number, number, number, number] = [sx - w / 2, sy - 7, sx + w / 2, sy + 6];
+      if (!c.capital && placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) hideName.add(c.id);
+      else placed.push(r);
+    }
+  }
   const nightOn = night > 0.05;
   // 위성 사진: 확대 1배는 한 장, 1.5배 넘게 확대하면 화면에 보이는 고해상 조각만 더 불러옴
   const satRect = sat ? geoRect(sat.b) : null;
@@ -450,7 +468,7 @@ export function HomeLand(props: {
             </g>
           )}
           {provLabels.map((p) => (
-            <text key={p.id} x={p.x} y={p.y} textAnchor="middle" className="homeland-prov" pointerEvents="none">
+            <text key={p.id} x={p.x} y={p.y} transform={fix(p.x, p.y)} textAnchor="middle" className="homeland-prov" pointerEvents="none">
               {p.name}
             </text>
           ))}
@@ -463,15 +481,15 @@ export function HomeLand(props: {
               const [qx, qy] = CAP;
               const ang = (Math.atan2(y - qy, x - qx) * 180) / Math.PI;
               return (
-                <g key={c.id} className="city" onClick={() => tapCity(c.id, x, y)}>
+                <g key={c.id} className="city" transform={fix(x, y)} onClick={() => tapCity(c.id, x, y)}>
                   <g transform={`translate(${x},${y}) rotate(${ang})`}>
                     <path d="M4,-6 L14,0 L4,6Z" fill="#f8fafc" stroke="#3b4855" strokeWidth="1" />
                   </g>
                   <circle cx={x} cy={y} r="5" fill={st === '점령당함' ? '#ef4444' : mine} stroke="#f8fafc" strokeWidth="1.4" />
-                  <text x={x} y={y + 16} textAnchor="middle" className="homeland-city small">
+                  {!hideName.has(c.id) && <text x={x} y={y + 16} textAnchor="middle" className="homeland-city small">
                     {c.name}
-                    {st === '공격받음' ? ' 🔥' : st === '점령당함' ? ' (빼앗김)' : ''}
-                  </text>
+                    {st === '공격받음' ? ' 🔥' : st === '점령당함' && !occView ? ' (빼앗김)' : ''}
+                  </text>}
                   <circle cx={x} cy={y} r="16" fill="transparent" />
                 </g>
               );
@@ -482,7 +500,7 @@ export function HomeLand(props: {
             const occMine = occView && own === viewer;
             const dotCol = COUNTRY_COLORS[own] ?? FLAG_DEF[own]?.color ?? '#ef4444';
             return (
-              <g key={c.id} className="city" onClick={() => tapCity(c.id, x, y)}>
+              <g key={c.id} className="city" transform={fix(x, y)} onClick={() => tapCity(c.id, x, y)}>
                 <g transform={`translate(${x},${y}) scale(${citySc(i)}) translate(${-x},${-y})`}>
                 {lm && <image href={lm} x={x - (c.capital ? 32 : 42)} y={y - (c.capital ? 66 : 92)} width={c.capital ? 64 : 84} height={c.capital ? 64 : 84} />}
                 {nightOn && st !== '공격받음' && st !== '점령당함' && (
@@ -542,11 +560,11 @@ export function HomeLand(props: {
                     </g>
                   </g>
                 )}
-                <text x={x} y={y + (c.capital ? 20 : 12)} textAnchor="middle" className={c.capital ? 'homeland-city' : 'homeland-city small'}>
+                {!hideName.has(c.id) && <text x={x} y={y + (c.capital ? 20 : 12)} textAnchor="middle" className={c.capital ? 'homeland-city' : 'homeland-city small'}>
                   {c.capital ? '★ ' : ''}
                   {c.name}
                   {st === '공격받음' ? ' 🔥' : st === '점령당함' && !occView ? ' (빼앗김)' : ''}
-                </text>
+                </text>}
                 <circle cx={x} cy={y - 4} r={c.capital ? 22 : 14} fill="transparent" />
               </g>
             );
@@ -554,7 +572,7 @@ export function HomeLand(props: {
 
           {/* 표기만 하는 지명(여수 등): 도시 기능 없음 */}
           {terrain.marks.map((m) => (
-            <g key={m.name} pointerEvents="none">
+            <g key={m.name} pointerEvents="none" transform={fix(m.x, m.y)}>
               <circle cx={m.x} cy={m.y} r="2.2" fill="#f8fafc" stroke="#3b4855" strokeWidth="1" />
               <text x={m.x} y={m.y + 11} textAnchor="middle" className="homeland-mark">
                 {m.name}
