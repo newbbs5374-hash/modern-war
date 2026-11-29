@@ -73,6 +73,8 @@ import { MIN_LV_LOOK, MIN_LV_MAX, MIN_LV_NAME, minLvText } from '../data/ministr
 import { timeLeft } from './officerScreens';
 import type { ScreenProps } from './screens';
 import { PoolRefreshButton } from './PoolRefresh';
+import { TalentWays } from './TalentWays';
+import { POACH_INTEL, canPoach, poach, poachChance, poachCost, talentOf } from '../game/talent';
 import { RecommendButton } from './RecommendUI';
 
 const flag = (id: string) => <Flag id={id} size={0.55} />;
@@ -230,6 +232,14 @@ export function PersonModal({ state, actions, pid, onClose }: Pick<ScreenProps, 
         </button>
       )}
       {(p.group === '인재' || p.group === '관료' || p.group === '공공') && recWhy && <p className="small muted">{recWhy}</p>}
+      {p.group === '외국' && (
+        <>
+          <button className="wide" disabled={!!canPoach(state, p.id)} onClick={() => apply((s) => poach(s, p.id).state)}>
+            🌐 스카우트 시도 <small>정보 {POACH_INTEL} · 💵{fmt(poachCost(state))} · 성공 {Math.round(poachChance(state) * 100)}%</small>
+          </button>
+          {canPoach(state, p.id) && <p className="small muted">{canPoach(state, p.id)}</p>}
+        </>
+      )}
       {mine && (
         <div className="cab-acts">
           {!p.seat && !p.post && (
@@ -334,7 +344,7 @@ function GeneralPick({ state, actions, p, onDone }: Pick<ScreenProps, 'state' | 
 
 /* ───────── 👤 개인 → 인재 탭 ───────── */
 
-type TalentView = 'pool' | 'mine' | 'book';
+type TalentView = 'pool' | 'ways' | 'mine' | 'book';
 const BOOK_GROUPS: Group[] = ['관료', '공공', '정계', '재계', '언론', '시민', '군', '외국'];
 
 export function TalentPanel(props: ScreenProps) {
@@ -364,6 +374,9 @@ export function TalentPanel(props: ScreenProps) {
         <div className="seg cab-seg">
           <button className={view === 'pool' ? 'on' : ''} onClick={() => setView('pool')}>
             📋 인재 {pool.length}
+          </button>
+          <button className={view === 'ways' ? 'on' : ''} onClick={() => setView('ways')}>
+            🧭 영입{talentOf(state).exam.length ? ' 📝' : ''}
           </button>
           <button className={view === 'mine' ? 'on' : ''} onClick={() => setView('mine')}>
             🏛️ 내 사람 {mine.length}
@@ -400,6 +413,7 @@ export function TalentPanel(props: ScreenProps) {
           />
         </div>
       )}
+      {view === 'ways' && <TalentWays state={state} actions={actions} />}
       {view === 'mine' && (
         <div className="cab-list">
           <PeopleGrid state={state} list={mine} onOpen={setOpen} empty="아직 영입한 사람이 없어요. 인재 명단에서 골라 보세요." />

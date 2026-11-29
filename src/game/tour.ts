@@ -52,6 +52,8 @@ export interface TourState {
   /** 최근 다녀온 도시 */
   recent: string[];
 }
+/** 11-29 숨은 인재를 이미 찾은 도시(고향 발굴) */
+export const foundCities = (s: GameState): string[] => [...new Set((s.cabinet?.people ?? []).filter((p) => p.career?.some((l) => l.includes('고향 발굴'))).map((p) => p.home!).filter(Boolean))];
 export const tourOf = (s: GameState): TourState => s.tour ?? { nextMs: 0, open: null, count: 0, recent: [] };
 
 export const payCost = (s: GameState) => Math.max(50, Math.round(priceBase(s) * TOUR_PAY));
@@ -106,8 +108,12 @@ export function solveIssue(s: GameState, i: number, how: How): GameState {
   const cab = structuredClone(cabinetOf(ns));
   const rng = new Rng((cab.seed + t.count * 104729 + 17) >>> 0);
   const paid = issues.filter((x) => x.done === 'pay').length;
-  const p = genPerson(cab, rng, { country: me, group: '인재', age: [38, 62], grade: paid >= 2 && rng.chance(0.5) ? '우수' : undefined }, ns.worldMs, takenNames(cab, ns));
+  // 11-29 고향 발굴: 도시마다 숨은 인재 1명(처음 순방이면 우수 이상 확정, 영웅 25%)
+  const fresh = !foundCities(ns).includes(o.city);
+  const grade = fresh ? (rng.chance(0.25) ? '영웅' : '우수') : paid >= 2 && rng.chance(0.5) ? '우수' : undefined;
+  const p = genPerson(cab, rng, { country: me, group: '인재', age: [38, 62], grade }, ns.worldMs, takenNames(cab, ns));
   p.home = o.city;
+  p.career = [fresh ? `🚌 ${city.name}의 숨은 인재(고향 발굴)` : `🚌 ${city.name} 순방에서 만남`];
   cab.people.push(p);
   giveFaces(cab);
   ns = { ...ns, civ, cabinet: cab, tour: { nextMs: ns.worldMs + TOUR_GAP_MS, open: null, count: t.count + 1, recent: [o.city, ...t.recent].slice(0, 5) } };
