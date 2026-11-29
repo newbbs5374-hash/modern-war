@@ -87,7 +87,7 @@ export function setOldMenu(on: boolean) {
 export type PersonalTab = 'profile' | 'win' | 'aides' | 'talent' | 'meet' | 'shadow' | 'plan' | 'agenda';
 export type DefenseTab = 'big' | 'ops' | 'train' | 'forces' | 'command' | 'spy' | 'strat' | 'tech' | 'fac';
 export type DiploTab = 'mofa' | 'nations' | 'rel' | 'agree' | 'isle' | 'council';
-export type SocietyTab = 'big' | 'mins' | 'city' | 'gov' | 'tech' | 'politics' | 'nation' | 'press' | 'opinion';
+export type SocietyTab = 'land' | 'big' | 'mins' | 'city' | 'gov' | 'tech' | 'politics' | 'nation' | 'press' | 'opinion';
 export type EconomyTab = 'big' | 'vault' | 'macro' | 'res' | 'ind' | 'trade' | 'tax' | 'facall' | 'proj';
 
 function remember(key: string, tab: string) {

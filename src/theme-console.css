@@ -1548,3 +1548,28 @@ select.wide, button.wide { width: 100%; }
 /* 11-29 순방 돌발 이벤트 */
 .tour-evs button.ev { border-color: var(--amber); color: var(--amber); }
 .tour-evmsg { display: block; margin-top: 4px; color: var(--hud); }
+
+/* 11-29 국토관리부 */
+.land .card { margin-bottom: 8px; }
+.land-min { display: flex; gap: 8px; align-items: flex-start; }
+.land-min-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.land-noface { width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; font-size: 26px; background: var(--panel); border-radius: 6px; }
+.land-pick { width: 100%; min-width: 0; font-size: 12px; }
+.land-budget { margin-top: 8px; }
+.land-budget .bar { height: 7px; background: rgba(0,0,0,.25); border-radius: 4px; overflow: hidden; margin: 4px 0; }
+.land-budget .bar i { display: block; height: 100%; background: var(--hud); }
+.land-chips, .land-jobs, .land-pols { display: grid; gap: 4px; margin-top: 4px; }
+.land-chips { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.land-jobs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.land-pols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.land-chips button, .land-jobs button, .land-pols button { font-size: 12px; padding: 5px 2px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.land-chips button.on, .land-jobs button.on, .land-pols button.on { border-color: var(--amber); color: var(--amber); background: rgba(255,176,32,.1); }
+.land-regions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.land-reg { margin-bottom: 0 !important; padding: 6px; }
+.land-reg.off { opacity: .85; border-style: dashed; }
+.land-reg-top { display: flex; flex-direction: column; align-items: flex-start; width: 100%; background: none; border: 0; padding: 0 0 4px; text-align: left; }
+.land-reg-more { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.land-exc { border-color: var(--amber); }
+.land-exc-row { display: flex; gap: 6px; align-items: center; justify-content: space-between; padding: 4px 0; border-top: 1px solid var(--line); }
+.land-exc-btns { display: flex; gap: 4px; flex: none; }
+.land-exc-btns button { font-size: 11px; padding: 4px 6px; }

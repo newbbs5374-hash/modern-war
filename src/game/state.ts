@@ -7,6 +7,7 @@ import { deployHelp, deployTick, type DeployState } from './deploy';
 import { cultureTick, type CultureState } from './culture';
 import { annexTick } from './annex';
 import { occAdminTick } from './occAdmin';
+import { landTick } from './landAdmin';
 import { autoApproveTick } from './autoApprove';
 import { resignTick, type ResignState } from './resign';
 import { unrestTick } from './unrest';
@@ -238,6 +239,8 @@ export interface GameState {
   props?: PropState;
   /** 11-27 점령지 관리청(편입 전 점령 도시를 맡는 관리단·건의, game/occAdmin.ts) */
   occAdmin?: OccAdminState;
+  /** 11-29 국토관리부(권역 본부·지침) */
+  land?: import('./landAdmin').LandState;
   /** 장관 사직 요청(11-28) */
   resign?: ResignState;
   /** 인물 대화 기록(11-25) */
@@ -536,7 +539,7 @@ export function advance(s: GameState, ms: number): GameState {
     officerTick(cur, ownerBefore, AI_TICK_MS);
     cur = collapseTick(secretTick(raceTick(proxyTick(campsTick(cur)))));
     cur = cyberTick(coupTick(mineralTick(refugeeTick(opinionTick(brinkTick(unscTick(straitTick(cur))))))));
-    cur = faithTick(ladderTick(unifyTick(hegemonyTick(bullyTick(surrenderTick(pressureTick(peaceHintTick(baseTick(unrestTick(occAdminTick(controlTick(annexTick(deployTick(civTick(cur, pairsBefore)))))))))))))));
+    cur = faithTick(ladderTick(unifyTick(hegemonyTick(bullyTick(surrenderTick(pressureTick(peaceHintTick(baseTick(unrestTick(landTick(occAdminTick(controlTick(annexTick(deployTick(civTick(cur, pairsBefore))))))))))))))));
     cur = techGoalTick(secTick(wcTick(raidTick(warGoalTick(moleTick(megaTick(sagaTick(counterTick(finaleTick(actsTick(cur)))))))))));
     cur = resignTick(autoApproveTick(isleEventTick(antiwarTick(embassyTick(bondTick(recTick(meetTick(propTick(domTick(snsTick(remarksTick(mediaTick(assemblyTick(bigTick(talentTick(cabinetTick(presTick(spaceTick(stratTick(aiShadowTick(agentsTick(spyTick(ordersTick(crisisTick(cur))))))), AI_TICK_MS), AI_TICK_MS)))))))))))))))));
     world = cur.world;

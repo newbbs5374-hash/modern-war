@@ -11,6 +11,7 @@ import { routeTo, type Screen } from './nav';
 import type { ScreenProps } from './screens';
 import { PlanList, ProposalCard } from './TalkUI';
 import { OccAdminCard } from './OccAdminUI';
+import { landOf } from '../game/landAdmin';
 import { ResignCard } from './ResignUI';
 import { acceptAllNow, autoApproveOn, setAutoApprove } from '../game/autoApprove';
 
@@ -48,7 +49,7 @@ export function placeOf(act: PropAct, min: MinistryId): { screen: string; tab: s
 }
 
 /** 받을 보고 수(위 띠 배지) */
-export const reportCount = (s: GameState) => propOf(s).list.length + (s.occAdmin?.list.length ?? 0) + (s.resign?.ask ? 1 : 0);
+export const reportCount = (s: GameState) => propOf(s).list.length + (s.land?.exc.length ?? 0) + (s.occAdmin?.list.length ?? 0) + (s.resign?.ask ? 1 : 0);
 
 export function ReportScreen({ state, actions, go }: ScreenProps) {
   const [msg, setMsg] = useState('');
@@ -113,6 +114,18 @@ export function ReportScreen({ state, actions, go }: ScreenProps) {
         })}
         {msg && <p className="small result">{msg}</p>}
       </Card>
+      {landOf(state).exc.length > 0 && (
+        <Card title={`국토관리부 예외 ${landOf(state).exc.length}건`} icon="🏢">
+          {landOf(state).exc.slice(0, 3).map((e) => (
+            <small key={e.id} className="muted" style={{ display: 'block' }}>
+              {e.text}
+            </small>
+          ))}
+          <button className="primary wide" onClick={() => goTo('society', 'land')}>
+            🏢 국토관리부로 가기
+          </button>
+        </Card>
+      )}
       <OccAdminCard state={state} apply={(f) => actions.apply(f)} />
       {p.plans.length > 0 && (
         <Card title={`도시 개발 계획 ${p.plans.length}건`} icon="🏗️">
