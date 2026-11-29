@@ -10,6 +10,9 @@ import { pushReport } from './report';
 import { TEST_MODE } from './balance';
 import { Rng } from './rng';
 import { priceBase, type GameState } from './state';
+import { MORE_ISSUES, SURPRISES, surpriseById, type IssueDef, type Reward } from '../data/tourEvents';
+import type { Res } from '../data/economy';
+import { goalsOf } from './goals';
 
 const H = 3600e3;
 export const TOUR_GAP_MS = 20 * H;
@@ -22,8 +25,8 @@ export const TOUR_TALK_LOYALTY = 2;
 export const TOUR_DONE_LOYALTY = 4;
 export const TOUR_DONE_APPROVAL = 2;
 
-export interface IssueDef { id: string; icon: string; title: string; text: string; pay: string; talk: string }
-export const ISSUES: IssueDef[] = [
+export type { IssueDef };
+const BASE_ISSUES: IssueDef[] = [
   { id: 'market', icon: '🧺', title: '전통 시장', text: '상인들이 손님이 줄어 가게를 닫게 생겼다고 해요.', pay: '시장 고치는 돈을 내려요', talk: '국밥 한 그릇 먹으며 이야기를 들어요' },
   { id: 'bridge', icon: '🌉', title: '낡은 다리', text: '50년 된 다리에 금이 가서 주민들이 불안해해요.', pay: '새 다리를 놓기로 해요', talk: '안전 점검을 약속해요' },
   { id: 'school', icon: '🏫', title: '학교', text: '아이들이 줄어 학교가 문을 닫을 처지예요.', pay: '학교 지원금을 내려요', talk: '아이들과 급식을 같이 먹어요' },
@@ -35,6 +38,8 @@ export const ISSUES: IssueDef[] = [
   { id: 'elder', icon: '👵', title: '어르신', text: '혼자 사는 어르신들이 겨울나기를 걱정해요.', pay: '난방비를 대 줘요', talk: '경로당에서 말동무가 돼 드려요' },
   { id: 'base', icon: '🪖', title: '부대 앞 마을', text: '부대 소음 때문에 마을 사람들이 힘들어해요.', pay: '방음벽과 보상금을 줘요', talk: '주민과 부대장을 한자리에 앉혀요' },
 ];
+/** 11-29 현안 40가지 */
+export const ISSUES: IssueDef[] = [...BASE_ISSUES, ...MORE_ISSUES];
 export const issueById = (id: string) => ISSUES.find((x) => x.id === id) ?? ISSUES[0];
 
 export type How = 'pay' | 'talk';
@@ -45,9 +50,12 @@ export interface TourIssue {
   y: number;
   done: How | null;
 }
+/** 11-29 돌발 이벤트(안 풀어도 순방은 끝남). done = 고른 길 번호 */
+export interface TourEv { def: string; x: number; y: number; done: number | null; ok?: boolean }
+export const TOUR_EVENTS = 2;
 export interface TourState {
   nextMs: number;
-  open: { city: string; issues: TourIssue[] } | null;
+  open: { city: string; issues: TourIssue[]; evs?: TourEv[] } | null;
   /** 끝낸 순방 수 */
   count: number;
   /** 최근 다녀온 도시 */
@@ -80,7 +88,15 @@ export function startTour(s: GameState, city: string): GameState {
     const r = 700 + rng.next() * 1100;
     issues.push({ def: d.id, x: Math.round(Math.cos(ang) * r), y: Math.round(Math.sin(ang) * r), done: null });
   }
-  return { ...s, tour: { ...t, open: { city, issues } } };
+  const evPool = [...SURPRISES];
+  const evs: TourEv[] = [];
+  for (let i = 0; i < TOUR_EVENTS; i++) {
+    const d = evPool.splice(Math.floor(rng.next() * evPool.length), 1)[0];
+    const ang = ((i + 0.5) / TOUR_EVENTS) * Math.PI * 2 + rng.next() * 1.2;
+    const r = 500 + rng.next() * 1300;
+    evs.push({ def: d.id, x: Math.round(Math.cos(ang) * r), y: Math.round(Math.sin(ang) * r), done: null });
+  }
+  return { ...s, tour: { ...t, open: { city, issues, evs } } };
 }
 
 export function canSolve(s: GameState, i: number, how: How): string | null {
@@ -121,4 +137,58 @@ export function solveIssue(s: GameState, i: number, how: How): GameState {
   ns = { ...ns, civ, cabinet: cab, tour: { nextMs: ns.worldMs + TOUR_GAP_MS, open: null, count: t.count + 1, recent: [o.city, ...t.recent].slice(0, 5) } };
   ns = addPresMod(ns, `🚌 ${city.name} 순방`, TOUR_DONE_APPROVAL, 24);
   return pushReport(ns, { icon: '🚌', text: `${city.name} 순방을 마쳤습니다. 민심이 올랐고, ${city.name} 출신 인재 ${p.name} 님이 인재 명단에 올랐습니다.` });
+}
+
+/** 하루 예산 기준(돌발 이벤트 💰 계산) */
+export const evBudgetBase = (s: GameState) => Math.max(1000, Math.round(priceBase(s)));
+export function canPickEv(s: GameState, i: number, opt: number): string | null {
+  const o = tourOf(s).open;
+  const ev = o?.evs?.[i];
+  if (!o || !ev) return '순방 중이 아니에요';
+  if (ev.done != null) return '이미 골랐어요';
+  const d = surpriseById(ev.def).opts[opt];
+  if (!d) return '없는 길이에요';
+  const need = Math.max(-(d.give.budget ?? 0), -(d.fail?.budget ?? 0));
+  if (need > 0 && s.nations[s.player.countryId].treasury < need * evBudgetBase(s)) return '나라 예산이 모자라요';
+  return null;
+}
+/** 보상 넣기(도시 민심·지지도·루비·가속권·자원·예산·문화) */
+export function giveReward(s: GameState, city: string, r: Reward, why: string): GameState {
+  const me = s.player.countryId;
+  let ns = s;
+  if (r.loyalty) {
+    const civ = structuredClone(civOf(ns));
+    const cc = (civ.cities[city] ??= structuredClone(cityCiv(ns, city)));
+    cc.loyalty = Math.max(0, Math.min(100, cc.loyalty + r.loyalty));
+    ns = { ...ns, civ };
+  }
+  if (r.budget) ns = { ...ns, nations: { ...ns.nations, [me]: { ...ns.nations[me], treasury: ns.nations[me].treasury + Math.round(r.budget * evBudgetBase(s)) } } };
+  if (r.ruby) {
+    const g = goalsOf(ns);
+    ns = { ...ns, goals: { ...g, ruby: g.ruby + r.ruby } };
+  }
+  if (r.boosts) ns = { ...ns, officer: { ...ns.officer, boosts: (ns.officer.boosts ?? 0) + r.boosts } };
+  if (r.res) {
+    const stock = { ...ns.economy.stock };
+    for (const [k, v] of Object.entries(r.res)) stock[k as Res] = (stock[k as Res] ?? 0) + v!;
+    ns = { ...ns, economy: { ...ns.economy, stock } };
+  }
+  if (r.culture && ns.culture) ns = { ...ns, culture: { ...ns.culture, points: Math.max(0, ns.culture.points + r.culture) } };
+  if (r.approval) ns = addPresMod(ns, why, r.approval, 24);
+  return ns;
+}
+export function pickEv(s: GameState, i: number, opt: number): GameState {
+  if (canPickEv(s, i, opt)) return s;
+  const t = tourOf(s);
+  const o = t.open!;
+  const ev = o.evs![i];
+  const d = surpriseById(ev.def);
+  const op = d.opts[opt];
+  const rng = new Rng((s.world.seed + t.count * 613 + i * 97 + opt * 13 + Math.floor(s.worldMs / 60e3)) >>> 0);
+  const ok = op.chance == null || rng.chance(op.chance);
+  const r = ok ? op.give : (op.fail ?? {});
+  const evs = o.evs!.map((x, k) => (k === i ? { ...x, done: opt, ok } : x));
+  let ns: GameState = { ...s, tour: { ...t, open: { ...o, evs } } };
+  ns = giveReward(ns, o.city, r, `${d.icon} ${cityById(o.city).name} ${d.title}`);
+  return ns;
 }

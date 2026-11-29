@@ -1544,3 +1544,7 @@ select.wide, button.wide { width: 100%; }
 /* 11-29 도시 정렬·필터: 한 줄(4칸) */
 .city-tools { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, .8fr); gap: 4px; margin: 6px 0 8px; font-size: 12px; }
 .city-tools select, .city-tools .city-q { width: 100%; min-width: 0; font-size: 12px; padding: 4px 2px; text-overflow: ellipsis; }
+
+/* 11-29 순방 돌발 이벤트 */
+.tour-evs button.ev { border-color: var(--amber); color: var(--amber); }
+.tour-evmsg { display: block; margin-top: 4px; color: var(--hud); }
