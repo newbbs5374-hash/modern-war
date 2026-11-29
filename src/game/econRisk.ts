@@ -84,6 +84,29 @@ const withRisk = (s: GameState, f: (r: RiskState) => void): GameState => {
   f(r);
   return { ...s, risk: r };
 };
+/** 11-29 지금 터져 있는 경제 위기(경보판 위기 또는 경기 과열로 터진 금융위기·집값 폭락) 중 늦게 끝나는 것 */
+export function crisisNow(s: GameState): { kind: RiskKind; untilMs: number } | null {
+  const a = s.risk?.active;
+  const e = s.polity?.econ.crisis;
+  const live = (u?: number) => (u ?? 0) > s.worldMs;
+  const x = a && live(a.untilMs) ? { kind: a.kind, untilMs: a.untilMs } : null;
+  const y = e && live(e.untilMs) ? { kind: e.kind as RiskKind, untilMs: e.untilMs } : null;
+  if (x && y) return x.untilMs >= y.untilMs ? x : y;
+  return x ?? y;
+}
+/** 터진 위기를 ms만큼 줄임(둘 다). 다 줄이면 바로 끝남(다음 판단 때 정리) */
+export function shortenCrisis(s: GameState, ms: number): GameState {
+  let ns = s;
+  const a = ns.risk?.active;
+  if (a) ns = { ...ns, risk: { ...ns.risk!, active: { ...a, untilMs: Math.max(ns.worldMs, a.untilMs - ms) } } };
+  const e = ns.polity?.econ.crisis;
+  if (e && e.untilMs > ns.worldMs) {
+    const until = Math.max(ns.worldMs, e.untilMs - ms);
+    // 다 줄였으면 바로 끝(경기 과열 게이지도 다시 0부터)
+    ns = withPolity(ns, { econ: { ...polityOf(ns).econ, crisis: until <= ns.worldMs ? null : { ...e, untilMs: until } } });
+  }
+  return ns;
+}
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const fxSum = (r: RiskState, s: GameState, k: FxKey) => r.fx.filter((f) => f.k === k && f.untilMs > s.worldMs).reduce((a, f) => a + f.v, 0);
@@ -197,8 +220,9 @@ export function canAct(s: GameState, id: string): string | null {
   if (a.need === 'ally' && !hasAlly(s)) return '연합국이 있어야 해요';
   if (a.need === 'oil' && (s.economy.stock.석유 ?? 0) < 20) return '석유 20개 필요';
   if (a.need === 'crisis') {
-    if (!r.active) return '위기가 터졌을 때 쓰는 회복 조치예요';
-    if (!a.for.includes(r.active.kind)) return `${a.for.map((k) => RISKS[k].name).join('·')} 때 써요`;
+    const c = crisisNow(s);
+    if (!c) return '위기가 터졌을 때 쓰는 회복 조치예요';
+    if (!a.for.includes(c.kind)) return `${a.for.map((k) => RISKS[k].name).join('·')} 때 써요`;
   }
   if (id === 'fxsell' && r.fxRes < 800) return '외환 보유고가 모자라요';
   if (s.nations[s.player.countryId].treasury < actCost(s, a)) return '나라 예산이 모자라요';
@@ -347,10 +371,11 @@ export function doAct(s: GameState, id: string): GameState {
       fx.push({ k: 'growth', v: 0.3 / 72, untilMs: until(72), why });
       break;
   }
-  if (SHORTEN[id] && r.active) r.active = { ...r.active, untilMs: Math.max(ns.worldMs + H, r.active.untilMs - SHORTEN[id] * m * H) };
   // 위 nudge·addPresMod가 risk를 건드리지 않으므로 r을 그대로 씀
   r = { ...r, fx: [...r.fx.filter((f) => f.untilMs > ns.worldMs), ...fx], cool: { ...r.cool, [id]: ns.worldMs + a.cool * H }, log: [`${why}`, ...r.log].slice(0, 30) };
-  return { ...ns, risk: r };
+  ns = { ...ns, risk: r };
+  if (SHORTEN[id]) ns = shortenCrisis(ns, SHORTEN[id] * m * H);
+  return ns;
 }
 /** 예산 효과(예산 줄이기 −5%, 보유세·임시 세금 +3·5%) */
 const budgetActs = (s: GameState) => {
@@ -375,15 +400,13 @@ export const fundCost = (s: GameState, days: number) => Math.round(income(s) * d
 /** 효과 미리 보기: 위기 중이면 줄어드는 시간, 아니면 줄어드는 압력 */
 export function fundEffect(s: GameState, days: number): { hours: number; top: number; rest: number } {
   const m = skillMult(s);
-  const r = riskOf(s);
-  if (r.active) return { hours: Math.round(days * 12 * m), top: 0, rest: 0 };
+  if (crisisNow(s)) return { hours: Math.round(days * 12 * m), top: 0, rest: 0 };
   return { hours: 0, top: Math.round(days * 8 * m), rest: Math.round(days * 3 * m) };
 }
 export function canFund(s: GameState, days: number): string | null {
   if (!s.polity) return '경제 상황판이 아직 준비 중이에요';
-  const r = riskOf(s);
   const lv = riskLevel(s);
-  if (!r.active && lv.v < 10) return '지금은 쏟아부을 만큼 위험하지 않아요';
+  if (!crisisNow(s) && lv.v < 10) return '지금은 쏟아부을 만큼 위험하지 않아요';
   if (fundToday(s) >= 3) return '오늘은 3번까지만 투입할 수 있어요(국회 승인)';
   const cost = fundCost(s, days);
   if (s.nations[s.player.countryId].treasury < cost) return `나라 예산 ${cost.toLocaleString('ko-KR')} 필요`;
@@ -401,9 +424,9 @@ export function fund(s: GameState, days: number): GameState {
   const b = baseOf(ns);
   const pull = Math.min(0.6, 0.08 * days);
   ns = nudgeEcon(ns, { cpi: (b.cpi - e.cpi) * pull, fx: (100 - e.fx) * pull, house: (0 - e.house) * pull * (e.house < 0 ? 1 : 0.5), stock: Math.max(0, 2500 - e.stock) * pull * 0.5 });
+  if (eff.hours) ns = shortenCrisis(ns, eff.hours * H);
   ns = withRisk(ns, (r) => {
-    if (r.active) r.active = { ...r.active, untilMs: Math.max(ns.worldMs + H, r.active.untilMs - eff.hours * H) };
-    else for (const k of RISK_IDS) r.p[k] = Math.max(0, r.p[k] - (k === top ? eff.top : eff.rest));
+    if (!eff.hours) for (const k of RISK_IDS) r.p[k] = Math.max(0, r.p[k] - (k === top ? eff.top : eff.rest));
     r.bank = Math.min(100, r.bank + days * 2);
     r.fund = { day: Math.floor(s.worldMs / DAY), n: fundToday(s) + 1 };
     r.log.unshift(`💰 긴급 재정 ${cost.toLocaleString('ko-KR')} 투입 · ${eff.hours ? `위기 ${eff.hours}시간 단축` : `${RISKS[top].name} 압력 −${eff.top}`}`);
@@ -478,7 +501,7 @@ export function councilTalk(s: GameState, t: keyof typeof TALKS): GameState {
 /* ───────── IMF ───────── */
 export function canImf(s: GameState): string | null {
   const r = riskOf(s);
-  if (!r.active) return '위기가 터졌을 때만 요청할 수 있어요';
+  if (!crisisNow(s)) return '위기가 터졌을 때만 요청할 수 있어요';
   if (r.imfUntil > s.worldMs) return '이미 IMF 지원을 받고 있어요';
   return null;
 }
@@ -486,10 +509,10 @@ export function askImf(s: GameState): GameState {
   if (canImf(s)) return s;
   let ns = withRisk(s, (r) => {
     r.imfUntil = s.worldMs + 7 * DAY;
-    r.active = { ...r.active!, untilMs: s.worldMs + H };
     r.fxRes += 1500;
     r.log.unshift('🏛️ IMF 지원을 받았어요. 7일 동안 긴축(나라 예산 −15%)');
   });
+  ns = shortenCrisis(ns, 999 * DAY);
   ns = addPresMod(ns, '🏛️ IMF 구제 금융', -3, 7 * 24);
   return ns;
 }
@@ -599,7 +622,7 @@ registerDomRows((s, key) => {
   if (!s.risk) return [];
   const r = riskOf(s);
   const out: Array<[string, number]> = [];
-  const k = r.active?.kind;
+  const k = r.active && r.active.untilMs > s.worldMs ? r.active.kind : undefined;
   if (key === 'approval') {
     if (k === 'fx') out.push(['💱 외환 위기', -4]);
     if (k === 'cpi') out.push(['🔥 물가 폭등', -6]);

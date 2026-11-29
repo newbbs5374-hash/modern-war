@@ -7,6 +7,7 @@ import { hearingNow } from './cabinetOps';
 import { addResearch, canResearch, civOf, hasTech, startResearch, techLeft, techPayWhy } from './civ';
 import { CARD_SWAP_FREE_MS, TECH_PTS_PER_BOOST, techById } from '../data/civ';
 import { rubyOf } from './goals';
+import { crisisNow, shortenCrisis } from './econRisk';
 import { GRAND_BOOST_PER_DAY, TEST_MODE } from './balance';
 
 const DAY_MS = 24 * 3600e3;
@@ -41,7 +42,9 @@ export type BoostTarget =
   /** 연구 트리의 아무 카드(11-25): 지금 하는 연구가 아니어도 그 카드만 바로 진행 */
   | { kind: 'tech'; id: string }
   /** 정책 카드 무료 바꾸기까지 남은 시간(11-25) */
-  | { kind: 'swap' };
+  | { kind: 'swap' }
+  /** 11-29 터진 경제 위기(금융위기·집값 폭락·외환 위기 등) 남은 시간 */
+  | { kind: 'econCrisis' };
 
 export const boostsOf = (s: GameState) => s.officer.boosts ?? 0;
 
@@ -103,6 +106,8 @@ function endOf(s: GameState, t: BoostTarget): number | undefined {
       const end = s.civ.lastSwapMs + CARD_SWAP_FREE_MS;
       return end > s.worldMs ? end : undefined;
     }
+    case 'econCrisis':
+      return crisisNow(s)?.untilMs;
     case 'deploy': {
       const d = s.deploy?.list.find((x) => x.id === t.id);
       return d ? (d.returnMs ?? d.arriveMs) : undefined;
@@ -225,6 +230,7 @@ export function forceBoost(s: GameState, t: BoostTarget, n: number): GameState {
   // 체제 혼란(11-24): 줄인 만큼 일찍 끝남
   if (t.kind === 'chaos' && s.civ) ns = { ...ns, civ: { ...s.civ, chaosUntil: minus(s.civ.chaosUntil) } };
   if (t.kind === 'swap' && s.civ) ns = { ...ns, civ: { ...s.civ, lastSwapMs: minus(s.civ.lastSwapMs) } };
+  if (t.kind === 'econCrisis') ns = shortenCrisis(ns, cut);
   if (t.kind === 'vote' && s.assembly?.vote) ns = { ...ns, assembly: { ...s.assembly, vote: { ...s.assembly.vote, endMs: minus(s.assembly.vote.endMs) } } };
   if (t.kind === 'deploy' && s.deploy)
     ns = { ...ns, deploy: { ...s.deploy, list: s.deploy.list.map((x) => (x.id !== t.id ? x : x.returnMs ? { ...x, returnMs: minus(x.returnMs) } : { ...x, arriveMs: minus(x.arriveMs), ...(x.req ? { req: { ...x.req, endMs: minus(x.req.endMs) } } : {}) })) } };

@@ -5,6 +5,7 @@ import { polityOf } from '../game/polity';
 import { baseOf } from '../game/econ';
 import type { GameState } from '../game/state';
 import { fmt } from './common';
+import { BoostBar } from './BoostBar';
 import { timeLeft } from './officerScreens';
 import type { ScreenProps } from './screens';
 
@@ -23,6 +24,9 @@ export function RiskPanel({ state: s, actions }: ScreenProps) {
   if (!s.polity) return <p className="muted small">경제 상황판이 아직 준비 중이에요.</p>;
   const r = R.riskOf(s);
   const lv = R.riskLevel(s);
+  const cn = R.crisisNow(s);
+  const stage = cn ? 4 : lv.stage;
+  const top = cn ? cn.kind : lv.top;
   const e = polityOf(s).econ;
   const b = baseOf(s);
   const next = R.hoursToNext(s);
@@ -37,7 +41,7 @@ export function RiskPanel({ state: s, actions }: ScreenProps) {
     ['🏧 은행 건전', `${Math.round(r.bank)}`, r.bank < 65],
     ['🚢 무역', `${r.trade > 0 ? '+' : ''}${Math.round(r.trade)}억`, r.trade < 0],
   ];
-  const sorted = [...R.ACTS].filter((a) => a.need !== 'crisis' || !!r.active).sort((a, b2) => (b2.for.includes(lv.top) ? 1 : 0) - (a.for.includes(lv.top) ? 1 : 0));
+  const sorted = [...R.ACTS].filter((a) => a.need !== 'crisis' || !!cn).sort((a, b2) => (b2.for.includes(top) ? 1 : 0) - (a.for.includes(top) ? 1 : 0));
   const shown = all ? sorted : sorted.slice(0, 6);
   const c = r.council && r.council.endMs > s.worldMs ? r.council : null;
   return (
@@ -45,26 +49,34 @@ export function RiskPanel({ state: s, actions }: ScreenProps) {
       <div className="card">
         <div className="risk-top">
           <b>위기 단계</b>
-          <b style={{ color: STAGE_COLOR[lv.stage] }}>
-            {['①', '②', '③', '④', '⑤'][lv.stage]} {R.STAGES[lv.stage]}
+          <b style={{ color: STAGE_COLOR[stage] }}>
+            {['①', '②', '③', '④', '⑤'][stage]} {R.STAGES[stage]}
           </b>
         </div>
         <div className="risk-steps">
           {R.STAGES.map((n, i) => (
-            <i key={n} style={{ background: i <= lv.stage ? STAGE_COLOR[i] : undefined }} title={n} />
+            <i key={n} style={{ background: i <= stage ? STAGE_COLOR[i] : undefined }} title={n} />
           ))}
         </div>
         <small className="muted">
-          {r.active
-            ? `💥 ${R.RISKS[r.active.kind].name} 중 · ${R.RISKS[r.active.kind].hit} · 남은 ${timeLeft(r.active.untilMs - s.worldMs)}`
+          {cn
+            ? `💥 ${R.RISKS[cn.kind].name} 중 · ${R.RISKS[cn.kind].hit} · 남은 ${timeLeft(cn.untilMs - s.worldMs)}`
             : `가장 큰 걱정: ${R.RISKS[lv.top].icon} ${R.RISKS[lv.top].name} ${Math.round(lv.v)}${next != null && next < 200 ? ` · 지금 속도면 ${Math.round(next)}시간 뒤 다음 단계` : ''}`}
         </small>
+        {cn && (
+          <>
+            <small className="muted" style={{ display: 'block' }}>
+              ⏩ 줄이는 법: 💰 긴급 재정 투입(최대 −96시간) · 🩹 회복 조치(6~24시간씩) · 🎫 가속권/💎 루비(30분씩) · 🏛️ IMF(바로 끝, 7일 긴축)
+            </small>
+            <BoostBar state={s} apply={apply} target={{ kind: 'econCrisis' }} />
+          </>
+        )}
       </div>
 
-      <div className={`card risk-fund ${r.active ? 'hot' : ''}`}>
+      <div className={`card risk-fund ${cn ? 'hot' : ''}`}>
         <b>💰 긴급 재정 투입</b>{' '}
         <small className="muted">
-          {r.active ? '나라 예산을 쏟아부어 터진 위기를 빨리 끝내요' : '나라 예산으로 가장 큰 위기 압력을 바로 낮춰요'} · 오늘 {R.fundToday(s)}/3 (다시 쓸수록 1.5배)
+          {cn ? '나라 예산을 쏟아부어 터진 위기를 빨리 끝내요' : '나라 예산으로 가장 큰 위기 압력을 바로 낮춰요'} · 오늘 {R.fundToday(s)}/3 (다시 쓸수록 1.5배)
         </small>
         <div className="risk-fund-row">
           {R.FUND_DAYS.map((d) => {
@@ -113,7 +125,7 @@ export function RiskPanel({ state: s, actions }: ScreenProps) {
       </div>
 
       <div className="card">
-        <b>{r.active ? '🩹 회복 조치 · 할 수 있는 조치' : '🧰 지금 할 수 있는 조치'}</b> <small className="muted">(경제부총리·중앙은행 총재 능력 ×{R.skillMult(s).toFixed(2)})</small>
+        <b>{cn ? '🩹 회복 조치 · 할 수 있는 조치' : '🧰 지금 할 수 있는 조치'}</b> <small className="muted">(경제부총리·중앙은행 총재 능력 ×{R.skillMult(s).toFixed(2)})</small>
         <div className="risk-acts">
           {shown.map((a) => {
             const why = R.canAct(s, a.id);
@@ -130,7 +142,7 @@ export function RiskPanel({ state: s, actions }: ScreenProps) {
             return (
               <button
                 key={a.id}
-                className={`risk-act ${a.for.includes(lv.top) ? 'hot' : ''}`}
+                className={`risk-act ${a.for.includes(top) ? 'hot' : ''}`}
                 disabled={!!why}
                 title={why ?? a.text}
                 onClick={() => {
@@ -202,7 +214,7 @@ export function RiskPanel({ state: s, actions }: ScreenProps) {
           </>
         )}
         {c && c.stage === 4 && <small>회의 대책이 진행 중이에요 · 남은 {timeLeft(c.endMs - s.worldMs)}</small>}
-        {r.active && (
+        {cn && (
           <button className="wide" disabled={!!R.canImf(s)} onClick={() => apply(R.askImf)}>
             🏛️ IMF 지원 요청 <small>{R.canImf(s) ?? '위기를 바로 끝냄 · 7일 동안 나라 예산 −15% · 지지도 −3'}</small>
           </button>

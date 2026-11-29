@@ -75,4 +75,24 @@ describe('경제 위기(11-29)', { timeout: 60000 }, () => {
     // 같은 날 다시 쓰면 1.5배
     expect(R.fundCost(s, 1)).toBeGreaterThan(R.fundCost({ ...s, risk: { ...R.riskOf(s), fund: undefined } }, 1));
   });
+
+  it('경기 과열로 터진 금융위기도 긴급 재정·가속권·IMF로 줄인다', async () => {
+    const { forceBoost, boostLeft } = await import('./boost');
+    const { withPolity } = await import('./polity');
+    let s = advance(rich(newGame('t', 'kr', 0, { seed: 6 })), 5 * 24 * H);
+    s = withPolity(s, { econ: { ...polityOf(s).econ, crisis: { kind: 'bank', untilMs: s.worldMs + 36 * H } } });
+    expect(R.riskLevel(s).stage).toBeLessThan(4);
+    expect(R.crisisNow(s)?.kind).toBe('bank');
+    expect(R.canFund(s, 1)).toBeNull();
+    s = R.fund(s, 1);
+    expect(polityOf(s).econ.crisis!.untilMs).toBe(s.worldMs + 24 * H);
+    expect(R.canAct(s, 'bailout')).toBeNull();
+    expect(boostLeft(s, { kind: 'econCrisis' })).toBe(24 * H);
+    s = { ...s, officer: { ...s.officer, boosts: 10 } };
+    s = forceBoost(s, { kind: 'econCrisis' }, 4);
+    expect(boostLeft(s, { kind: 'econCrisis' })).toBe(22 * H);
+    s = R.askImf(s);
+    expect(R.crisisNow(s)).toBeNull();
+    expect(polityOf(s).econ.crisis).toBeNull();
+  });
 });
