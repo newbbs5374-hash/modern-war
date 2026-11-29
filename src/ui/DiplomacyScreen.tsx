@@ -1,4 +1,6 @@
 import { artTabs } from './tabArt';
+import { BigDomPanel } from './BigDomUI';
+import { bigBadge } from '../game/bigdom';
 import { Safe } from './Safe';
 // 외교 화면: 무역(한 번 사고팔기 · 정기 수입/수출 계약) · 국가정보(나라 카드) · 외교관계(관계도 + 목록)
 import { ResIcon } from './iconArt';
@@ -50,7 +52,7 @@ import { HegemonyPanel, hegemonyBadge } from './HegemonyPanel';
 import { AdviceBar } from './AdviceBar';
 import { WorldOrderPanel, campBadge } from './WorldOrderPanel';
 
-type Tab = 'mofa' | 'nations' | 'camp' | 'heg' | 'rel' | 'agree' | 'deploy' | 'isle' | 'council';
+type Tab = 'big' | 'mofa' | 'nations' | 'camp' | 'heg' | 'rel' | 'agree' | 'deploy' | 'isle' | 'council';
 /** 작은 탭 목록(화면과 국정 나무가 함께 씀) */
 export function diploTabs(props: ScreenProps): TabDef<Tab>[] {
   const civ = civOf(props.state);
@@ -64,12 +66,13 @@ export function diploTabs(props: ScreenProps): TabDef<Tab>[] {
           { id: 'deploy', label: '파병', icon: '🪖', badge: clashes(props.state).length ? `⚔️${clashes(props.state).length}` : openRequests(props.state).length ? `📨${openRequests(props.state).length}` : props.state.deploy?.list.length ? String(props.state.deploy.list.length) : null },
           { id: 'isle', label: '분쟁 지역', icon: '🏝️' },
           { id: 'council', label: '국제 회의', icon: '🏛️', badge: civ.council.open && civ.council.open.vote === null ? '!' : null },
+          { id: 'big', label: '큰 국정', icon: '🌟', badge: bigBadge(props.state, 'diplo') },
   ]);
 }
 
 export function DiplomacyScreen(props: ScreenProps) {
   const [raw, setTab] = useTab<Tab>('diplo', 'mofa');
-  const tab: Tab = (['mofa', 'nations', 'camp', 'heg', 'rel', 'agree', 'deploy', 'isle', 'council'] as const).includes(raw) ? raw : 'mofa';
+  const tab: Tab = (['big', 'mofa', 'nations', 'camp', 'heg', 'rel', 'agree', 'deploy', 'isle', 'council'] as const).includes(raw) ? raw : 'mofa';
   const [sel, setSel] = useState<string | null>(null);
   return (
     <>
@@ -95,6 +98,7 @@ export function DiplomacyScreen(props: ScreenProps) {
       {tab === 'deploy' && <DeployPanel {...props} />}
       {tab === 'isle' && <IslandPanel {...props} />}
       {tab === 'council' && <CouncilPanel {...props} />}
+      {tab === 'big' && <BigDomPanel state={props.state} actions={props.actions} field="diplo" />}
       {tab === 'nations' && <NationsPanel {...props} onPick={setSel} />}
       {tab === 'rel' && <RelationsPanel {...props} onPick={setSel} />}
       {sel && <CountryDetail {...props} id={sel} onClose={() => setSel(null)} />}

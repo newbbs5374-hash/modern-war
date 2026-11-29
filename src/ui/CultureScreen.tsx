@@ -1,4 +1,6 @@
 import { artTabs } from './tabArt';
+import { BigDomPanel } from './BigDomUI';
+import { bigBadge } from '../game/bigdom';
 import { Safe } from './Safe';
 import { AdviceBar } from './AdviceBar';
 import { MinistryCards } from './CabinetUI';
@@ -32,7 +34,7 @@ import type { StarKind } from '../data/culture';
 
 import { FaithPanel } from './FaithPanel';
 import { faithOf } from '../game/faith';
-export type CultureTab = 'venue' | 'works' | 'stars' | 'tour' | 'event' | 'faith' | 'world';
+export type CultureTab = 'big' | 'venue' | 'works' | 'stars' | 'tour' | 'event' | 'faith' | 'world';
 
 /** 시설 그림(src/assets/icons/icon-cul-<시설>-<단계>.webp), 없으면 이모지 */
 export function VenueArt({ id, level, big }: { id: VenueId; level: number; big?: boolean }) {
@@ -75,6 +77,7 @@ export function cultureTabs(props: ScreenProps): TabDef<CultureTab>[] {
     { id: 'event', label: '행사', icon: '🎉', badge: evOn ? '●' : null },
     { id: 'faith', label: '신앙', icon: '🕯️', badge: faithOf(state).build ? '●' : null },
     { id: 'world', label: '세계', icon: '🌏' },
+    { id: 'big', label: '큰 국정', icon: '🌟', badge: bigBadge(state, 'culture') },
   ]);
 }
 
@@ -116,6 +119,7 @@ export function CultureScreen(props: ScreenProps) {
       {tab === 'event' && <EventPanel {...props} />}
       {tab === 'faith' && <FaithPanel {...props} />}
       {tab === 'world' && <WorldPanel {...props} />}
+      {tab === 'big' && <BigDomPanel state={state} actions={props.actions} field="culture" />}
       {c.log.length > 0 && (
         <details className="fold">
           <summary>📜 문화 소식</summary>

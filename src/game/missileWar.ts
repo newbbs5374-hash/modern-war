@@ -9,6 +9,7 @@ import { MAP_DOMAIN, baseUnit } from '../data/forces';
 import { COUNTRIES, countryById } from '../data/world';
 import { cityCiv, civOf } from './civ';
 import { pushReport } from './report';
+import { shelterCut } from './bigdom';
 import { Rng } from './rng';
 import { priceBase, type GameState } from './state';
 import { isAlive, relationOf } from './world';
@@ -93,11 +94,12 @@ function land(s: GameState, r: Raid, rs: RaidState, rng: Rng): GameState {
   if (!hit) return pushReport(s, { icon: '🛡️', text: `${from}이(가) ${city.name}에 쏜 미사일 ${r.n}발을 모두 요격했습니다!` });
   const civ = structuredClone(civOf(s));
   const cc = (civ.cities[r.city] ??= structuredClone(cityCiv(s, r.city)));
-  cc.loyalty = Math.max(0, cc.loyalty - HIT_LOYALTY * hit);
+  const drop = Math.round(HIT_LOYALTY * hit * (1 - shelterCut(s)));
+  cc.loyalty = Math.max(0, cc.loyalty - drop);
   const cost = Math.round(priceBase(s) * HIT_COST * hit);
   const world = { ...s.world, defense: { ...s.world.defense, [r.city]: Math.max(0, (s.world.defense[r.city] ?? 0) - HIT_DEFENSE * hit) } };
   const ns: GameState = { ...s, civ, world, nations: { ...s.nations, [me]: { ...s.nations[me], treasury: Math.max(0, s.nations[me].treasury - cost) } } };
-  return pushReport(ns, { icon: '🚀', text: `${from} 미사일 ${r.n}발 가운데 ${hit}발이 ${city.name}에 떨어졌습니다. 민심 −${HIT_LOYALTY * hit} · 방어도 −${HIT_DEFENSE * hit} · 복구비 ${cost.toLocaleString('ko-KR')}` });
+  return pushReport(ns, { icon: '🚀', text: `${from} 미사일 ${r.n}발 가운데 ${hit}발이 ${city.name}에 떨어졌습니다. 민심 −${drop}${shelterCut(s) ? '(대피소)' : ''} · 방어도 −${HIT_DEFENSE * hit} · 복구비 ${cost.toLocaleString('ko-KR')}` });
 }
 
 /** 세계 판단마다 */
