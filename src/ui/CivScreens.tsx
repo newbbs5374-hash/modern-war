@@ -12,7 +12,7 @@ import { Suspense, lazy, useLayoutEffect, useMemo, useRef, useState, type ReactN
 
 /** 3D 도시(11/26 서울 시험): 누를 때만 three.js를 불러옴 */
 const City3D = lazy(() => import('./City3D'));
-import { CITY3D_FILE } from '../data/city3d';
+import { city3dOf } from '../data/city3d';
 import { CITIES, TIER_NAME, cityById, isCoastalCity, type CityTier } from '../data/cities';
 import { UNITS } from '../data/catalog';
 import {
@@ -911,6 +911,7 @@ function CityModal({ state, actions, go, id, onClose }: ScreenProps & { id: stri
   const tourHere = tour.open?.city === id ? tour.open : null;
   const tourWhy = canTour(state, id);
   const mine = state.world.owner[id] === state.player.countryId;
+  const c3d = city3dOf(id);
   // 그때와 지금: 취임 첫날 모습으로 잠깐 되돌려 보기
   const [then, setThen] = useState(false);
   const [dayMode, setDayMode] = useState<DayMode>('자동');
@@ -1195,7 +1196,7 @@ function CityModal({ state, actions, go, id, onClose }: ScreenProps & { id: stri
           {tourHere ? (
             <>
               <b>🚌 순방 중 · 현안 {tourHere.issues.filter((x) => x.done).length}/{tourHere.issues.length}</b>
-              <small className="muted"> {is3d && CITY3D_FILE[id] ? '도시 위 표시나 아래 칸을 누르세요' : '아래 칸을 누르세요'}</small>
+              <small className="muted"> {is3d ? '도시 위 표시나 아래 칸을 누르세요' : '아래 칸을 누르세요'}</small>
               <div className="tour-chips">
                 {tourHere.issues.map((x, i) => (
                   <button key={i} className={x.done ? 'done' : ''} disabled={!!x.done} onClick={() => setIssue(i)}>
@@ -1246,11 +1247,9 @@ function CityModal({ state, actions, go, id, onClose }: ScreenProps & { id: stri
         <button className={`city-dn ${night > 0.5 ? 'on' : ''}`} title={`낮·밤: ${dayMode}`} onClick={() => setDayMode(dayMode === '자동' ? (night > 0.5 ? '낮' : '밤') : dayMode === '낮' ? '밤' : '낮')}>
           {night > 0.5 ? '🌙' : '☀️'}
         </button>
-        {CITY3D_FILE[id] && (
-          <button className={`city-3d-btn ${is3d ? 'on' : ''}`} onClick={() => (setIs3d(!is3d), setPreview(null))}>
-            {is3d ? '🗺️ 2D' : '🏙️ 3D'}
-          </button>
-        )}
+        <button className={`city-3d-btn ${is3d ? 'on' : ''}`} title={c3d.template ? `진짜 3D 자료가 오기 전까지 ${c3d.style} 틀로 보여요` : undefined} onClick={() => (setIs3d(!is3d), setPreview(null))}>
+          {is3d ? '🗺️ 2D' : c3d.template ? '🏙️ 3D(틀)' : '🏙️ 3D'}
+        </button>
         <button className={`city-then ${then ? 'on' : ''}`} onClick={() => setThen(!then)}>
           {then ? '📅 취임 첫날' : '📅 그때와 지금'}
         </button>
@@ -1258,11 +1257,12 @@ function CityModal({ state, actions, go, id, onClose }: ScreenProps & { id: stri
       <small className="muted city-zoom-hint">
         {then ? `취임 첫날 모습(인구 약 ${people(cityPeopleAtStart(state, id))}). 다시 누르면 지금 모습.` : zoom > 1 ? '마우스로 잡고 끌거나 손가락으로 밀어서 둘러보기 · 시설 이름 보임' : '2배·3배로 확대하면 잡고 끌어서 둘러볼 수 있어요'}
       </small>
-      {is3d && CITY3D_FILE[id] ? (
+      {is3d ? (
         <>
+          {c3d.template && <small className="muted">🧩 이 도시는 아직 「{c3d.style}」 틀 모양이에요. 진짜 거리 자료가 오면 바뀌어요.</small>}
           <Suspense fallback={<div className="city3d city3d-msg">🏗️ 3D 도시 불러오는 중…</div>}>
             <City3D
-              file={CITY3D_FILE[id]}
+              file={c3d.file}
               level={preview ?? stg.stage.lv + stg.frac}
               night={night}
               marks={tourHere?.issues.map((x) => ({ x: x.x, y: x.y, icon: issueById(x.def).icon, label: issueById(x.def).title, done: !!x.done }))}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CITY3D_FILE } from './city3d';
+import { CITY3D_FILE, CITY3D_STYLES, city3dOf } from './city3d';
 import { CITIES, cityById } from './cities';
 import { NEW_FACE_COUNTRIES2 as NEW_18 } from './faces';
 
@@ -22,6 +22,14 @@ describe('도시 3D 자료(11/26)', () => {
       const mine = CITIES.filter((c) => c.home === h && CITY3D_FILE[c.id]);
       expect(mine.length, h).toBe(3);
       expect(mine.some((c) => c.capital), h).toBe(true);
+    }
+  });
+  it('11-29 자료 없는 도시는 모두 틀 3D로 열림(틀 파일도 모두 있음)', () => {
+    for (const st of Object.values(CITY3D_STYLES)) for (const f of st.files) expect(FILES.has(f), f).toBe(true);
+    for (const c of CITIES) {
+      const r = city3dOf(c.id);
+      expect(FILES.has(r.file), c.id).toBe(true);
+      expect(r.template).toBe(!CITY3D_FILE[c.id]);
     }
   });
 });
