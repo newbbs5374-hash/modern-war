@@ -308,6 +308,16 @@ export function EconomyScreen(props: ScreenProps) {
       {tab === 'trade' && <TradePanel {...props} />}
       {tab === 'facall' && <FacilityPanel {...props} />}
       {tab === 'proj' && <ProjectsPanel {...props} />}
+      {tab === 'big' && (
+        <>
+          {/* 11-29 큰 국정이 비어 보이던 것: 이 줄이 빠져 있었음 + 경제 위기 극복으로 바로 가기 */}
+          <button className="card wide big-risk-link" onClick={() => setTab('risk')}>
+            <b>🚨 경제 위기 극복</b>
+            <small className="muted">경보 단계·회복 조치 28개·💰 긴급 재정 투입·비상경제회의 →</small>
+          </button>
+          <BigDomPanel state={props.state} actions={props.actions} field="economy" />
+        </>
+      )}
       </Safe>
     </>
   );

@@ -1650,3 +1650,9 @@ select.wide, button.wide { width: 100%; }
 .mg-lab { display: flex; flex-direction: column; gap: 3px; }
 .mg-lab-row { display: flex; justify-content: space-between; align-items: center; font-size: 20px; padding: 2px 6px; border-bottom: 1px solid var(--line); }
 .mg-lab-row.cur { border-color: var(--amber); }
+/* 11-29 💰 긴급 재정 투입 */
+.risk-fund.hot { border-color: var(--amber); }
+.risk-fund-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 6px 0 2px; }
+.risk-fund-row button { display: flex; flex-direction: column; align-items: center; padding: 5px 2px; min-width: 0; }
+.risk-fund-row button small { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.big-risk-link { display: flex; flex-direction: column; align-items: flex-start; text-align: left; margin-bottom: 8px; }
