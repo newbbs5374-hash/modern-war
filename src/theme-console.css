@@ -1495,3 +1495,7 @@ select.wide, button.wide { width: 100%; }
 .agent-card > .bar { width: auto; }
 .agent-card.legend i { width: auto; height: auto; vertical-align: baseline; display: inline; }
 .agent-card.legend i.agent-tag, .agent-card.legend i.agent-ss { display: block; }
+/* 11-29 인물 카드 레벨·경력 */
+.pcard-lv { position: absolute; left: -3px; bottom: -3px; font-size: 9px; font-weight: 800; padding: 0 3px; border-radius: 6px; background: rgba(11, 20, 27, 0.85); color: #f5c451; line-height: 13px; }
+.cab-career ul { margin: 4px 0 0; padding-left: 16px; }
+.cab-career li { margin: 1px 0; }

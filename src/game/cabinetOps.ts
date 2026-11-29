@@ -11,7 +11,11 @@ import {
   postEff,
   POOL_ADD,
   POOL_EVERY_MS,
-  POOL_MAX,
+  POOL_STAY_MS,
+  addCareer,
+  lvMult,
+  lvOf,
+  trimPool,
   cabLog,
   cabinetOf,
   genPerson,
@@ -394,6 +398,7 @@ function settleHearing(s: GameState): { state: GameState; notes: string[] } {
     if (ok && !c.people.some((x) => x.seat?.kind === 'min' && x.seat.id === min)) {
       p.seat = { kind: 'min', id: min };
       p.loyalty = clamp(p.loyalty + 10);
+      addCareer(p, `🏛️ ${ministryById(min).name} 장관(청문회 통과)`, s.worldMs);
       notes.push(`✅ ${p.name}, 청문회 통과! ${ministryById(min).name} 장관이 되었어요.`);
     } else {
       p.loyalty = clamp(p.loyalty - 10);
@@ -428,16 +433,14 @@ export function cabinetTick(s: GameState, tickMs: number): GameState {
   const h = tickMs / H;
   const me = s.player.countryId;
   // 인재 명단
-  const taken = takenNames(c);
+  const taken = takenNames(c, s);
   while (s.worldMs - c.poolMs >= POOL_EVERY_MS) {
     c.poolMs += POOL_EVERY_MS;
     for (let i = 0; i < POOL_ADD; i++) c.people.push(poolPerson(c, rng, me, s.worldMs, taken));
-    const pool = c.people.filter((p) => p.group === '인재');
-    if (pool.length > POOL_MAX) {
-      const drop = new Set(pool.sort((a, b) => a.sinceMs - b.sinceMs).slice(0, pool.length - POOL_MAX).map((p) => p.id));
-      c.people = c.people.filter((p) => !drop.has(p.id));
-    }
+    trimPool(c);
   }
+  // 11-29 안 뽑은 인재는 72시간 뒤 떠남
+  if (c.people.some((p) => p.group === '인재' && s.worldMs - p.sinceMs >= POOL_STAY_MS)) c.people = c.people.filter((p) => !(p.group === '인재' && s.worldMs - p.sinceMs >= POOL_STAY_MS));
   const notes: string[] = [];
   // 청문회
   if (c.hearing && s.worldMs >= c.hearing.endMs) {
@@ -476,6 +479,13 @@ export function cabinetTick(s: GameState, tickMs: number): GameState {
     const target = 50 + (trust - 50) * 0.3 + (p.seat || p.post ? 8 : 0) + cabLoyalBonus + (p.trait === '충직' ? 15 : p.trait === '야심' ? -10 : 0) + (p.buddy ? 15 : 0);
     p.loyalty = clamp(p.loyalty + (target - p.loyalty) * (1 - Math.pow(0.97, h)));
     if (p.seat || p.post) {
+      // 11-29 레벨: 자리에 앉은 실제 1시간 = 경험치 1(영웅·전설은 상한이 높음)
+      const lv0 = lvOf(p);
+      p.xp = (p.xp ?? 0) + tickMs / H;
+      if (lvOf(p) > lv0 && lvOf(p) % 5 === 0) {
+        addCareer(p, `⬆️ Lv${lvOf(p)}`, s.worldMs);
+        notes.push(`⬆️ ${p.name} Lv${lvOf(p)}이 됐어요(힘 ×${lvMult(p).toFixed(2)}).`);
+      }
       p.workMs = (p.workMs ?? 0) + tickMs;
       if (p.workMs >= 24 * H) {
         p.workMs -= 24 * H;

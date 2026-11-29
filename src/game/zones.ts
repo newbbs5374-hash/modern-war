@@ -40,7 +40,8 @@ export function myCityIds(s: GameState): string[] {
   return ids;
 }
 export function zoneSlots(s: GameState): number {
-  return Math.min(4, 1 + Math.floor(myCityIds(s).length / 3));
+  // 11-29 도시 2.5배: 도시 8곳마다 1곳 더, 최대 6곳(한국 39곳이면 5곳)
+  return Math.min(6, 1 + Math.floor(myCityIds(s).length / 8));
 }
 export function zoneCost(s: GameState): number {
   return Math.round(priceBase(s) * ZONE_COST_DAYS);
@@ -52,7 +53,7 @@ export function canZone(s: GameState, cityId: string, kind: string): string | nu
   if (!myCityIds(s).includes(cityId)) return '내 도시가 아니에요';
   if (d.zones[cityId]) return '이미 특구인 도시예요';
   if (liveZones(s).some(([, z]) => z.id === kind)) return '이 특구는 이미 다른 도시에 있어요';
-  if (liveZones(s).length >= zoneSlots(s)) return `특구는 ${zoneSlots(s)}곳까지(도시 3곳마다 1곳 더)`;
+  if (liveZones(s).length >= zoneSlots(s)) return `특구는 ${zoneSlots(s)}곳까지(도시 8곳마다 1곳 더)`;
   if (z.coastal && !isCoastalCity(cityId)) return '바닷가 도시만 돼요';
   const wait = Number(d.zones[`_wait_${cityId}`] ?? 0);
   if (wait > s.worldMs) return '해제한 지 하루가 안 지났어요';

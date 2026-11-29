@@ -5,7 +5,7 @@
 //  도시가 편입되면 시·도지사에게 넘기고(지사는 governors.ts가 새로 세움), 관리단은 다른 점령 도시로 옮기거나 일이 없으면 쉼.
 //  꼭두각시 정부를 세우면 그 정부에 넘기고, 도시를 잃으면 철수.
 import { cityById } from '../data/cities';
-import { makeName } from '../data/names';
+import { makeNameEth } from '../data/names';
 import { annexEntry, occupiedCities, patchEntry } from './annex';
 import { registerCityLoyaltyRows } from './civ';
 import { payTreasury } from './domestic';
@@ -14,6 +14,7 @@ import { pushReport } from './report';
 import { Rng } from './rng';
 import { priceBase, type GameState } from './state';
 import { homeOf } from './world';
+import { allNames } from './identity';
 
 const H = 3600e3;
 /** 점령 직후 건의가 많이 올라오는 시간 */
@@ -130,7 +131,7 @@ export interface OccAdminState {
 
 function person(s: GameState, rng: Rng, taken: Set<string>, lo: number, hi: number) {
   const sex: 'm' | 'f' = rng.next() < 0.25 ? 'f' : 'm';
-  const name = makeName(s.player.countryId, sex, rng, taken);
+  const name = makeNameEth(s.player.countryId, sex, rng, taken).name; // 11-29 미국은 갈래 섞어서(얼굴 묶음이 고르게)
   taken.add(name);
   return { name, sex, age: lo + Math.floor(rng.next() * (hi - lo + 1)), face: 8000 + Math.floor(rng.next() * 90000) };
 }
@@ -142,7 +143,7 @@ function newTeam(s: GameState, rng: Rng, taken: Set<string>, id: number): OccTea
 export function occAdminOf(s: GameState): OccAdminState {
   if (s.occAdmin) return s.occAdmin;
   const rng = new Rng((7717 ^ (s.world.seed ?? 1)) >>> 0);
-  const taken = new Set<string>();
+  const taken = allNames(s);
   const chief = person(s, rng, taken, 56, 64);
   const teams = Array.from({ length: TEAMS_START }, (_, i) => newTeam(s, rng, taken, i + 1));
   return { seed: rng.seed, seq: 1, chief, teams, list: [], next: {}, first: {}, marks: [], cool: {}, yes: 0, no: 0, handed: 0, log: [] };
@@ -297,7 +298,7 @@ export function addTeam(s: GameState): GameState {
   if (!paid) return s;
   const a = occAdminOf(paid);
   const rng = new Rng(a.seed);
-  const taken = new Set([a.chief.name, ...a.teams.map((t) => t.name)]);
+  const taken = new Set([...allNames(paid), a.chief.name, ...a.teams.map((t) => t.name)]);
   const t = newTeam(paid, rng, taken, a.teams.length + 1);
   return withAdmin(paid, { ...a, seed: rng.seed, teams: [...a.teams, t], log: logOf(a, `➕ ${teamName(t)}을 새로 꾸렸어요(단장 ${t.name})`) });
 }

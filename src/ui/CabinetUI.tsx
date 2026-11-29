@@ -52,6 +52,10 @@ import {
   type Person,
   fitPct,
   minLevel,
+  LV_CAP,
+  lvMult,
+  lvOf,
+  xpToNext,
 } from '../game/cabinet';
 import { appointPersonGeneral, bestFor, canPersonGeneral, canTask, canUpMinistry, minUpCost, minWorkDone, upMinistry, hearingChance, personGeneralSkill, startTask, statTotal, taskHours } from '../game/cabinetOps';
 import { FIELD_ICON, GENERAL_TITLE, freeFields, type GeneralField } from '../game/loyal';
@@ -88,11 +92,13 @@ export function MinIcon({ id, size = 30, lv }: { id: MinistryId; size?: number; 
 export const minStars = (lv: number) => '★'.repeat(lv) + '☆'.repeat(MIN_LV_MAX - lv);
 
 /** 11/28 디자인 개편 7단계: 인물 등급 테두리(겉모습만, 뽑기 없음). 전설=금 · 우수=보라 · 숨은 재능/옛 동료=청록 · 나머지=회색 */
-export type Rarity = 'gold' | 'purple' | 'teal' | 'grey';
-export const RARITY_NAME: Record<Rarity, string> = { gold: '전설', purple: '우수', teal: '특별', grey: '일반' };
+// 11-29 등급 4개: 전설=금 · 영웅=보라(새) · 우수=파랑
+export type Rarity = 'gold' | 'purple' | 'blue' | 'teal' | 'grey';
+export const RARITY_NAME: Record<Rarity, string> = { gold: '전설', purple: '영웅', blue: '우수', teal: '특별', grey: '일반' };
 export function rarityOf(p: Person): Rarity {
   if (p.grade === '전설') return 'gold';
-  if (p.grade === '우수') return 'purple';
+  if (p.grade === '영웅') return 'purple';
+  if (p.grade === '우수') return 'blue';
   return p.buddy || (p.known && p.hidden) ? 'teal' : 'grey';
 }
 export function PersonFace({ p, size = 44 }: { p: Person; size?: number }) {
@@ -201,6 +207,23 @@ export function PersonModal({ state, actions, pid, onClose }: Pick<ScreenProps, 
         <small>충성 {Math.round(p.loyalty)}</small>
         <Meter value={p.loyalty} max={100} tone={p.loyalty >= 70 ? 'green' : p.loyalty < 35 ? 'red' : 'gold'} />
       </div>
+      <div className="cab-loy">
+        <small>
+          ⭐ Lv{lvOf(p)}/{LV_CAP[p.grade]} · 힘 ×{lvMult(p).toFixed(2)}
+          {xpToNext(p) != null ? ` · 다음까지 ${xpToNext(p)}시간 근무` : ' · 최고 레벨'}
+        </small>
+        <Meter value={lvOf(p)} max={LV_CAP[p.grade]} tone="gold" />
+      </div>
+      {(p.career?.length ?? 0) > 0 && (
+        <details className="small cab-career">
+          <summary>📜 경력 {p.career!.length}줄</summary>
+          <ul>
+            {[...p.career!].reverse().map((l, i) => (
+              <li key={i}>{l}</li>
+            ))}
+          </ul>
+        </details>
+      )}
       {(p.group === '인재' || p.group === '관료' || p.group === '공공') && (
         <button className="gold wide" disabled={!!recWhy} onClick={() => apply((s) => recruit(s, p.id))}>
           🤝 영입하기 <small>💵{fmt(recruitCost(state, p))}</small>
@@ -331,7 +354,7 @@ export function TalentPanel(props: ScreenProps) {
         right={
           <Help title="인재·인물">
             <p>나라 안팎에 약 100명이 나와요. 모두 스탯 18개(현장 전투·군사 지휘·국정 운영·정보·기술·인품 5갈래)와 특화·성향·숨은 특성·파벌을 가져요.</p>
-            <p>📋 인재 명단: 실제 1시간마다 새 후보 2명(최대 20명). 나라 예산으로 영입해요. 🔵우수·🟡전설은 드물어요.</p>
+            <p>📋 인재 명단: 실제 3시간마다 새 후보 1명(최대 12명), 안 뽑은 후보는 72시간 뒤 떠나요. 나라 예산으로 영입해요. 🔵우수·🟣영웅·🟡전설은 드물어요. 💎 인재 초빙은 우수 이상 한 분, 7번째마다 영웅 이상.</p>
             <p>🏛️ 내 사람: 영입한 사람을 대통령실 참모·기관장·장관·차관·장군으로 앉혀요(시험판은 청문회 없음). 특화가 맞는 부처에서 힘이 30% 더 나요.</p>
             <p>💞 궁합: 친한 사람끼리 같이 앉으면 힘 +10%, 앙숙끼리 앉으면 가끔 다퉈요. 파벌이 3자리 넘게 모이면 덤, 한 파벌이 60% 넘으면 지지도·신뢰도가 떨어져요.</p>
             <p>충성이 35 밑이면 다른 나라가 빼 갈 수 있어요. 격려로 올려 주세요.</p>
@@ -364,7 +387,7 @@ export function TalentPanel(props: ScreenProps) {
             state={state}
             list={pool}
             onOpen={setOpen}
-            empty="새 후보가 곧 와요(1시간마다 2명)."
+            empty="새 후보가 곧 와요(3시간마다 1명)."
             badge={(p) => (
               <>
                 <b>Σ{statTotal(p)}</b>
@@ -372,7 +395,7 @@ export function TalentPanel(props: ScreenProps) {
               </>
             )}
             top={
-              <PoolRefreshButton state={state} actions={actions} className="wide pgrid-refresh" label="🔄 명단 새로 받기(성향·분야 고르기)" />
+              <PoolRefreshButton state={state} actions={actions} className="wide pgrid-refresh" label="💎 인재 초빙(성향·분야 고르기)" />
             }
           />
         </div>

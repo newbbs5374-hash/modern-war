@@ -106,7 +106,7 @@ export function solveIssue(s: GameState, i: number, how: How): GameState {
   const cab = structuredClone(cabinetOf(ns));
   const rng = new Rng((cab.seed + t.count * 104729 + 17) >>> 0);
   const paid = issues.filter((x) => x.done === 'pay').length;
-  const p = genPerson(cab, rng, { country: me, group: '인재', age: [38, 62], grade: paid >= 2 && rng.chance(0.5) ? '우수' : undefined }, ns.worldMs, takenNames(cab));
+  const p = genPerson(cab, rng, { country: me, group: '인재', age: [38, 62], grade: paid >= 2 && rng.chance(0.5) ? '우수' : undefined }, ns.worldMs, takenNames(cab, ns));
   p.home = o.city;
   cab.people.push(p);
   giveFaces(cab);

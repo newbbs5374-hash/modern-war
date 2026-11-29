@@ -7,7 +7,8 @@ import { counterOn } from './cabinet';
 const rich = (s: GameState): GameState => ({ ...s, nations: { ...s.nations, kr: { ...s.nations.kr, treasury: 1e9 } } });
 /** 인재 명단 n명 영입 */
 function hire(s: GameState, n: number): GameState {
-  for (const p of C.cabinetOf(s).people.filter((x) => x.group === '인재').slice(0, n)) s = C.recruit(s, p.id);
+  // 11-29 명단 12칸: 모자라면 관료·공공기관 사람도 영입
+  for (const p of C.cabinetOf(s).people.filter((x) => x.group === '인재' || x.group === '관료' || x.group === '공공').slice(0, n)) s = C.recruit(s, p.id);
   return s;
 }
 

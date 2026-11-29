@@ -7,6 +7,7 @@ import { SKILLS, LV_MAX, PTS_PER_LV, STAT_MAX, TRAITS, agentById, agentCap, agen
 import { agencyOf } from './agents';
 import { Rng } from './rng';
 import { priceBase, type GameState } from './state';
+import { allNames } from './identity';
 
 const H = 3600e3;
 export const CAND_N = 3;
@@ -30,7 +31,7 @@ export const trainCost = (s: GameState) => Math.max(300, Math.round(priceBase(s)
 function rollCands(s: GameState, seed: number): { cands: Agent[]; seed: number } {
   const ag = agentsOf(s);
   const rng = new Rng(seed);
-  const taken = new Set(ag.list.map((x) => x.name));
+  const taken = new Set([...allNames(s), ...ag.list.map((x) => x.name)]);
   const out: Agent[] = [];
   const legends = freeLegends(s, s.player.countryId);
   for (let i = 0; i < CAND_N; i++) {

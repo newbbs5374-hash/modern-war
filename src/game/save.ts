@@ -2,7 +2,7 @@
 // 나중에 서버 저장으로 바꿀 때는 이 파일만 고치면 된다.
 
 import { applyNation } from './nation';
-import { giveFaces, migrateBureau, migrateStats2 } from './cabinet';
+import { giveFaces, migrateBureau, migratePool, migrateStats2 } from './cabinet';
 import { migrateYoungAides } from './aidePick';
 import { ensureRivalRoster } from './rivals';
 import { COUNTRIES } from '../data/world';
@@ -132,6 +132,7 @@ export function parseSave(text: string): GameState | null {
     fillAiGov(s.civ, s.world); // 11/27 새 나라 18개: 옛 저장엔 AI 체제가 없어 호감·협정 탭이 멈췄음
     if (s.cabinet?.people) migrateStats2(s.cabinet); // 11/24 스탯 18개: 옛 인물에 새 스탯 채움
     if (s.cabinet?.people) migrateBureau(s.cabinet, s.player.countryId, s.worldMs); // 11/24 관료 56명
+    if (s.cabinet?.people) migratePool(s.cabinet, s.worldMs); // 11/29 명단 12칸·72시간
     if (s.cabinet?.people) giveFaces(s.cabinet); // 11/27 나이를 얼굴 나이대에 맞춤(얼굴은 그대로)
     ensureRivalRoster(s); // 11/26 정적 3명 → 12명(빠진 역할 채우고 얼굴 주기)
     migrateYoungAides(s); // 11/24 부관은 젊은 얼굴(장관 얼굴과 안 겹침)

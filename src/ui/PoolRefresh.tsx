@@ -1,8 +1,8 @@
-// 명단 새로 받기(11-26 대장 요청): 성향·필요 분야를 골라 그 조건에 맞는 인재 16명을 받는다.
+// 인재 초빙(11-29 대장 결정 💎30·하루 10번, 시험판은 제한 없음): 성향·필요 분야를 골라 우수 이상 인재 한 명을 모셔 온다. 7번째마다 영웅 이상.
 // 계산은 src/game/cabinet.ts refreshPool(want)
 import { useState } from 'react';
 import { FACTIONS, type Faction, type SpecId } from '../data/cabinet';
-import { POOL_SIZE, REFRESH_RUBY, refreshPool } from '../game/cabinet';
+import { REFRESH_RUBY, SCOUT_PITY, canScout, refreshPool, scoutInfo } from '../game/cabinet';
 import type { GameState } from '../game/state';
 import { Modal } from './kit';
 import type { ScreenProps } from './screens';
@@ -26,11 +26,11 @@ const specName = (id: SpecId) => SPEC_PICKS.find((x) => x.id === id)?.name ?? id
 /** 버튼(누르면 고르는 창) */
 export function PoolRefreshButton({ state, actions, label, suggest, onDone, className }: Pick<ScreenProps, 'state' | 'actions'> & { label?: React.ReactNode; suggest?: SpecId | null; onDone?: (msg: string) => void; className?: string }) {
   const [open, setOpen] = useState(false);
-  const ruby = state.goals?.ruby ?? 0;
+  const why = canScout(state);
   return (
     <>
-      <button className={className ?? 'wide'} disabled={ruby < REFRESH_RUBY} onClick={() => setOpen(true)}>
-        {label ?? '🔄 명단 새로 받기'} <small>💎{REFRESH_RUBY}</small>
+      <button className={className ?? 'wide'} disabled={!!why} title={why ?? undefined} onClick={() => setOpen(true)}>
+        {label ?? '💎 인재 초빙'} <small>💎{REFRESH_RUBY}</small>
       </button>
       {open && <PoolRefreshModal state={state} actions={actions} suggest={suggest} onDone={onDone} onClose={() => setOpen(false)} />}
     </>
@@ -42,14 +42,16 @@ export function PoolRefreshModal({ state, actions, suggest, onDone, onClose }: P
   const [spec, setSpec] = useState<SpecId | null>(suggest ?? null);
   const ruby = state.goals?.ruby ?? 0;
   const tag = [faction, spec && specName(spec)].filter(Boolean).join(' · ');
+  const info = scoutInfo(state);
+  const why = canScout(state);
   const go = () => {
     actions.apply((s: GameState) => refreshPool(s, { faction, spec }));
-    onDone?.(tag ? `🔄 ${tag} 인재 ${POOL_SIZE}명을 새로 받았어요` : '🔄 인재 명단을 새로 받았어요');
+    onDone?.(tag ? `💎 ${tag} 인재 한 분을 모셔 왔어요` : '💎 인재 한 분을 모셔 왔어요');
     onClose();
   };
   return (
-    <Modal title="명단 새로 받기" icon="🔄" onClose={onClose}>
-      <p className="small muted pr-lead">각하, 어떤 분을 찾을까요? 고르시면 {POOL_SIZE}명 모두 그 조건으로 모셔 오겠습니다. 안 고르면 아무나 섞여 와요.</p>
+    <Modal title="인재 초빙" icon="💎" onClose={onClose}>
+      <p className="small muted pr-lead">각하, 어떤 분을 찾을까요? 고르시면 그 조건에 맞는 우수 이상 인재 한 분을 모셔 오겠습니다(영웅 25% · 전설 5%).</p>
       <h4 className="pr-h">🧭 성향</h4>
       <div className="pr-grid pr-fac">
         <button className={faction === null ? 'on' : ''} onClick={() => setFaction(null)}>
@@ -76,9 +78,11 @@ export function PoolRefreshModal({ state, actions, suggest, onDone, onClose }: P
           </button>
         ))}
       </div>
-      <p className="small pr-sum">📋 {tag ? `${tag} 인재 ${POOL_SIZE}명` : `아무 인재 ${POOL_SIZE}명`} · 지금 명단은 사라져요</p>
-      <button className="wide primary" disabled={ruby < REFRESH_RUBY} onClick={go}>
-        🔄 이 조건으로 받기 <small>💎{REFRESH_RUBY} · 가진 루비 {ruby}</small>
+      <p className="small pr-sum">
+        📋 {tag ? `${tag} 인재 한 분` : '아무 분야 인재 한 분'} · 🟣영웅 이상 확정까지 {info.pity}번{info.pity === SCOUT_PITY ? '(방금 확정)' : ''} · 오늘 {info.today}번{info.left == null ? '(시험판: 제한 없음)' : ` · 남은 ${info.left}번`}
+      </p>
+      <button className="wide primary" disabled={!!why} onClick={go}>
+        💎 이 조건으로 초빙 <small>{why ?? `💎${REFRESH_RUBY} · 가진 루비 ${ruby}`}</small>
       </button>
     </Modal>
   );

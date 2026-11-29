@@ -350,12 +350,15 @@ export const HIDDEN: Record<Hidden, { icon: string; good: boolean; text: string 
 };
 export const HIDDEN_IDS = Object.keys(HIDDEN) as Hidden[];
 
-export type Grade = '일반' | '우수' | '전설';
+// 11-29 인물 개편: 등급 4개(영웅 새로). 레벨 상한도 등급마다 다름(LV_CAP)
+export type Grade = '일반' | '우수' | '영웅' | '전설';
 export const GRADES: Record<Grade, { icon: string; total: [number, number]; pay: number }> = {
   일반: { icon: '⚪', total: [60, 75], pay: 600 },
-  우수: { icon: '🔵', total: [76, 90], pay: 1500 },
-  전설: { icon: '🟡', total: [91, 105], pay: 4000 },
+  우수: { icon: '🔵', total: [76, 88], pay: 1500 },
+  영웅: { icon: '🟣', total: [89, 98], pay: 2600 },
+  전설: { icon: '🟡', total: [99, 110], pay: 4000 },
 };
+export const GRADE_ORDER: Grade[] = ['일반', '우수', '영웅', '전설'];
 
 /** 인물 무리(도감·인물 수) */
 export type Group = '인재' | '내각' | '군' | '정계' | '재계' | '언론' | '시민' | '외국' | '관료' | '공공';

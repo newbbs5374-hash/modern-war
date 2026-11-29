@@ -13,7 +13,7 @@ import { Suspense, lazy, useLayoutEffect, useMemo, useRef, useState, type ReactN
 /** 3D 도시(11/26 서울 시험): 누를 때만 three.js를 불러옴 */
 const City3D = lazy(() => import('./City3D'));
 import { CITY3D_FILE } from '../data/city3d';
-import { CITIES, cityById, isCoastalCity } from '../data/cities';
+import { CITIES, TIER_NAME, cityById, isCoastalCity, type CityTier } from '../data/cities';
 import { UNITS } from '../data/catalog';
 import {
   TECH_PTS_PER_BOOST,
@@ -740,6 +740,11 @@ export function CityPanel(props: ScreenProps) {
     }
   });
   const mine = CITIES.filter((c) => state.world.owner[c.id] === me);
+  // 11-29 도시 2.5배: 거점·주요·지방·점령지로 나눠 보기(처음엔 거점+주요)
+  const [tier, setTier] = useState<CityTier | 'occ' | 'top'>('top');
+  const cnt = (f: (c: (typeof mine)[number]) => boolean) => mine.filter(f).length;
+  const occ = (c: (typeof mine)[number]) => c.home !== me;
+  const shown = mine.filter((c) => (tier === 'occ' ? occ(c) : occ(c) ? false : tier === 'top' ? c.tier !== 'local' : c.tier === tier));
   const t = C.cityTotals(state);
   return (
     <>
@@ -764,7 +769,7 @@ export function CityPanel(props: ScreenProps) {
           </div>
           <Help title="도시">
             <p>도시마다 육각 칸이 있어요(소도시 169 · 중도시 271 · 대도시 397칸). 칸에 <b>구역</b>을 지어요: 소도시 3 · 중도시 5 · 대도시 7개.</p>
-            <p>🇰🇷 대한민국 10개 도시는 실제 행정구역 모양 그대로예요. 구·군 경계, 강, 실제 시설(대통령실·국방과학연구소·해군작전사령부 등)이 실제 자리에 있고, 시설마다 발전 단계(1~{MARK_MAX})를 올릴 수 있어요.</p>
+            <p>🇰🇷 대한민국 39개 도시(거점 6·주요 15·지방 18)는 실제 행정구역 모양 그대로예요. 구·군 경계, 강, 실제 시설(대통령실·국방과학연구소·해군작전사령부 등)이 실제 자리에 있고, 시설마다 발전 단계(1~{MARK_MAX})를 올릴 수 있어요.</p>
             <p>
               <b>도시 특성·실제 시설·군사 연구시설</b>은 나라 전체 예산·자원·연구·모집·전투력·임무에 더해져요. 그 도시 민심이 낮으면 줄고, 점령지는 절반만 받아요.
             </p>
@@ -784,8 +789,20 @@ export function CityPanel(props: ScreenProps) {
           </Help>
         </div>
       </section>
+      <div className="seg city-tier-tabs">
+        <button className={tier === 'top' ? 'on' : ''} onClick={() => setTier('top')}>
+          ⭐ 거점·주요 <small>{cnt((c) => !occ(c) && c.tier !== 'local')}</small>
+        </button>
+        <button className={tier === 'local' ? 'on' : ''} onClick={() => setTier('local')}>
+          🏘️ {TIER_NAME.local} <small>{cnt((c) => !occ(c) && c.tier === 'local')}</small>
+        </button>
+        <button className={tier === 'occ' ? 'on' : ''} onClick={() => setTier('occ')}>
+          🚩 점령지 <small>{cnt(occ)}</small>
+        </button>
+      </div>
+      {shown.length === 0 && <p className="muted">이 칸의 도시가 아직 없어요.</p>}
       <div className="civ-cities">
-        {mine.map((city) => {
+        {shown.map((city) => {
           const cc = C.cityCiv(state, city.id);
           const building = cc.districts.filter((d) => d.doneMs > state.worldMs).length;
           const stg = cityStage(state, city.id);
@@ -810,7 +827,7 @@ export function CityPanel(props: ScreenProps) {
                 </small>
                 <Meter value={cc.loyalty} max={100} tone={cc.loyalty >= LOYALTY_OK ? 'green' : 'red'} />
                 <span className="civ-city-facts">
-                  {city.front ? <span title="점령 도시(전쟁 거점)">⚔️</span> : <span title={`내정 도시 · ${cityById(city.hub).name}을 따라감`}>🏘️</span>}
+                  {city.front ? <span title="점령 도시(전쟁 거점)">⚔️</span> : <span title={`${TIER_NAME[city.tier]} 도시 · ${cityById(city.hub).name}을 따라감`}>{city.tier === 'local' ? '🏘️' : '🏙️'}</span>}
                   <span title="도시 단계">
                     {stg.stage.icon}
                     {stg.stage.name}

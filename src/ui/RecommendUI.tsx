@@ -116,7 +116,7 @@ export function RecommendModal({ state, actions, onClose, part: start }: Pick<Sc
       <RecGroups state={state} rep={rep} part={part} onTake={take} onFace={setWho} />
       <FilledSection state={state} rep={rep} part={part} onTake={take} onFace={setWho} />
       {rep.noOne.length > 0 && (
-        <PoolRefreshButton state={state} actions={actions} suggest={neededSpec(rep)} onDone={setMsg} label={`🔄 인재 명단 새로 받기(빈 자리 ${rep.noOne.length}곳에 맞는 분 찾기)`} />
+        <PoolRefreshButton state={state} actions={actions} suggest={neededSpec(rep)} onDone={setMsg} label={`💎 인재 초빙(빈 자리 ${rep.noOne.length}곳에 맞는 분 찾기)`} />
       )}
       {who !== null && <PersonModal state={state} actions={actions} pid={who} onClose={() => setWho(null)} />}
     </Modal>

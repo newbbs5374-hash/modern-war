@@ -9,6 +9,7 @@ import { timeLeft } from './officerScreens';
 import { SceneImg } from './DomesticUI';
 import { PersonFace } from './CabinetUI';
 import { countryFaceUrl } from './Portrait';
+import { govFace } from '../game/identity';
 import { faceIdxForAge, faceTag } from '../data/faces';
 import { LOOK } from '../data/names';
 import { cityById } from '../data/cities';
@@ -446,9 +447,9 @@ function ProbePanel({ state, actions }: ScreenProps) {
 }
 
 /* ───────── 🗺️ 시·도지사 ───────── */
-function GovFace({ country, g }: { country: string; g: { sex: 'm' | 'f'; age: number; id: number } }) {
+function GovFace({ state, country, g }: { state: GameState; country: string; g: { sex: 'm' | 'f'; age: number; id: number } }) {
   // 11-27: 시·도지사 나이에 맞는 나이대 얼굴
-  const url = countryFaceUrl({ country, sex: g.sex, age: g.age, id: g.id, face: faceIdxForAge(faceTag(country), g.sex, g.age, g.id) }, LOOK[country] ?? 'we');
+  const url = countryFaceUrl({ country, sex: g.sex, age: g.age, id: g.id, face: govFace(state, g)?.face ?? faceIdxForAge(faceTag(country), g.sex, g.age, g.id), eth: govFace(state, g)?.eth }, LOOK[country] ?? 'we');
   return <span className="cab-face" style={{ width: 46, height: 46, fontSize: 24 }}>{url ? <img className="face-img" src={url} alt="" draggable={false} /> : '🧑‍💼'}</span>;
 }
 function GovernorsPanel({ state, actions }: ScreenProps) {
@@ -463,7 +464,7 @@ function GovernorsPanel({ state, actions }: ScreenProps) {
         <Card title={`${demandDef(d.kind).icon} ${cityById(d.cityId).name} 요구`} icon="📨" right={<b className="dom-warn">⏱ {timeLeft(d.untilMs - state.worldMs)}</b>}>
           {p.governors[d.cityId] && (
             <div className="pol-person">
-              <GovFace country={me} g={p.governors[d.cityId]} />
+              <GovFace state={state} country={me} g={p.governors[d.cityId]} />
               <div>
                 <b>
                   {p.governors[d.cityId].name} <span className={p.governors[d.cityId].party === 'ruling' ? 'pol-chip b' : 'pol-chip r'}>{p.governors[d.cityId].party === 'ruling' ? '여' : '야'}</span>
@@ -499,7 +500,7 @@ function GovernorsPanel({ state, actions }: ScreenProps) {
         <div className="pol-govs">
           {list.map(([id, g]) => (
             <div key={id} className={`pol-gov ${g.party}`}>
-              <GovFace country={me} g={g} />
+              <GovFace state={state} country={me} g={g} />
               <div>
                 <b>{cityById(id).name}</b>
                 <small>
