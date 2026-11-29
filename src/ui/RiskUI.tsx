@@ -37,7 +37,7 @@ export function RiskPanel({ state: s, actions }: ScreenProps) {
     ['🏧 은행 건전', `${Math.round(r.bank)}`, r.bank < 65],
     ['🚢 무역', `${r.trade > 0 ? '+' : ''}${Math.round(r.trade)}억`, r.trade < 0],
   ];
-  const sorted = [...R.ACTS].sort((a, b2) => (b2.for.includes(lv.top) ? 1 : 0) - (a.for.includes(lv.top) ? 1 : 0));
+  const sorted = [...R.ACTS].filter((a) => a.need !== 'crisis' || !!r.active).sort((a, b2) => (b2.for.includes(lv.top) ? 1 : 0) - (a.for.includes(lv.top) ? 1 : 0));
   const shown = all ? sorted : sorted.slice(0, 6);
   const c = r.council && r.council.endMs > s.worldMs ? r.council : null;
   return (
@@ -59,6 +59,27 @@ export function RiskPanel({ state: s, actions }: ScreenProps) {
             ? `💥 ${R.RISKS[r.active.kind].name} 중 · ${R.RISKS[r.active.kind].hit} · 남은 ${timeLeft(r.active.untilMs - s.worldMs)}`
             : `가장 큰 걱정: ${R.RISKS[lv.top].icon} ${R.RISKS[lv.top].name} ${Math.round(lv.v)}${next != null && next < 200 ? ` · 지금 속도면 ${Math.round(next)}시간 뒤 다음 단계` : ''}`}
         </small>
+      </div>
+
+      <div className={`card risk-fund ${r.active ? 'hot' : ''}`}>
+        <b>💰 긴급 재정 투입</b>{' '}
+        <small className="muted">
+          {r.active ? '나라 예산을 쏟아부어 터진 위기를 빨리 끝내요' : '나라 예산으로 가장 큰 위기 압력을 바로 낮춰요'} · 오늘 {R.fundToday(s)}/3 (다시 쓸수록 1.5배)
+        </small>
+        <div className="risk-fund-row">
+          {R.FUND_DAYS.map((d) => {
+            const why = R.canFund(s, d);
+            const eff = R.fundEffect(s, d);
+            return (
+              <button key={d} className="gold" disabled={!!why} title={why ?? ''} onClick={() => (apply((x) => R.fund(x, d)), setMsg(`💰 긴급 재정 투입: ${eff.hours ? `위기 ${eff.hours}시간 단축` : `${R.RISKS[lv.top].name} 압력 −${eff.top}`}`))}>
+                <b>{['소', '중', '대', '총력'][R.FUND_DAYS.indexOf(d)]}</b>
+                <small>💰{fmt(R.fundCost(s, d))}</small>
+                <small>{eff.hours ? `−${eff.hours}시간` : `−${eff.top}`}</small>
+              </button>
+            );
+          })}
+        </div>
+        {R.canFund(s, 1) && <small className="muted">{R.canFund(s, 1)}</small>}
       </div>
 
       <div className="card">
@@ -92,7 +113,7 @@ export function RiskPanel({ state: s, actions }: ScreenProps) {
       </div>
 
       <div className="card">
-        <b>🧰 지금 할 수 있는 조치</b> <small className="muted">(경제부총리·중앙은행 총재 능력 ×{R.skillMult(s).toFixed(2)})</small>
+        <b>{r.active ? '🩹 회복 조치 · 할 수 있는 조치' : '🧰 지금 할 수 있는 조치'}</b> <small className="muted">(경제부총리·중앙은행 총재 능력 ×{R.skillMult(s).toFixed(2)})</small>
         <div className="risk-acts">
           {shown.map((a) => {
             const why = R.canAct(s, a.id);
@@ -126,7 +147,7 @@ export function RiskPanel({ state: s, actions }: ScreenProps) {
           })}
         </div>
         <button className="small wide" onClick={() => setAll(!all)}>
-          {all ? '접기' : `조치 ${R.ACTS.length}개 모두 보기`}
+          {all ? '접기' : `조치 ${sorted.length}개 모두 보기`}
         </button>
         {msg && <p className="small result">{msg}</p>}
       </div>
