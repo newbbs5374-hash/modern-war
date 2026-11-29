@@ -1,6 +1,8 @@
 import { MINISTRIES } from '../data/cabinet';
 import { overheat } from '../game/econ';
 import { artTabs } from './tabArt';
+import { BigDomPanel } from './BigDomUI';
+import { bigBadge } from '../game/bigdom';
 import { MeetBook, meetBadge } from './MeetUI';
 import { Safe } from './Safe';
 // 대통령식 메뉴(11-23 대장 결정): 개인 · 국방 · 외교 · 사회 · 경제 큰 탭.
@@ -152,6 +154,7 @@ export function defenseTabs(props: ScreenProps): TabDef<DefenseTab>[] {
     { id: 'strat', label: '전략군', icon: '☢️', badge: stratOf(state).flights.length || null },
     { id: 'tech', label: '군사 연구', icon: '⚙️', badge: !civ.cur.mil && needPick(state) ? '!' : null },
     { id: 'fac', label: '국방 시설', icon: '🛡️', badge: choreIn(props, DEFENSE_BUILDINGS) ? '!' : null },
+    { id: 'big', label: '큰 국정', icon: '🌟', badge: bigBadge(state, 'defense') },
   ]);
 }
 
@@ -182,6 +185,7 @@ export function DefenseScreen(props: ScreenProps) {
       {tab === 'strat' && <StratPanel {...props} />}
       {tab === 'tech' && <ResearchPanel {...props} fixed="mil" />}
       {tab === 'fac' && <FacilityPanel {...props} only={DEFENSE_BUILDINGS} />}
+      {tab === 'big' && <BigDomPanel state={state} actions={props.actions} field="defense" />}
       </Safe>
     </>
   );
@@ -202,6 +206,7 @@ export function societyTabs(props: ScreenProps): TabDef<SocietyTab>[] {
     { id: 'nation', label: '국정 운영', icon: '📋', badge: polityBadge(state) },
     { id: 'press', label: '언론·청원', icon: '🎙️', badge: mediaOf(state).petitions.length || (state.worldMs >= mediaOf(state).pressMs ? '!' : null) },
     { id: 'opinion', label: '여론', icon: '👥', badge: GROUPS.some((g) => groupSat(state, g.id) <= 25) ? '!' : null },
+    { id: 'big', label: '큰 국정', icon: '🌟', badge: bigBadge(state, 'society') },
   ]);
 }
 
@@ -242,6 +247,7 @@ export function SocietyScreen(props: ScreenProps) {
       )}
       {tab === 'opinion' && <GroupsPanel {...props} />}
       {tab === 'nation' && <PolityScreen {...props} />}
+      {tab === 'big' && <BigDomPanel state={state} actions={props.actions} field="society" />}
       </Safe>
     </>
   );
@@ -259,6 +265,7 @@ export function economyTabs(props: ScreenProps): TabDef<EconomyTab>[] {
     { id: 'trade', label: '무역', icon: '🚢' },
     { id: 'facall', label: '공사 관리', icon: '🏗️', badge: choreDone(props) ? '!' : null },
     { id: 'proj', label: '국가 사업', icon: '🚄', badge: busyProjects(props.state).some(([, p]) => p.endMs <= props.state.worldMs) ? '!' : null },
+    { id: 'big', label: '큰 국정', icon: '🌟', badge: bigBadge(props.state, 'economy') },
   ]);
 }
 

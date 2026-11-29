@@ -1519,3 +1519,24 @@ select.wide, button.wide { width: 100%; }
 .grow-acts button { font-size: 11px; padding: 3px 7px; }
 .grow-teams { margin: 4px 0; }
 .ending-hero { margin: 6px 0; }
+
+/* 11-29 🌟 큰 국정: 분야마다 4칸 + 카드 하나 */
+.bigdom { display: grid; gap: 10px; }
+.big-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.big-chip { position: relative; display: grid; justify-items: center; gap: 2px; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--line, #3a4656); background: var(--panel-2, rgba(255,255,255,.04)); min-width: 0; }
+.big-chip.on { border-color: var(--accent, #7fb0d8); box-shadow: 0 0 0 1px var(--accent, #7fb0d8) inset; }
+.big-chip.star .big-chip-nm { color: var(--gold, #e6c36a); }
+.big-chip-ic { font-size: 22px; line-height: 1; }
+.big-chip-nm { font-size: 11px; line-height: 1.2; text-align: center; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.big-chip-badge { position: absolute; top: 2px; right: 4px; font-size: 11px; }
+.big-card { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line, #3a4656); background: var(--panel, rgba(255,255,255,.03)); display: grid; gap: 8px; }
+.big-card h3 { margin: 0; font-size: 15px; }
+.big-card p { margin: 0; }
+.big-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 6px; }
+.big-opt { display: grid; gap: 2px; text-align: left; padding: 8px; border-radius: 10px; min-width: 0; }
+.big-opt b { font-size: 13px; }
+.big-opt small { opacity: .8; font-size: 11px; }
+.big-opt-ic { font-size: 18px; }
+.big-run { font-size: 12px; color: var(--accent, #7fb0d8); }
+.big-alert { padding: 6px 8px; border-radius: 8px; background: rgba(230, 120, 90, .15); font-size: 13px; }
+.big-card select { max-width: 100%; }
