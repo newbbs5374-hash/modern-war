@@ -96,3 +96,4 @@
 | 경주 | [경주시 홈페이지 · 기관상징](https://www.gyeongju.go.kr/open_content/ko/page.do?mnu_uid=280) | 시청 CI(공식 홈페이지) | 경주시 |
 | 진주 | 진주시 CI(대장 제공) | 시청 CI | 진주시 |
 | 군산 | 군산시 CI(대장 제공) | 시청 CI | 군산시 |
+| 김해 | 김해시 CI(대장 제공) | 시청 CI | 김해시 |
