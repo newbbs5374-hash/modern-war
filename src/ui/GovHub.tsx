@@ -144,7 +144,17 @@ export function GovHub({
         {branches.map((x) => {
           const hot = x.leaves.filter((l) => isTodo(x.id, l)).length;
           return (
-            <button key={x.id} role="tab" className={x.id === b.id ? 'on' : ''} onClick={() => setSel(x.id)}>
+            <button
+              key={x.id}
+              role="tab"
+              className={x.id === b.id ? 'on' : ''}
+              onClick={() => {
+                setSel(x.id);
+                // 11-29 대장 요청: 분야 버튼을 누르면 담당 장관이 급한 현안을 바로 보고
+                const f = (x.id === 'culture' ? 'culture' : x.id) as AdviceField;
+                if (apply && x.id !== b.id && recLine(state, f).hot > 0) setRec(true);
+              }}
+            >
               <UiIcon label={BR_ART[x.id]} emoji={x.icon} />
               <small>{x.name}</small>
               {hot > 0 && <i className="badge">{hot}</i>}
@@ -172,12 +182,13 @@ export function GovHub({
         <span className="hub-hero-face">{minister ? <PersonFace p={minister} size={96} /> : <span className="hub-noface">?</span>}</span>
       </button>
 
-      <button className={`hub-rec ${rl.n ? 'hot' : ''}`} onClick={() => setRec(true)}>
-        <span className="hub-rec-ico">💡</span>
+      <button className={`hub-rec ${rl.hot ? 'hot' : ''}`} onClick={() => setRec(true)}>
+        <span className="hub-rec-ico">📋</span>
         <span className="hub-rec-text">
-          <b>장관 추천{rl.n ? ` ${rl.n}건` : ''}</b> · {rl.text}
+          <b>장관 현안 보고{rl.n ? ` ${rl.n}건` : ''}{rl.hot ? ` · 급한 일 ${rl.hot}` : ''}</b>
+          <small>{rl.text}</small>
         </span>
-        <span className="btn-go hub-rec-go">보기</span>
+        <span className="btn-go hub-rec-go">보고 듣기</span>
       </button>
 
       <div className="hub-grid">
