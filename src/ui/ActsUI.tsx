@@ -6,7 +6,7 @@ import { logOf, medals, winRate } from '../game/battleLog';
 import { WC_GIVE_MAX, WC_RUBY, canGive, canSide, give, giveCost, pickSide, wcById, wcOf } from '../game/worldCrisis';
 import { gameClock, type GameState } from '../game/state';
 import { ACTS, actGoals, actInfo, neighborsOf } from '../game/acts';
-import { ACT_AI, ACT_REWARD, GRAND_EXTRA_MAX, GRAND_PER_DAY, actOf } from '../game/balance';
+import { ACT_AI, ACT_REWARD, GRAND_EXTRA_MAX, GRAND_PER_DAY, TEST_MODE, actOf } from '../game/balance';
 import { countryById } from '../data/world';
 import { Modal } from './kit';
 import { actArt } from './scenes';
@@ -118,7 +118,7 @@ function ActModal({ state, onClose }: { state: GameState; onClose: () => void })
       )}
       {act === 2 && <p style={{ fontSize: 13 }}>🧭 이웃 나라: {nb}</p>}
       <p className="muted" style={{ fontSize: 12 }}>
-        ⚔️ 대전투는 하루 {GRAND_PER_DAY}번(루비로 {GRAND_EXTRA_MAX}번 더, 2·4장은 못 삼). 대전투 가속권은 하루 24장까지. 빼앗긴 우리 도시 되찾기는 세지 않아요.
+        ⚔️ 대전투는 하루 {GRAND_PER_DAY}번(루비로 {GRAND_EXTRA_MAX}번 더, 2·4장은 못 삼). {TEST_MODE.noBoost ? '시험판은 가속이 없어요. ' : '대전투 가속권은 하루 24장까지. '}빼앗긴 우리 도시 되찾기는 세지 않아요.
       </p>
     </Modal>
   );

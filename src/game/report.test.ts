@@ -6,7 +6,7 @@ import { grantTestResources } from './testgrant';
 import { addReports, dismissReport, reportsOf } from './report';
 import { statExpNeed } from '../data/officers';
 import { parseSave } from './save';
-import { useBoost } from './boost';
+import { forceBoost } from './boost';
 
 const H = 3600e3;
 const rich = (s: GameState): GameState => grantTestResources({ ...s, nations: { ...s.nations, kr: { ...s.nations.kr, treasury: 1e7 } } });
@@ -57,7 +57,7 @@ describe('부대 모집 + 부관 보고', () => {
     s = produce(s, '특수부대');
     const id = s.economy.queue[0].id;
     const b = s;
-    s = addReports(b, advance(useBoost(s, { kind: 'queue', id }, 99), 1000));
+    s = addReports(b, advance(forceBoost(s, { kind: 'queue', id }, 99), 1000));
     expect(s.economy.army.특수부대).toBe(1);
     expect(reportsOf(s)[0].text).toContain('특수부대 모집이 완료');
   });

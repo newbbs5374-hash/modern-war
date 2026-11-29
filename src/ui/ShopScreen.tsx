@@ -1,3 +1,4 @@
+import { TEST_MODE } from '../game/balance';
 import { PAY_BOOST_CAP, PAY_BOOST_HOURS, PAY_BUDGET_PER_SALARY, PAY_RUBY_CAP } from '../game/payday';
 import { Safe } from './Safe';
 // 상점 탭: 매일 할 일 · 업적 · 루비 상점
@@ -52,7 +53,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
   return (
     <>
       <Card title="💎 루비" right={<b>{fmt(rubyOf(state))}</b>}>
-        <p className="small muted">매일 할 일·업적·전과(모든 콘텐츠)·봉급날로 루비와 🎫 가속권을 모아요. 루비는 상점에서 가속권·자원으로 바꿔요.</p>
+        <p className="small muted">매일 할 일·업적·전과(모든 콘텐츠)·봉급날로 루비와 🎫 가속권을 모아요. 루비는 상점에서 {TEST_MODE.noBoost ? '자원으로' : '가속권·자원으로'} 바꿔요.{TEST_MODE.noBoost ? ' (시험판은 가속을 끔: 🎫 가속권은 모아만 둬요)' : ''}</p>
         <button className={all.ruby > 0 ? 'primary' : ''} disabled={all.ruby <= 0 && all.boosts <= 0} style={{ width: '100%', marginTop: 6 }} onClick={() => actions.apply(claimAll)}>
           {all.ruby > 0 || all.boosts > 0 ? `🎁 모두받기 · 💎 ${fmt(all.ruby)}${all.boosts ? ` + 🎫 ${all.boosts}장` : ''} (${all.count}개)` : '🎁 모두받기 · 받을 보상이 없어요'}
         </button>
@@ -142,7 +143,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
       )}
       {tab === 'shop' && (
         <Card title="루비 상점">
-          {SHOP.map((it) => {
+          {SHOP.filter((it) => !(TEST_MODE.noBoost && it.id.startsWith('boost'))).map((it) => {
             const why = canBuy(state, it.id);
             return (
               <div key={it.id} className="list-row small">
