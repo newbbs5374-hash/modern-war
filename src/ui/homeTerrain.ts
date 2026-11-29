@@ -92,8 +92,10 @@ export interface HomeTerrain {
 
 const CACHE = new Map<string, HomeTerrain>();
 
-export function homeTerrain(countryId: string): HomeTerrain {
-  const hit = CACHE.get(countryId);
+/** withIds = 우리 땅으로 합쳐 그릴(다 정복한) 이웃 나라: 그 도시들까지 화면에 들어오게 맞춤 */
+export function homeTerrain(countryId: string, withIds: string[] = []): HomeTerrain {
+  const ckey = withIds.length ? `${countryId}+${[...withIds].sort().join(',')}` : countryId;
+  const hit = CACHE.get(ckey);
   if (hit) return hit;
   const W = HOME_W;
   const H = HOME_H;
@@ -103,6 +105,11 @@ export function homeTerrain(countryId: string): HomeTerrain {
   const capW = cityW[mine.findIndex((c) => c.capital)] ?? cityW[0];
   const isFar = mine.map((_c, i) => Math.hypot(cityW[i].x - capW.x, cityW[i].y - capW.y) / 6 > 50);
   const nearW = cityW.filter((_p, i) => !isFar[i]);
+  for (const c of CITIES)
+    if (withIds.includes(c.home) && CITY_LONLAT[c.name]) {
+      const p = project(...CITY_LONLAT[c.name]);
+      if (Math.hypot(p.x - capW.x, p.y - capW.y) / 6 <= 50) nearW.push(p);
+    }
   // 화면에 넣을 범위(세계 좌표): 나라 본토(+큰 섬) 또는 도시들
   const own = parseRings(countryId === 'kr' ? KR_OUTLINE : (GEO_PATH[countryId] ?? ''));
   const maxA = Math.max(0, ...own.map(ringArea));
@@ -227,6 +234,41 @@ export function homeTerrain(countryId: string): HomeTerrain {
     }
   }
   const out = { land, inner, provs, onLand, seaLoop, cityPos, far, marks, scale: s * 6, view: { tx, ty, s } };
-  CACHE.set(countryId, out);
+  CACHE.set(ckey, out);
+  return out;
+}
+
+/** 11-29 대장 요청: 다 정복한 이웃 나라를 본부 지도에 우리 땅처럼 합쳐 그릴 때 쓰는 자료(본부 좌표) */
+export interface HomeAnnex {
+  cityPos: Record<string, [number, number]>;
+  inner: string;
+  provs: HomeTerrain['provs'];
+}
+const ANNEX = new Map<string, HomeAnnex>();
+export function homeAnnex(homeId: string, otherId: string, withIds: string[] = []): HomeAnnex {
+  const key = `${homeId}>${otherId}|${withIds.join(',')}`;
+  const hit = ANNEX.get(key);
+  if (hit) return hit;
+  const { tx, ty, s } = homeTerrain(homeId, withIds).view;
+  const T = (x: number, y: number): [number, number] => [(x - tx) * s, (y - ty) * s];
+  const toT = (d: string) =>
+    d.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g, (_m, a, b) => {
+      const [x, y] = T(+a, +b);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+  const cityPos: Record<string, [number, number]> = {};
+  for (const c of CITIES) {
+    if (c.home !== otherId || !CITY_LONLAT[c.name]) continue;
+    const w = project(...CITY_LONLAT[c.name]);
+    const [x, y] = T(w.x, w.y);
+    cityPos[c.id] = [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+  }
+  const inner = toT(otherId === 'kr' ? KR_INNER : (GEO_PROV_INNER[otherId] ?? ''));
+  const provs = provincesOf(otherId).map((p) => {
+    const [x, y] = T(p.x, p.y);
+    return { id: p.id, name: p.name, d: toT(p.d), x, y, a: p.a * s * s };
+  });
+  const out = { cityPos, inner, provs };
+  ANNEX.set(key, out);
   return out;
 }
