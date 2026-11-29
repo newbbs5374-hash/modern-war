@@ -3,8 +3,8 @@
 // 다른 부처는 담당 장관 조언(advice.ts)을 같은 모양 카드로 보여 준다.
 import { useState } from 'react';
 import type { GameState } from '../game/state';
-import { advisorOf, adviceAccuracy, adviceSeed, canFollow, followAdvice, pickAdvice, tone, type AdviceField } from '../game/advice';
-import { RecCards, adviceTips } from './AdviceBar';
+import { advisorOf, adviceAccuracy, canFollow, followAdvice, tone, type AdviceField } from '../game/advice';
+import { RecCards, IssueList, issuesOf, type Issue } from './AdviceBar';
 import { ADVICE_PER_DAY, ADVICE_RESET_H, adviceLeft, adviceResetIn, autoOn, canRunTip, runTip, setAuto, sortTips, tradeTips, type TipSort, type TradeTip } from '../game/tradeAdvice';
 import { countryById } from '../data/world';
 import { Modal } from './kit';
@@ -36,17 +36,21 @@ export function RecommendSheet({
   const culMin = field === 'culture' ? ministerOf(cabinetOf(state), 'mcst') : null;
   const person = adv?.p ?? culMin ?? null;
   const acc = adv ? adviceAccuracy(adv) : 0.6;
-  const tips = field === 'culture' ? [] : pickAdvice(adviceTips(state, field), acc, adv ? adviceSeed(state, field, adv.p.id) : 0);
+  const tips = issuesOf(state, field as AdviceField);
   const trades = field === 'economy' ? sortTips(tradeTips(state), sort).slice(0, 3) : [];
   const left = adviceLeft(state);
   const runnable = trades.filter((t) => !canRunTip(state, t));
   const sum = runnable.slice(0, left).reduce((a, t) => a + t.gain, 0);
-  const lead =
-    field === 'economy' && trades[0]
+  const lead = tips[0]
+    ? `현안 ${tips.length}건을 급한 순서대로 보고드립니다. 가장 급한 건 이겁니다: ${tips[0].text}`
+    : field === 'economy' && trades[0]
       ? `지금 시세로 보면 ${trades[0].res} ${trades[0].kind === 'flip' ? '되팔기' : trades[0].kind === 'sell' ? '팔기' : '사 두기'}가 제일 나아요. 길을 ${trades.length}가지 골라 왔어요.`
-      : tips[0]
-        ? tips[0].text
-        : '지금은 특별히 드릴 말씀이 없어요.';
+      : '지금은 급한 현안이 없습니다. 아래 추천을 참고하세요.';
+  const goIssue = (t: Issue) => {
+    if (adv && canFollow(state, field as AdviceField)) apply((s) => followAdvice(s, field as AdviceField, adv.p.id, true));
+    onClose();
+    onGo(t.tab);
+  };
   const run = (t: TradeTip) => {
     const why = canRunTip(state, t);
     if (why) return setMsg(why);
@@ -54,7 +58,7 @@ export function RecommendSheet({
     setMsg(`${t.res} ${t.qty}개 ${t.kind === 'flip' ? '되팔기' : t.kind === 'sell' ? '팔기' : '사기'} 했어요 (${t.gain >= 0 ? '+' : ''}${fmt(t.gain)})`);
   };
   return (
-    <Modal title={`${NAME[field]} 장관 추천`} icon="💡" onClose={onClose}>
+    <Modal title={`${NAME[field]} 장관 현안 보고`} icon="📋" onClose={onClose}>
       <div className="rec-head">
         <span className="rec-face">{person ? <PersonFace p={person} size={72} /> : <span className="rec-noface">?</span>}</span>
         <div className="rec-say glass">
@@ -64,6 +68,9 @@ export function RecommendSheet({
         </div>
       </div>
 
+      <p className="rec-sub">📌 현안 · 급한 순</p>
+      <IssueList list={tips} onGo={goIssue} />
+      <p className="rec-sub">💡 장관 추천</p>
       {field !== 'economy' && <RecCards state={state} apply={apply} field={field} go={onGo} />}
       {field === 'economy' && (
         <>
@@ -175,43 +182,18 @@ export function RecommendSheet({
         </>
       )}
 
-      {tips.length > 0 && (
-        <>
-          <p className="rec-sub">{field === 'economy' ? '그 밖에 챙길 일' : '장관이 짚은 일'}</p>
-          {tips.map((t, i) => (
-            <div key={t.id} className={`rec-card small ${field !== 'economy' && i === 0 ? 'best' : ''}`}>
-              <span className="rec-n">{i + 1}</span>
-              <span className="rec-main">
-                <b>{t.text}</b>
-              </span>
-              <button
-                className={field !== 'economy' && i === 0 ? 'btn-go' : 'btn-info'}
-                onClick={() => {
-                  if (adv && canFollow(state, field as AdviceField)) apply((s) => followAdvice(s, field as AdviceField, adv.p.id, t.right));
-                  onClose();
-                  onGo(t.tab);
-                }}
-              >
-                따르기
-              </button>
-            </div>
-          ))}
-        </>
-      )}
       {msg && <p className="rec-msg">{msg}</p>}
     </Modal>
   );
 }
 
-/** 국정 화면 추천 줄에 쓸 한 줄 요약 */
-export function recLine(state: GameState, field: AdviceField | 'culture'): { n: number; text: string } {
-  if (field === 'economy') {
+/** 국정 화면 현안 보고 줄에 쓸 한 줄 요약 */
+export function recLine(state: GameState, field: AdviceField | 'culture'): { n: number; hot: number; text: string } {
+  const tips = issuesOf(state, field as AdviceField);
+  const hot = tips.filter((t) => t.urg !== 'info').length;
+  if (field === 'economy' && !tips.length) {
     const t = tradeTips(state).filter((x) => x.kind !== 'buy');
-    const tips = adviceTips(state, 'economy').filter((x) => x.weight > 0);
-    const parts = [...t.slice(0, 1).map((x) => `${x.res} ${x.kind === 'flip' ? '되팔기' : '팔기'} +${fmt(x.gain)}`), ...tips.slice(0, 1).map((x) => x.text.replace(/[.。]$/, ''))];
-    return { n: Math.min(3, t.length) + tips.length, text: parts.join(' · ') || '지금은 챙길 일이 없어요' };
+    return { n: 0, hot: 0, text: t[0] ? `급한 현안 없음 · 추천: ${t[0].res} ${t[0].kind === 'flip' ? '되팔기' : '팔기'} +${fmt(t[0].gain)}` : '지금은 급한 현안이 없어요' };
   }
-  if (field === 'culture') return { n: 0, text: '문화 장관에게 물어보기' };
-  const tips = adviceTips(state, field).filter((x) => x.weight > 0);
-  return { n: tips.length, text: tips[0]?.text.replace(/[.。]$/, '') ?? '지금은 급한 일이 없어요' };
+  return { n: tips.length, hot, text: tips[0] ? `${tips[0].urg === 'urgent' ? '🔴' : tips[0].urg === 'high' ? '🟠' : '🟢'} ${tips[0].text.replace(/[.。]$/, '')}` : '지금은 급한 현안이 없어요' };
 }

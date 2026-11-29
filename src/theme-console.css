@@ -1650,3 +1650,12 @@ select.wide, button.wide { width: 100%; }
 .mg-lab { display: flex; flex-direction: column; gap: 3px; }
 .mg-lab-row { display: flex; justify-content: space-between; align-items: center; font-size: 20px; padding: 2px 6px; border-bottom: 1px solid var(--line); }
 .mg-lab-row.cur { border-color: var(--amber); }
+
+/* 11-29 대장 요청: 파병 중 목록 — 글은 한 줄 전체 폭, 버튼은 아래 줄 오른쪽 */
+.dep-row { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 4px 8px; align-items: start; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--hud-dim); }
+.dep-row:first-of-type { border-top: none; }
+.dep-flag { font-size: 20px; line-height: 1.2; text-align: center; }
+.dep-info { min-width: 0; overflow-wrap: anywhere; }
+.dep-acts { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
+.dep-acts:empty { display: none; }
+.dep-acts .boost-bar.compact { margin: 0; }
