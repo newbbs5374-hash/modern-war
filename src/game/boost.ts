@@ -28,6 +28,8 @@ export type BoostTarget =
   | { kind: 'research'; line: 'mil' | 'soc' }
   | { kind: 'district'; city: string; tile: string }
   | { kind: 'mine'; city: string; tile: string }
+  /** 11-29 도시 고유 시설 발전(향일암 3단계 같은) */
+  | { kind: 'mark'; city: string; id: string }
   | { kind: 'venue'; venue: string }
   | { kind: 'spy'; id: number }
   | { kind: 'school'; id: number }
@@ -71,6 +73,10 @@ function endOf(s: GameState, t: BoostTarget): number | undefined {
       return s.civ?.cities[t.city]?.districts.find((d) => d.tile === t.tile)?.doneMs;
     case 'mine':
       return s.civ?.cities[t.city]?.mines?.find((m) => m.tile === t.tile)?.doneMs;
+    case 'mark': {
+      const d = s.civ?.cities[t.city]?.marks?.[t.id]?.doneMs;
+      return d && d > s.worldMs ? d : undefined;
+    }
     case 'venue':
       return s.culture?.builds.find((b) => b.venue === t.venue)?.endMs;
     case 'spy':
@@ -200,6 +206,11 @@ export function forceBoost(s: GameState, t: BoostTarget, n: number): GameState {
         ? { ...cc, districts: cc.districts.map((d) => (d.tile === t.tile ? { ...d, doneMs: minus(d.doneMs) } : d)) }
         : { ...cc, mines: cc.mines?.map((m) => (m.tile === t.tile ? { ...m, doneMs: minus(m.doneMs) } : m)) };
     ns = { ...ns, civ: { ...s.civ, cities: { ...s.civ.cities, [t.city]: city } } };
+  }
+  if (t.kind === 'mark' && s.civ) {
+    const cc = s.civ.cities[t.city];
+    const m = cc.marks![t.id];
+    ns = { ...ns, civ: { ...s.civ, cities: { ...s.civ.cities, [t.city]: { ...cc, marks: { ...cc.marks, [t.id]: { ...m, doneMs: minus(m.doneMs) } } } } } };
   }
   if (t.kind === 'venue' && s.culture) ns = { ...ns, culture: { ...s.culture, builds: s.culture.builds.map((b) => (b.venue === t.venue ? { ...b, endMs: minus(b.endMs) } : b)) } };
   if (t.kind === 'spy' && s.spy) ns = { ...ns, spy: { ...s.spy, active: s.spy.active.map((m) => (m.id === t.id ? { ...m, endMs: minus(m.endMs), startMs: minus(m.startMs) } : m)) } };

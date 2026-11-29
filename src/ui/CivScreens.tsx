@@ -7,7 +7,8 @@ import { govFacCity, govFacLevel } from '../game/govFac';
 import { CLAIM_INFLUENCE, REAL_ISLANDS, claimsIsland } from '../data/islands';
 import { BoostBar, BoostMini, BoostStart } from './BoostBar';
 import { BOOST_MS, boostLeft, startAndFinish } from '../game/boost';
-import { TOUR_DONE_APPROVAL, TOUR_DONE_LOYALTY, TOUR_PAY_LOYALTY, TOUR_TALK_LOYALTY, canSolve, canTour, issueById, payCost, solveIssue, startTour, tourOf } from '../game/tour';
+import { TOUR_DONE_APPROVAL, TOUR_DONE_LOYALTY, TOUR_PAY_LOYALTY, TOUR_TALK_LOYALTY, canPickEv, canSolve, canTour, evBudgetBase, issueById, payCost, pickEv, solveIssue, startTour, tourOf } from '../game/tour';
+import { rewardText, surpriseById } from '../data/tourEvents';
 import { Suspense, lazy, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 /** 3D 도시(11/26 서울 시험): 누를 때만 three.js를 불러옴 */
@@ -1003,6 +1004,8 @@ function CityModal({ state, actions, go, id, onClose }: ScreenProps & { id: stri
   const [open, setOpen] = useState(false);
   // 11-27 지방 순방
   const [issue, setIssue] = useState<number | null>(null);
+  const [ev, setEv] = useState<number | null>(null);
+  const [evMsg, setEvMsg] = useState('');
   const tour = tourOf(state);
   const tourHere = tour.open?.city === id ? tour.open : null;
   const tourWhy = canTour(state, id);
@@ -1300,11 +1303,24 @@ function CityModal({ state, actions, go, id, onClose }: ScreenProps & { id: stri
                   </button>
                 ))}
               </div>
+              {!!tourHere.evs?.length && (
+                <>
+                  <small className="muted">⚡ 돌발 이벤트(현안을 다 풀면 사라져요)</small>
+                  <div className="tour-chips tour-evs">
+                    {tourHere.evs.map((x, i) => (
+                      <button key={i} className={x.done != null ? 'done' : 'ev'} disabled={x.done != null} onClick={() => (setEv(i), setEvMsg(''))}>
+                        {x.done != null ? (x.ok === false ? '💨' : '🎁') : surpriseById(x.def).icon} {surpriseById(x.def).title}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {evMsg && <small className="tour-evmsg">{evMsg}</small>}
             </>
           ) : (
             <button className="gold wide" disabled={!!tourWhy} onClick={() => actions.apply((s) => startTour(s, id))}>
               🚌 {city.name} 순방하기
-              <small> {tourWhy ? (state.worldMs < tour.nextMs && !tour.open ? `· 다음 순방까지 ${timeLeft(tour.nextMs - state.worldMs)}` : `· ${tourWhy}`) : `· 현안 3곳을 풀면 민심·지지도 +${TOUR_DONE_APPROVAL}·이 도시 출신 인재`}</small>
+              <small> {tourWhy ? (state.worldMs < tour.nextMs && !tour.open ? `· 다음 순방까지 ${timeLeft(tour.nextMs - state.worldMs)}` : `· ${tourWhy}`) : `· 현안 3곳 + ⚡돌발 2개 · 다 풀면 민심·지지도 +${TOUR_DONE_APPROVAL}·출신 인재`}</small>
             </button>
           )}
         </div>
@@ -1334,6 +1350,40 @@ function CityModal({ state, actions, go, id, onClose }: ScreenProps & { id: stri
           </div>
         </Modal>
       )}
+      {ev != null && tourHere?.evs?.[ev] && tourHere.evs[ev].done == null && (() => {
+        const d = surpriseById(tourHere.evs[ev].def);
+        const bb = evBudgetBase(state);
+        return (
+          <Modal title={`${city.name} · ${d.title}`} icon={d.icon} onClose={() => setEv(null)}>
+            <div className="crisis">
+              <p>{d.text}</p>
+              {d.opts.map((o, k) => {
+                const why = canPickEv(state, ev, k);
+                return (
+                  <button
+                    key={k}
+                    className="wide crisis-opt"
+                    disabled={!!why}
+                    onClick={() => {
+                      actions.apply((s) => {
+                        const ns = pickEv(s, ev, k);
+                        const x = tourOf(ns).open?.evs?.[ev];
+                        const r = x?.ok === false ? (o.fail ?? {}) : o.give;
+                        setEvMsg(`${x?.ok === false ? '💨 아쉽게 실패' : '🎁 성공'} · ${d.title}: ${rewardText(r, bb)}`);
+                        return ns;
+                      });
+                      setEv(null);
+                    }}
+                  >
+                    <b>{o.label}</b>
+                    <small className="muted">{why ?? (o.chance != null ? `성공하면 ${rewardText(o.give, bb)} · 실패하면 ${rewardText(o.fail ?? {}, bb)}` : rewardText(o.give, bb))}</small>
+                  </button>
+                );
+              })}
+            </div>
+          </Modal>
+        );
+      })()}
       <div className="city-zoom-bar">
         {[1, 2, 3].map((z) => (
           <button key={z} className={zoom === z ? 'on' : ''} onClick={() => setZoom(z)}>
@@ -1361,8 +1411,8 @@ function CityModal({ state, actions, go, id, onClose }: ScreenProps & { id: stri
               file={c3d.file}
               level={preview ?? stg.stage.lv + stg.frac}
               night={night}
-              marks={tourHere?.issues.map((x) => ({ x: x.x, y: x.y, icon: issueById(x.def).icon, label: issueById(x.def).title, done: !!x.done }))}
-              onMark={setIssue}
+              marks={tourHere ? [...tourHere.issues.map((x) => ({ x: x.x, y: x.y, icon: issueById(x.def).icon, label: issueById(x.def).title, done: !!x.done })), ...(tourHere.evs ?? []).map((x) => ({ x: x.x, y: x.y, icon: surpriseById(x.def).icon, label: `⚡${surpriseById(x.def).title}`, done: x.done != null }))] : undefined}
+              onMark={(i) => (tourHere && i >= tourHere.issues.length ? (setEv(i - tourHere.issues.length), setEvMsg('')) : setIssue(i))}
               scars={Math.max(0, Math.min(1, (CITY_DEFENSE_MAX - (state.world.defense[id] ?? CITY_DEFENSE_MAX)) / (CITY_DEFENSE_MAX * 0.7)))}
             />
           </Suspense>
@@ -1424,6 +1474,16 @@ function CityModal({ state, actions, go, id, onClose }: ScreenProps & { id: stri
             <BoostBar state={state} apply={actions.apply} target={{ kind: 'district', city: id, tile: d.tile }} compact />
           </div>
         ))}
+      {marks
+        .filter((mk) => (cc.marks?.[mk.id]?.doneMs ?? 0) > state.worldMs)
+        .map((mk) => (
+          <div key={mk.id} className="list-row small">
+            <span>
+              {MARK_KIND[mk.kind].icon} {mk.name} {cc.marks![mk.id].lv}단계 발전 중 · {timeLeft(cc.marks![mk.id].doneMs - state.worldMs)}
+            </span>
+            <BoostBar state={state} apply={actions.apply} target={{ kind: 'mark', city: id, id: mk.id }} compact />
+          </div>
+        ))}
       {(cc.mines ?? [])
         .filter((m) => m.doneMs > state.worldMs)
         .map((m) => (
@@ -1464,6 +1524,7 @@ function CityModal({ state, actions, go, id, onClose }: ScreenProps & { id: stri
                         : '가장 높은 단계'}
                   </small>
                 </span>
+                {st && st.doneMs > state.worldMs && <BoostBar state={state} apply={actions.apply} target={{ kind: 'mark', city: id, id: selMark.id }} compact />}
                 {lv < max && !(st && st.doneMs > state.worldMs) && (
                   <button
                     className="primary"
