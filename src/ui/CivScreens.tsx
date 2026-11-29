@@ -64,6 +64,8 @@ import { SIZE_NAME } from '../data/hexmap';
 import { smoothPath, type Seg } from './smoothHex';
 import { CityLogo } from './CityLogo';
 import { AnnexBox, annexTag } from './AnnexBox';
+import { annexEntry } from '../game/annex';
+import { ctlOf } from '../game/control';
 import { CITY_LOGO } from '../data/cityLogos';
 import { useDragScroll } from './dragScroll';
 import { CARD_H, CARD_W, COL_GAP, cardPath, colX, layoutCards } from './techCards';
@@ -747,12 +749,14 @@ export function CityPanel(props: ScreenProps) {
   // 11-29 대장: 정렬·필터(민심·시설 수·원래 나라·인구 등)
   const [sort, setSort] = useState<CitySort>(() => readPref('mw-city-sort', 'base') as CitySort);
   const [from, setFrom] = useState<string>('all');
-  const [only, setOnly] = useState<'none' | 'low' | 'build' | 'empty'>('none');
+  const [only, setOnly] = useState<'none' | 'low' | 'lowctl' | 'build' | 'empty'>('none');
+  const ctl = (id: string) => ctlOf(annexEntry(state, id));
   const [q, setQ] = useState('');
   const homes = [...new Set(mine.map((c) => c.home))].sort((a, b) => (a === me ? -1 : b === me ? 1 : countryById(a).name.localeCompare(countryById(b).name, 'ko')));
   const key = (c: (typeof mine)[number]): number | string => {
     const cc = C.cityCiv(state, c.id);
     if (sort === 'loyHi' || sort === 'loyLo') return cc.loyalty;
+    if (sort === 'ctlHi' || sort === 'ctlLo') return ctl(c.id);
     if (sort === 'pop') return C.cityPeople(state, c.id);
     if (sort === 'dist') return cc.districts.length;
     if (sort === 'marks') return cityMarkCount(c.id);
@@ -767,6 +771,7 @@ export function CityPanel(props: ScreenProps) {
     .filter((c) => {
       const cc = C.cityCiv(state, c.id);
       if (only === 'low') return cc.loyalty < LOYALTY_OK;
+      if (only === 'lowctl') return ctl(c.id) < 50;
       if (only === 'build') return cc.districts.some((d) => d.doneMs > state.worldMs);
       if (only === 'empty') return cc.districts.length < C.districtSlots(state, c.id);
       return true;
@@ -776,7 +781,7 @@ export function CityPanel(props: ScreenProps) {
     .sort((a, b) => {
       if (sort === 'base') return a.i - b.i;
       if (typeof a.k === 'string' || typeof b.k === 'string') return String(a.k).localeCompare(String(b.k), 'ko') || a.i - b.i;
-      return (sort === 'loyLo' ? a.k - b.k : b.k - a.k) || a.i - b.i;
+      return (sort === 'loyLo' || sort === 'ctlLo' ? a.k - b.k : b.k - a.k) || a.i - b.i;
     })
     .map((x) => x.c);
   const t = C.cityTotals(state);
@@ -837,39 +842,30 @@ export function CityPanel(props: ScreenProps) {
           🗂️ 전체 <small>{mine.length}</small>
         </button>
       </div>
-      <div className="city-tools">
-        <label>
-          <span>↕️ 정렬</span>
-          <select value={sort} onChange={(e) => (setSort(e.target.value as CitySort), writePref('mw-city-sort', e.target.value))}>
-            {CITY_SORTS.map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>🏳️ 원래 나라</span>
-          <select value={from} onChange={(e) => setFrom(e.target.value)}>
-            <option value="all">모두</option>
-            {homes.map((h) => (
-              <option key={h} value={h}>
-                {countryById(h).name} {cnt((c) => c.home === h)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span>🔎 보기</span>
-          <select value={only} onChange={(e) => setOnly(e.target.value as typeof only)}>
-            <option value="none">모두</option>
-            <option value="low">😟 민심 낮은 곳</option>
-            <option value="build">⏳ 공사 중</option>
-            <option value="empty">🏗️ 구역 빈자리 있음</option>
-          </select>
-        </label>
-        <input className="city-q" value={q} placeholder="도시 이름" onChange={(e) => setQ(e.target.value)} />
-        <small className="muted">{shown.length}곳</small>
+      <div className="city-tools" role="toolbar" aria-label="도시 정렬·필터">
+        <select title="정렬" value={sort} onChange={(e) => (setSort(e.target.value as CitySort), writePref('mw-city-sort', e.target.value))}>
+          {CITY_SORTS.map(([id, name]) => (
+            <option key={id} value={id}>
+              ↕️ {name}
+            </option>
+          ))}
+        </select>
+        <select title="원래 나라" value={from} onChange={(e) => setFrom(e.target.value)}>
+          <option value="all">🏳️ 모든 나라</option>
+          {homes.map((h) => (
+            <option key={h} value={h}>
+              🏳️ {countryById(h).name} {cnt((c) => c.home === h)}
+            </option>
+          ))}
+        </select>
+        <select title="골라 보기" value={only} onChange={(e) => setOnly(e.target.value as typeof only)}>
+          <option value="none">🔎 모두 보기</option>
+          <option value="low">😟 민심 낮은 곳</option>
+          <option value="lowctl">🎯 장악도 낮은 곳</option>
+          <option value="build">⏳ 공사 중</option>
+          <option value="empty">🏗️ 구역 빈자리</option>
+        </select>
+        <input className="city-q" value={q} placeholder={`🔍 ${shown.length}곳`} onChange={(e) => setQ(e.target.value)} />
       </div>
       {shown.length === 0 && <p className="muted">이 칸의 도시가 아직 없어요.</p>}
       <div className="civ-cities">
@@ -903,6 +899,7 @@ export function CityPanel(props: ScreenProps) {
                     {stg.stage.icon}
                     {stg.stage.name}
                   </span>
+                  {annexEntry(state, city.id) && <span title="장악도">🎯{Math.floor(ctl(city.id))}</span>}
                   <span title="인구">👪{people(C.cityPeople(state, city.id))}</span>
                   <span title="구역">
                     🏗️{cc.districts.length}/{C.districtSlots(state, city.id)}
@@ -921,11 +918,13 @@ export function CityPanel(props: ScreenProps) {
 }
 
 const cityMarkCount = (id: string) => C.cityMarks(id).length;
-type CitySort = 'base' | 'loyHi' | 'loyLo' | 'pop' | 'dist' | 'marks' | 'stage' | 'home' | 'name';
+type CitySort = 'base' | 'loyHi' | 'loyLo' | 'ctlHi' | 'ctlLo' | 'pop' | 'dist' | 'marks' | 'stage' | 'home' | 'name';
 const CITY_SORTS: Array<[CitySort, string]> = [
   ['base', '기본 순서'],
   ['loyHi', '😊 민심 높은 순'],
   ['loyLo', '😟 민심 낮은 순'],
+  ['ctlLo', '🎯 장악도 낮은 순'],
+  ['ctlHi', '🎯 장악도 높은 순'],
   ['pop', '👪 인구 많은 순'],
   ['dist', '🏗️ 지은 구역 많은 순'],
   ['marks', '🏛️ 실제 시설 많은 순'],
