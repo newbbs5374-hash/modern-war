@@ -1,4 +1,5 @@
 // 승리 조건과 명예의 전당. 지도자가 된 뒤 아래 중 하나를 이루면 승리 팝업이 뜸.
+import type { LegacyHero } from './peopleGrow';
 //  팝업에서 '승리 선언(새 나라로)' 또는 '계속 플레이'(기록만 남기고 판을 이어 감, 11-25)를 고름.
 //  ① 연합 승리: 내 나라 + 연합국이 세계 도시 76% 이상
 //  ② 정복 승리: 내 나라 혼자 세계 도시 48% 이상
@@ -152,6 +153,8 @@ function finish(s: GameState, kind: Ending['kind'], p: ReturnType<typeof victory
 const HALL_KEY = 'modern-war-hall';
 export interface HallEntry extends Ending {
   at: number;
+  /** 11-29 다음 판에 데려갈 인물(명예의 전당) */
+  hero?: LegacyHero;
   /** 승리 후 계속 플레이를 고름 */
   kept?: boolean;
 }
@@ -163,7 +166,7 @@ export function loadHall(): HallEntry[] {
     return [];
   }
 }
-export function recordHall(e: Ending & { kept?: boolean }, at: number) {
+export function recordHall(e: Ending & { kept?: boolean; hero?: LegacyHero }, at: number) {
   try {
     const list = [{ ...e, at }, ...loadHall()].slice(0, 50);
     localStorage.setItem(HALL_KEY, JSON.stringify(list));

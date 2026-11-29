@@ -94,6 +94,10 @@ export interface Person {
   career?: string[];
   /** 11-29 경험치(레벨 1~30, lvOf) */
   xp?: number;
+  /** 11-29 특기 마지막으로 쓴 때 · 승진 횟수(레벨 상한 +2씩) · 이야기 몇 장까지(영웅·전설) */
+  skillMs?: number;
+  promo?: number;
+  story?: number;
 }
 export interface CabBuff {
   key: 'build' | 'res' | 'secScore' | 'diploScore' | 'econScore' | 'socScore' | 'approval' | 'counter';
@@ -365,17 +369,19 @@ export const needOf = (id: string): Need => NEEDS[id];
 /** 등급마다 레벨 상한(일반 15 · 우수 20 · 영웅 25 · 전설 30) */
 export const LV_CAP: Record<Grade, number> = { 일반: 15, 우수: 20, 영웅: 25, 전설: 30 };
 /** 경험치(자리에 앉은 실제 1시간 = 1)로 레벨: 레벨 n이 되려면 1.2 × (n-1)² 시간(20레벨 ≈ 18일, 30레벨 ≈ 42일) */
-export function lvOf(p: Pick<Person, 'xp' | 'grade'>): number {
-  return Math.min(LV_CAP[p.grade] ?? 15, 1 + Math.floor(Math.sqrt((p.xp ?? 0) / 1.2)));
+/** 레벨 상한(등급 + 승진마다 +2, 30까지) */
+export const lvCap = (p: Pick<Person, 'grade' | 'promo'>) => Math.min(30, (LV_CAP[p.grade] ?? 15) + 2 * Math.min(2, p.promo ?? 0));
+export function lvOf(p: Pick<Person, 'xp' | 'grade' | 'promo'>): number {
+  return Math.min(lvCap(p), 1 + Math.floor(Math.sqrt((p.xp ?? 0) / 1.2)));
 }
 /** 다음 레벨까지 필요한 경험치(상한이면 null) */
-export function xpToNext(p: Pick<Person, 'xp' | 'grade'>): number | null {
+export function xpToNext(p: Pick<Person, 'xp' | 'grade' | 'promo'>): number | null {
   const lv = lvOf(p);
-  if (lv >= (LV_CAP[p.grade] ?? 15)) return null;
+  if (lv >= lvCap(p)) return null;
   return Math.max(0, Math.ceil(1.2 * lv * lv - (p.xp ?? 0)));
 }
 /** 레벨 배율: 1레벨 ×1.00 → 30레벨 ×1.29 */
-export const lvMult = (p: Pick<Person, 'xp' | 'grade'>) => 1 + 0.01 * (lvOf(p) - 1);
+export const lvMult = (p: Pick<Person, 'xp' | 'grade' | 'promo'>) => 1 + 0.01 * (lvOf(p) - 1);
 const DAY_MS = 24 * H;
 /** 경력 한 줄 더하기(게임 날짜, 최근 12줄) */
 export function addCareer(p: Person, text: string, worldMs?: number) {
@@ -393,7 +399,10 @@ export function personPower(p: Person, min: MinistryId, c?: CabinetState): numbe
   v *= lvMult(p);
   if (c) {
     const seated = c.people.filter((x) => (x.seat || x.post) && x.id !== p.id);
-    if (p.pals.some((id) => seated.some((x) => x.id === id))) v *= 1.1;
+    // 11-29 팀 궁합: 같이 앉은 친한 사람 1명 ×1.1, 2명 이상(팀) ×1.2
+    const n = p.pals.filter((id) => seated.some((x) => x.id === id)).length;
+    if (n >= 2) v *= 1.2;
+    else if (n === 1) v *= 1.1;
   }
   return Math.max(0, v);
 }

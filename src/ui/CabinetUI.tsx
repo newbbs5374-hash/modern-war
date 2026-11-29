@@ -52,7 +52,7 @@ import {
   type Person,
   fitPct,
   minLevel,
-  LV_CAP,
+  lvCap,
   lvMult,
   lvOf,
   xpToNext,
@@ -74,6 +74,8 @@ import { timeLeft } from './officerScreens';
 import type { ScreenProps } from './screens';
 import { PoolRefreshButton } from './PoolRefresh';
 import { TalentWays } from './TalentWays';
+import { FOLK_KINDS, FolkGrid, GrowPanel, type FolkKind } from './PeopleBook';
+const FOLK_ICON: Record<FolkKind, string> = { 부관: '🧑‍✈️', 장군: '⭐', 요원: '🕵️', 지사: '🗺️' };
 import { POACH_INTEL, canPoach, poach, poachChance, poachCost, talentOf } from '../game/talent';
 import { RecommendButton } from './RecommendUI';
 
@@ -211,10 +213,10 @@ export function PersonModal({ state, actions, pid, onClose }: Pick<ScreenProps, 
       </div>
       <div className="cab-loy">
         <small>
-          ⭐ Lv{lvOf(p)}/{LV_CAP[p.grade]} · 힘 ×{lvMult(p).toFixed(2)}
+          ⭐ Lv{lvOf(p)}/{lvCap(p)} · 힘 ×{lvMult(p).toFixed(2)}
           {xpToNext(p) != null ? ` · 다음까지 ${xpToNext(p)}시간 근무` : ' · 최고 레벨'}
         </small>
-        <Meter value={lvOf(p)} max={LV_CAP[p.grade]} tone="gold" />
+        <Meter value={lvOf(p)} max={lvCap(p)} tone="gold" />
       </div>
       {(p.career?.length ?? 0) > 0 && (
         <details className="small cab-career">
@@ -344,15 +346,16 @@ function GeneralPick({ state, actions, p, onDone }: Pick<ScreenProps, 'state' | 
 
 /* ───────── 👤 개인 → 인재 탭 ───────── */
 
-type TalentView = 'pool' | 'ways' | 'mine' | 'book';
-const BOOK_GROUPS: Group[] = ['관료', '공공', '정계', '재계', '언론', '시민', '군', '외국'];
+// 11-29 사람 화면 5칸: 인재 · 영입 · 내 사람 · 키우기 · 도감(부관·장군·요원·지사도 같은 카드)
+type TalentView = 'pool' | 'ways' | 'mine' | 'grow' | 'book';
+const BOOK_GROUPS: Array<Group | FolkKind> = ['관료', '공공', '정계', '재계', '언론', '시민', '군', '외국', ...FOLK_KINDS];
 
 export function TalentPanel(props: ScreenProps) {
   const { state, actions } = props;
   const c = cabinetOf(state);
   const [view, setView] = useState<TalentView>('pool');
   const [open, setOpen] = useState<number | null>(null);
-  const [group, setGroup] = useState<Group>('정계');
+  const [group, setGroup] = useState<Group | FolkKind>('정계');
   const pool = c.people.filter((p) => p.group === '인재').sort((a, b) => statTotal(b) - statTotal(a));
   const mine = c.people.filter((p) => p.group === '내각').sort((a, b) => Number(!!b.seat) - Number(!!a.seat) || statTotal(b) - statTotal(a));
   const hearing = c.hearing ? c.people.find((x) => x.id === c.hearing!.pid) : null;
@@ -380,6 +383,9 @@ export function TalentPanel(props: ScreenProps) {
           </button>
           <button className={view === 'mine' ? 'on' : ''} onClick={() => setView('mine')}>
             🏛️ 내 사람 {mine.length}
+          </button>
+          <button className={view === 'grow' ? 'on' : ''} onClick={() => setView('grow')}>
+            ⬆️ 키우기
           </button>
           <button className={view === 'book' ? 'on' : ''} onClick={() => setView('book')}>
             📖 도감
@@ -419,18 +425,23 @@ export function TalentPanel(props: ScreenProps) {
           <PeopleGrid state={state} list={mine} onOpen={setOpen} empty="아직 영입한 사람이 없어요. 인재 명단에서 골라 보세요." />
         </div>
       )}
+      {view === 'grow' && <GrowPanel state={state} actions={actions} onOpen={setOpen} />}
       {view === 'book' && (
         <>
           <div className="seg cab-seg">
             {BOOK_GROUPS.map((g) => (
               <button key={g} className={group === g ? 'on' : ''} onClick={() => setGroup(g)}>
-                {GROUP_ICON[g]}
+                {(GROUP_ICON as Record<string, string>)[g] ?? FOLK_ICON[g as FolkKind]}
                 {g}
               </button>
             ))}
           </div>
           <div className="cab-list">
-            <PeopleGrid key={group} state={state} list={c.people.filter((p) => p.group === group)} onOpen={setOpen} />
+            {(FOLK_KINDS as string[]).includes(group) ? (
+              <FolkGrid state={state} kind={group as FolkKind} />
+            ) : (
+              <PeopleGrid key={group} state={state} list={c.people.filter((p) => p.group === group)} onOpen={setOpen} />
+            )}
           </div>
         </>
       )}
