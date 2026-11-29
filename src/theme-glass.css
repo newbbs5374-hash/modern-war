@@ -386,3 +386,36 @@ img.tab-art { width: 1.6em; height: 1.6em; object-fit: contain; vertical-align: 
 .occ-empty span { font-size: 42px; }
 .occ-empty p { margin: 0; font-size: 14px; font-weight: 700; }
 .occ-empty small { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+/* 11-29 대장 요청: 장관 현안 보고(급한 순·바로가기) */
+.hub-rec-text { display: flex; flex-direction: column; white-space: normal; }
+.hub-rec-text small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brief-card { margin: 4px 0 6px; border-radius: 14px; border: 1px solid var(--glass-line, #4a5a6a); border-left: 4px solid #3fb5a8; background: rgba(28, 36, 46, 0.72); overflow: hidden; }
+.brief-card.top-high { border-left-color: #ffa630; background: linear-gradient(90deg, rgba(255, 166, 48, 0.14), rgba(28, 36, 46, 0.78)); }
+.brief-card.top-urgent { border-left-color: #ff5a5a; background: linear-gradient(90deg, rgba(255, 90, 90, 0.18), rgba(28, 36, 46, 0.8)); animation: brief-pulse 2.4s ease-in-out infinite; }
+@keyframes brief-pulse { 50% { box-shadow: 0 0 0 2px rgba(255, 90, 90, 0.35); } }
+.brief-head { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px; align-items: center; width: 100%; padding: 7px 9px; text-align: left; background: none !important; border: none !important; color: var(--text); }
+.brief-face { width: 44px; height: 44px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; border: 2px solid #e0b040; }
+.brief-noface { font-size: 20px; color: var(--muted); }
+.brief-who { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.brief-who b { font-size: 13.5px; }
+.brief-who small { font-size: 11px; color: var(--muted); }
+.brief-peek { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brief-counts { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 12px; }
+.brief-counts i { font-style: normal; font-weight: 700; }
+.brief-counts em { font-style: normal; font-size: 10.5px; color: var(--muted); }
+.brief-body { padding: 0 9px 8px; }
+.brief-list { display: flex; flex-direction: column; gap: 5px; }
+.brief-item { display: grid; grid-template-columns: 18px auto minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 6px 7px; border-radius: 10px; background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.08); }
+.brief-item.u-urgent { border-color: rgba(255, 90, 90, 0.55); }
+.brief-item.u-high { border-color: rgba(255, 166, 48, 0.45); }
+.brief-n { font-weight: 800; color: #f0c050; text-align: center; font-size: 13px; }
+.brief-tag { font-size: 11px; font-weight: 700; white-space: nowrap; }
+.u-urgent .brief-tag { color: #ff7a7a; }
+.u-high .brief-tag { color: #ffb050; }
+.u-info .brief-tag { color: #6fd4a0; }
+.brief-txt { font-size: 12.5px; min-width: 0; overflow-wrap: anywhere; }
+.brief-item button { padding: 5px 9px; font-size: 12px; white-space: nowrap; }
+.brief-none { margin: 4px 0; }
+.brief-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-top: 6px; }
+.brief-foot button { font-size: 12px; padding: 5px 10px; }

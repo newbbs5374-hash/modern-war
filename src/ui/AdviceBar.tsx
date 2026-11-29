@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { approx, pickRecs, recLogOf, runRec, setAuto, AUTO_CAP, type Picked } from '../game/recs';
 import { COUNTRIES } from '../data/world';
-import { advisorOf, adviceAccuracy, adviceSeed, canFollow, followAdvice, pickAdvice, tone, type AdviceField, type Tip } from '../game/advice';
+import { advisorOf, adviceAccuracy, canFollow, followAdvice, tone, type AdviceField, type Tip } from '../game/advice';
 import { civOf } from '../game/civ';
 import { GROUPS, groupSat } from '../game/groups';
 import { mediaOf } from '../game/media';
@@ -11,6 +11,9 @@ import { canAddWork, canRecruit, cultureOf } from '../game/culture';
 import { BUILD_TEAMS, STAR_KINDS, WORK_KINDS } from '../data/culture';
 import { spyOf } from '../game/spy';
 import { pairKey } from '../game/world';
+import { RISKS, STAGES, riskLevel } from '../game/econRisk';
+import { clashes, deployOf, openRequests, tired } from '../game/deploy';
+import { RecommendSheet } from './RecommendSheet';
 import type { GameState } from '../game/state';
 import { generalSlots } from '../data/officers';
 import { PersonFace } from './CabinetUI';
@@ -52,6 +55,12 @@ export function adviceTips(s: GameState, f: AdviceField): Tip[] {
     if (civ.council.open && civ.council.open.vote === null) out.push(T('council', '국제 회의 표결이 열려 있습니다. 표를 던지셔야 합니다.', 'council', 5));
     if (hot && !hot.war && hot.tension >= 45) out.push(T('tension', `${hot.name}과(와) 긴장이 ${hot.tension}입니다. 관계를 풀어야 합니다.`, 'rel', 4));
     if (hot?.war) out.push(T('war', `${hot.name}과(와) 전쟁 중입니다. 우방을 모아야 합니다.`, 'agree', 4));
+    const cl = clashes(s).length;
+    if (cl) out.push(T('clash', `파병 부대가 교전 중입니다(${cl}곳). 지원할지 정하셔야 합니다.`, 'deploy', 5));
+    const rq = openRequests(s).length;
+    if (rq) out.push(T('dreq', `파병 요청 ${rq}건이 들어와 있습니다. 받으면 호감과 은혜가 쌓입니다.`, 'deploy', 3));
+    const tr = deployOf(s).list.filter((x) => tired(s, x)).length;
+    if (tr) out.push(T('tired', `오래 머문 파병 부대 ${tr}곳이 지쳤습니다. 교대가 필요합니다.`, 'deploy', 3));
     out.push(T('isle', '분쟁 지역 영향력을 챙기면 다투는 나라를 앞설 수 있습니다.', 'isle', 1));
     out.push(T('i-nat', '다른 나라 정보를 한번 훑어보시죠.', 'nations', 0), T('i-agree', '호감을 쌓아 두면 협정이 쉬워집니다.', 'agree', 0), T('i-mofa', '정상회담 일정을 챙겨 보시죠.', 'mofa', 0));
   } else if (f === 'society') {
@@ -72,6 +81,8 @@ export function adviceTips(s: GameState, f: AdviceField): Tip[] {
     if (!(c.event && s.worldMs < c.event.endMs)) out.push(T('event', '열려 있는 문화 행사가 없습니다.', 'event', 1.5));
     out.push(T('i-tour', '관광 코스를 늘리면 관광 수입이 들어옵니다.', 'tour', 0), T('i-world', '우리 문화가 어디까지 퍼졌는지 보시죠.', 'world', 0), T('i-venue', '문화 시설 별을 하나씩 올려 두시죠.', 'venue', 0));
   } else {
+    const rk = riskLevel(s);
+    if (rk.stage >= 1) out.push(T('risk', `경제 경보 '${STAGES[rk.stage]}' 단계입니다. ${RISKS[rk.top].icon}${RISKS[rk.top].name} 압력이 ${Math.round(rk.v)}까지 올랐습니다.`, 'risk', [0, 2.5, 4, 6, 8][rk.stage]));
     if (s.economy.chore && s.worldMs >= s.economy.chore.endMs) out.push(T('chore', '끝난 시설 공사가 있습니다. 확인해 주세요.', 'facall', 4));
     if (busyProjects(s).some(([, p]) => p.endMs <= s.worldMs)) out.push(T('proj', '국가 사업 하나가 끝났습니다.', 'proj', 4));
     if (!s.economy.chore) out.push(T('idlefac', '쉬는 공사 인력이 있습니다. 산업 시설을 올리시죠.', 'ind', 2.5));
@@ -130,57 +141,99 @@ export function RecCards({ state, apply, field, go }: { state: GameState; apply:
 export function AdviceBar(props: { state: GameState; apply: (f: (s: GameState) => GameState) => void; field: AdviceField; go: (tab: string) => void }) {
   return (
     <>
-      <RecCards {...props} />
-      <TipBar {...props} />
+      <BriefCard {...props} />
     </>
   );
 }
 
-function TipBar({ state, apply, field, go }: { state: GameState; apply: (f: (s: GameState) => GameState) => void; field: AdviceField; go: (tab: string) => void }) {
-  const [open, setOpen] = useState(false);
-  const a = advisorOf(state, field);
-  if (!a)
-    return (
-      <p className="advice-bar empty small muted">
-        💬 {NAME[field]} 담당 장관·참모가 없어요. 개인 → 인재·대통령실에서 앉히면 조언해 줘요.
-      </p>
-    );
-  const acc = adviceAccuracy(a);
-  const tips = pickAdvice(adviceTips(state, field), acc, adviceSeed(state, field, a.p.id));
-  const ok = canFollow(state, field);
+/** 11-29 대장 요청: 장관 현안 보고 — 급한 정도 */
+export type Urg = 'urgent' | 'high' | 'info';
+export const URG: Record<Urg, { icon: string; name: string }> = { urgent: { icon: '🔴', name: '긴급' }, high: { icon: '🟠', name: '중요' }, info: { icon: '🟢', name: '참고' } };
+export const urgOf = (w: number): Urg => (w >= 5 ? 'urgent' : w >= 3 ? 'high' : 'info');
+export type Issue = Tip & { urg: Urg };
+/** 지금 챙길 현안(진짜 급한 일만), 급한 순 */
+export function issuesOf(s: GameState, f: AdviceField): Issue[] {
+  return adviceTips(s, f)
+    .filter((t) => t.weight > 0)
+    .sort((a, b) => b.weight - a.weight)
+    .map((t) => ({ ...t, urg: urgOf(t.weight) }));
+}
+export function issueCount(s: GameState, f: AdviceField): Record<Urg, number> {
+  const c: Record<Urg, number> = { urgent: 0, high: 0, info: 0 };
+  for (const i of issuesOf(s, f)) c[i.urg]++;
+  return c;
+}
+
+/** 현안 목록 줄(화면 위 카드·추천 창이 같이 씀) */
+export function IssueList({ list, onGo, max }: { list: Issue[]; onGo: (t: Issue) => void; max?: number }) {
+  const v = max ? list.slice(0, max) : list;
+  if (!v.length) return <p className="brief-none small muted">지금은 급한 현안이 없습니다. 평소대로 운영하시면 됩니다.</p>;
   return (
-    <div className={`advice-bar ${open ? 'open' : ''}`}>
-      <button className="advice-head" onClick={() => setOpen(!open)}>
-        <PersonFace p={a.p} size={24} />
-        <span className="advice-line">
+    <div className="brief-list">
+      {v.map((t, i) => (
+        <div key={t.id} className={`brief-item u-${t.urg}`}>
+          <span className="brief-n">{i + 1}</span>
+          <span className="brief-tag">
+            {URG[t.urg].icon}
+            {URG[t.urg].name}
+          </span>
+          <span className="brief-txt">{t.text}</span>
+          <button className={t.urg === 'info' ? 'btn-info' : 'btn-go'} onClick={() => onGo(t)}>
+            바로가기
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** 화면 맨 위 장관 현안 보고 카드(눈에 띄게, 급한 순, 바로가기) */
+function BriefCard({ state, apply, field, go }: { state: GameState; apply: (f: (s: GameState) => GameState) => void; field: AdviceField; go: (tab: string) => void }) {
+  const list = issuesOf(state, field);
+  const hasHot = list.some((t) => t.urg !== 'info');
+  const [open, setOpen] = useState<boolean | null>(null);
+  const [sheet, setSheet] = useState(false);
+  const shown = open ?? hasHot;
+  const a = advisorOf(state, field);
+  const c = { urgent: 0, high: 0, info: 0 } as Record<Urg, number>;
+  for (const t of list) c[t.urg]++;
+  const top = list[0]?.urg ?? 'none';
+  const follow = (t: Issue) => {
+    if (a && canFollow(state, field)) apply((s) => followAdvice(s, field, a.p.id, true));
+    setOpen(false);
+    go(t.tab);
+  };
+  return (
+    <div className={`brief-card top-${top} ${shown ? 'open' : ''}`}>
+      <button className="brief-head" onClick={() => setOpen(!shown)}>
+        <span className="brief-face">{a ? <PersonFace p={a.p} size={40} /> : <span className="brief-noface">?</span>}</span>
+        <span className="brief-who">
+          <b>📋 {a ? `${a.where} ${a.p.name}` : `${NAME[field]} 비서실`} 현안 보고</b>
           <small>
-            {a.where} {a.p.name} · 정확도 {Math.round(acc * 100)}%
+            {list.length ? `${list.length}건 · 급한 순` : '급한 현안 없음'}
+            {a ? ` · 정확도 ${Math.round(adviceAccuracy(a) * 100)}%` : ' · 장관을 앉히면 더 정확해요'}
           </small>
-          <b>{tips[0] ? tone(a.p.trait, tips[0].text) : '특별히 드릴 말씀은 없습니다.'}</b>
+          {!shown && list[0] && <span className="brief-peek">{URG[list[0].urg].icon} {a ? tone(a.p.trait, list[0].text) : list[0].text}</span>}
         </span>
-        <span className="muted">{open ? '▴' : `▾ ${tips.length}`}</span>
+        <span className="brief-counts">
+          {c.urgent > 0 && <i className="u-urgent">🔴{c.urgent}</i>}
+          {c.high > 0 && <i className="u-high">🟠{c.high}</i>}
+          {c.info > 0 && <i className="u-info">🟢{c.info}</i>}
+          <em>{shown ? '접기 ▴' : '펼치기 ▾'}</em>
+        </span>
       </button>
-      {open && (
-        <div className="advice-list">
-          {tips.map((t, i) => (
-            <div key={t.id} className="advice-card">
-              <span className="advice-n">{i + 1}</span>
-              <small>{i === 0 ? tone(a.p.trait, t.text) : t.text}</small>
-              <button
-                onClick={() => {
-                  if (ok) apply((s) => followAdvice(s, field, a.p.id, t.right));
-                  go(t.tab);
-                }}
-              >
-                따르기 →
-              </button>
-            </div>
-          ))}
-          <p className="small muted" style={{ margin: 0 }}>
-            {ok ? '조언을 따르면 충성 +2(분야마다 1시간에 한 번).' : '이번 시간에는 이미 조언을 따랐어요.'} 자리 적합도가 높은 사람일수록 진짜 급한 일을 짚어요.
-          </p>
+      {shown && (
+        <div className="brief-body">
+          <IssueList list={list} onGo={follow} max={4} />
+          <div className="brief-foot">
+            <small className="muted">{canFollow(state, field) ? '보고를 따라가면 장관 충성 +2' : '이번 시간에는 이미 보고를 따랐어요'}</small>
+            <button className="btn-info" onClick={() => setSheet(true)}>
+              📋 전체 보고·추천 보기
+            </button>
+          </div>
         </div>
       )}
+      {sheet && <RecommendSheet state={state} field={field} apply={apply} onGo={go} onClose={() => setSheet(false)} />}
     </div>
   );
 }

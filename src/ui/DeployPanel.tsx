@@ -231,9 +231,9 @@ export function DeployPanel({ state, actions, go }: ScreenProps) {
                   ? '🛡️ 임무 중'
                   : `🛡️ 주둔 중 · 방어 +${Math.round(((help[x.to] ?? 1) - 1) * 100)}%`;
             return (
-              <div key={x.id} className="row" style={{ gap: 8, marginTop: 6, alignItems: 'center' }}>
-                <span style={{ fontSize: 20 }}>{FLAG[x.to] ?? regionById(x.to)?.icon}</span>
-                <span style={{ flex: 1 }}>
+              <div key={x.id} className="dep-row">
+                <span className="dep-flag">{FLAG[x.to] ?? regionById(x.to)?.icon}</span>
+                <span className="dep-info">
                   <b>{placeName(x.to)}</b>{' '}
                   <small className="muted">
                     {Object.entries(x.units)
@@ -255,8 +255,10 @@ export function DeployPanel({ state, actions, go }: ScreenProps) {
                     {!x.to.startsWith('r-') && ` · 은혜 ${oweOf(state, x.to)}/${OWE_MAX}(살 때 −${oweOf(state, x.to)}%) · 전쟁 끝나면 재건 계약 약 ${rebuildValue(state, x.to).toLocaleString('ko-KR')}`}
                   </small>
                 </span>
-                {(x.returnMs || state.worldMs < x.arriveMs) && <BoostBar state={state} apply={actions.apply} target={{ kind: 'deploy', id: x.id }} compact />}
-                {!x.returnMs && <button onClick={() => actions.apply((s) => recallTroops(s, x.id))}>불러들이기</button>}
+                <span className="dep-acts">
+                  {(x.returnMs || state.worldMs < x.arriveMs) && <BoostBar state={state} apply={actions.apply} target={{ kind: 'deploy', id: x.id }} compact />}
+                  {!x.returnMs && <button onClick={() => actions.apply((s) => recallTroops(s, x.id))}>불러들이기</button>}
+                </span>
               </div>
             );
           })}
