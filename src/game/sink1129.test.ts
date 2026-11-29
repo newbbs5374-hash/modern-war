@@ -1,13 +1,13 @@
 // 11-29 고과금 밸런스: 루비 쓰는 곳(대전투 4번 1.5배 · 여론전 · 긴급 돌봄 · 경제 조치 대기 없애기)
 import { describe, expect, it } from 'vitest';
-import { newGame } from './state';
+import { newGame, type GameState } from './state';
 import { goalsOf, rubyOf } from './goals';
 import { grandExtraRuby } from './balance';
 import { buyCb, canBuyCb, cbBuyPrice, ladderOf, CB_BUY_MAX } from './ladder';
 import * as L from './landAdmin';
 import * as R from './econRisk';
 
-const withRuby = <T extends ReturnType<typeof newGame>>(s: T, r: number) => ({ ...s, goals: { ...goalsOf(s), ruby: r } });
+const withRuby = (s: GameState, r: number): GameState => ({ ...s, goals: { ...goalsOf(s), ruby: r } });
 
 describe('루비 쓰는 곳(11-29)', { timeout: 60000 }, () => {
   it('대전투 추가는 살 때마다 1.5배', () => {

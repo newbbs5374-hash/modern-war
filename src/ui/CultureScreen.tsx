@@ -24,7 +24,7 @@ import {
   COURSES, CREATE_HOURS, GRADES, STAR_KINDS, STAR_MAX, THEME_MIN, THEME_MULT, VISITORS_PER_TOUR, starKindById, workKindById, type CourseId,
 } from '../data/culture';
 import {
-  aiStars, addWork, canAddWork, canHost, canPact, canUpgrade, cultureLines, cultureOf, culturePerHour, cultureProgress, cultureWinLeft,
+  aiStars, addWork, canAddWork, canHost, canRushHost, rushHost, rushHostPrice, rushHostToday, canPact, canUpgrade, cultureLines, cultureOf, culturePerHour, cultureProgress, cultureWinLeft,
   endPact, hostEvent, signPact, tourismPerHour, upgradeCost, upgradeVenue, workSlots, TOUR_INCOME,
   baseTourism, canCreate, canOpenCourse, canRecruit, recruitMoney, starVenueOk, talentShort, closeCourse, courseBonus, courseSlots, coursesOf, gradeOdds, nextStarCost, nextStarName, nextWorkCost,
   ABROAD_COST, ABROAD_HOURS, ABROAD_SPREAD, canSendAbroad, isAbroad, sendAbroad, openCourse, recruitStar, starLevel, starsOf, startCreate, talentPerHour, themeDone, workInfo, worksPower, type CultureStar,
@@ -667,7 +667,11 @@ function EventModal({ state, actions, id, onClose }: Pick<ScreenProps, 'state' |
       icon={e.icon}
       onClose={onClose}
       footer={
-        <button
+        !canRushHost(state, id) ? (
+          <button className="wide gold" onClick={() => actions.apply((s) => rushHost(s, id))}>
+            💎{rushHostPrice(rushHostToday(state))}로 준비 바로 끝내기 <small>(오늘 {rushHostToday(state)}/2)</small>
+          </button>
+        ) : <button
           className="wide primary"
           disabled={!!why}
           onClick={() => {
