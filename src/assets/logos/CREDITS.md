@@ -71,3 +71,23 @@
 | 자포리자 | [Flag of Zaporizhzhia(2022).png](https://commons.wikimedia.org/wiki/File:Flag_of_Zaporizhzhia(2022).png) | Public domain | CuboidalBrake06 |
 | 빈니차 | [Coat of Arms of Vinnytsia.svg](https://commons.wikimedia.org/wiki/File:Coat_of_Arms_of_Vinnytsia.svg) | Public domain | UP9 |
 | 나선 | [Flag of Rason.png](https://commons.wikimedia.org/wiki/File:Flag_of_Rason.png) | Public domain | Unknown |
+| 수원 | [Flag of Suwon (2022).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Suwon_(2022).svg) | Public domain | Suwon City |
+| 고양 | [Flag of Goyang.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Goyang.svg) | Public domain | Goyang City Government |
+| 성남 | [Flag of Seongnam.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Seongnam.svg) | Public domain | Seongnam City Government |
+| 화성 | [Flag of Hwaseong.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Hwaseong.svg) | Public domain | Hwaseong City Government |
+| 청주 | [Cheongju City logo.png](https://commons.wikimedia.org/wiki/File:Cheongju_City_logo.png) | Public domain | the Government of Cheongju |
+| 창원 | [Flag of Changwon.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Changwon.svg) | Public domain | Changwon City Government |
+| 평택 | [Flag of Pyeongtaek.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Pyeongtaek.svg) | Public domain | Pyeongtaek City Government |
+| 파주 | [Flag of Paju.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Paju.svg) | Public domain | Paju City Government |
+| 춘천 | [Flag of Chuncheon.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Chuncheon.svg) | Public domain | Chuncheon City Government |
+| 원주 | [Flag of Wonju.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Wonju.svg) | Public domain | Wonju City Government |
+| 속초 | [Flag of Sokcho.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Sokcho.svg) | Public domain | Sokcho City Government |
+| 충주 | [Flag of Chungju.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Chungju.svg) | Public domain | Chungju City Government |
+| 세종 | [Seal of Sejong City, South Korea.svg](https://commons.wikimedia.org/wiki/File:Seal_of_Sejong_City,_South_Korea.svg) | Public domain | Sejong Special Self-Governing City Government |
+| 서산 | [Flag of Seosan.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Seosan.svg) | Public domain | Seosan City Government |
+| 목포 | [Flag of Mokpo.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Mokpo.svg) | Public domain | Mukpo City Government |
+| 포항 | [Flag of Pohang.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Pohang.svg) | Public domain | Pohang City Government |
+| 안동 | [Flag of Andong.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Andong.svg) | Public domain | Andong City Government |
+| 구미 | [Gumi Logo.png](https://commons.wikimedia.org/wiki/File:Gumi_Logo.png) | Public domain | © gumi Inc. |
+| 거제 | [Flag of Geoje.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Geoje.svg) | Public domain | Geoje City Government |
+| 서귀포 | [Flag of Seogwipo (2006).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Seogwipo_(2006).svg) | Public domain | Seogwipo City Government |
