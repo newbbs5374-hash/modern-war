@@ -69,6 +69,9 @@ export function LandPanel({ state: s, actions }: ScreenProps) {
               하루 {L.roundsPerDay(s)}번 돌봄 · 본부 {L.hqCount(s)}/{L.hqMax(s)} · 도시 {total}곳 · 처리 {l.done}건 · 다음 {timeLeft(Math.max(0, l.nextMs - s.worldMs))}
             </small>
             <PickPerson s={s} value={l.minister} label="장관" onPick={(id) => apply((x) => L.setMinister(x, id))} />
+            <button className="small gold" disabled={!!L.canRush(s)} title={L.canRush(s) ?? ''} onClick={() => apply(L.rush)}>
+              ⚡ 긴급 돌봄 지금 한 번 더 <small>{L.canRush(s) ?? `💎${L.rushPrice(L.rushToday(s))} (오늘 ${L.rushToday(s)}/${L.RUSH_MAX})`}</small>
+            </button>
           </div>
         </div>
         <div className="land-budget">

@@ -5,7 +5,7 @@ import { skip } from '../game/state';
 import { countryById } from '../data/world';
 import { approvalOf } from '../game/approval';
 import { TEST_MODE } from '../game/balance';
-import { APPROVAL_NEED, CB_NEED, LEVELS, PREPS, STEPS, canMobilize, canStep, cbOf, cbRows, doStep, levelOf, mobOf, mobilize, skipSummary, standDown, stepCost } from '../game/ladder';
+import { APPROVAL_NEED, CB_BUY, CB_BUY_MAX, CB_NEED, LEVELS, buyCb, canBuyCb, cbBuyPrice, cbBuyToday, PREPS, STEPS, canMobilize, canStep, cbOf, cbRows, doStep, levelOf, mobOf, mobilize, skipSummary, standDown, stepCost } from '../game/ladder';
 import { lordOf } from '../game/surrender';
 import { relationOf } from '../game/world';
 
@@ -58,6 +58,10 @@ export function LadderBox({ state, id, applyWith, onMsg }: { state: GameState; i
                 </button>
               );
             })}
+            <button className="mini gold" disabled={!!canBuyCb(state, id)} title={canBuyCb(state, id) ?? ''} onClick={() => run((s) => buyCb(s, id))}>
+              📢 여론전
+              <small>{canBuyCb(state, id) ?? `💎${cbBuyPrice(cbBuyToday(state))} · 명분 +${CB_BUY} (오늘 ${cbBuyToday(state)}/${CB_BUY_MAX})`}</small>
+            </button>
           </div>
           {mine ? (
             <div className="ladder-mob">

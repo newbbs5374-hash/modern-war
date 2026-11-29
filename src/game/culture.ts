@@ -65,6 +65,8 @@ export interface CultureState {
   event: CultureEventRun | null;
   /** 행사 → 다시 열 수 있는 시각 */
   cool: Partial<Record<CultureEventId, number>>;
+  /** 11-29 💎 행사 준비 끝내기 오늘 횟수 */
+  rush?: { day: number; n: number };
   /** 문화 교류 협약을 맺은 나라 */
   pacts: string[];
   /** 문화 승리 조건을 채운 시각 */
@@ -472,6 +474,30 @@ export function canHost(s: GameState, id: CultureEventId, target?: string): stri
   }
   if (treasury(s) < d.money) return `나라 예산 ${d.money.toLocaleString('ko-KR')} 필요`;
   return null;
+}
+/** 11-29 고과금 밸런스: 💎로 행사 다시 열기 대기 없애기(하루 2번, 30 → 45) */
+export const RUSH_HOST_MAX = 2;
+export const rushHostPrice = (n: number) => Math.round(30 * Math.pow(1.5, n));
+export const rushHostToday = (s: GameState) => {
+  const r = cultureOf(s).rush;
+  return r && r.day === Math.floor(s.worldMs / (24 * H)) ? r.n : 0;
+};
+export function canRushHost(s: GameState, id: CultureEventId): string | null {
+  if ((cultureOf(s).cool[id] ?? 0) <= s.worldMs) return '기다릴 필요가 없어요';
+  const n = rushHostToday(s);
+  if (n >= RUSH_HOST_MAX) return `오늘 ${RUSH_HOST_MAX}번 다 했어요`;
+  if ((s.goals?.ruby ?? 0) < rushHostPrice(n)) return `루비 ${rushHostPrice(n)} 필요`;
+  return null;
+}
+export function rushHost(s: GameState, id: CultureEventId): GameState {
+  if (canRushHost(s, id)) return s;
+  const n = rushHostToday(s);
+  const g = s.goals!;
+  const ns: GameState = { ...s, goals: { ...g, ruby: g.ruby - rushHostPrice(n) } };
+  return withC(ns, (c) => {
+    delete c.cool[id];
+    c.rush = { day: Math.floor(s.worldMs / (24 * H)), n: n + 1 };
+  });
 }
 export function hostEvent(s: GameState, id: CultureEventId, target?: string): GameState {
   if (canHost(s, id, target)) return s;

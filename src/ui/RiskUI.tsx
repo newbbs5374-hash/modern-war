@@ -97,6 +97,15 @@ export function RiskPanel({ state: s, actions }: ScreenProps) {
           {shown.map((a) => {
             const why = R.canAct(s, a.id);
             const cost = R.actCost(s, a);
+            if (why && !R.canRush(s, a.id))
+              return (
+                <button key={a.id} className="risk-act gold" onClick={() => apply((x) => R.rushAct(x, a.id))}>
+                  <b>
+                    {a.icon} {a.name}
+                  </b>
+                  <small>💎{R.rushPrice(R.rushToday(s))}로 대기 없애기 (오늘 {R.rushToday(s)}/{R.RUSH_MAX})</small>
+                </button>
+              );
             return (
               <button
                 key={a.id}
