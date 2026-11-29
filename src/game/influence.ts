@@ -18,6 +18,7 @@ import { secretInfluence } from './secretGoals';
 import { proxyInfluence } from './proxy';
 import { brinkInfluence } from './brink';
 import { refInfluence } from './refugees';
+import { riskInfluence } from './econRisk';
 
 const H = 3600e3;
 export type InfBranch = 'mil' | 'eco' | 'dip' | 'cul' | 'sci';
@@ -48,6 +49,8 @@ export function infBonusRows(s: GameState, id: string): Array<[string, number]> 
     if (px) rows.push(['🎭 대리전 승리', px]);
     const bk = brinkInfluence(s);
     if (bk) rows.push([bk > 0 ? '☢️ 벼랑끝 위기 승리' : '🏳️ 벼랑끝에서 물러섬', bk]);
+    const ek = riskInfluence(s);
+    if (ek) rows.push(['📈 경제 위기 없이 30일', ek]);
     const rf = refInfluence(s);
     if (rf) rows.push(['🫂 난민 수용', rf]);
   }

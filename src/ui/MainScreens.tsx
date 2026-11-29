@@ -33,6 +33,7 @@ import { Tabs, useTab, type TabDef } from './kit';
 import { FieldBar } from './PresUI';
 import { PolicyPanel } from './PolicyPanel';
 import { LandPanel } from './LandUI';
+import { RiskPanel, riskBadge } from './RiskUI';
 import { landOf } from '../game/landAdmin';
 const landBadge = (s: import('../game/state').GameState) => (landOf(s).exc.length || null);
 import type { DefenseTab, EconomyTab, PersonalTab, SocietyTab } from './nav';
@@ -264,6 +265,7 @@ export function economyTabs(props: ScreenProps): TabDef<EconomyTab>[] {
   return artTabs('economy', [
     { id: 'vault', label: '금고', icon: '💰' },
     { id: 'macro', label: '경기', icon: '📈', badge: props.state.polity?.econ.crisis || (props.state.polity && (overheat(props.state).hoursLeft ?? 99) < 6) ? '!' : null },
+    { id: 'risk', label: '경제 위기', icon: '🚨', badge: riskBadge(props.state) },
     { id: 'tax', label: '예산·세금', icon: '📊' },
     { id: 'res', label: '자원', icon: '⛏️' },
     { id: 'ind', label: '산업 시설', icon: '🏭', badge: choreIn(props, ECONOMY_BUILDINGS) ? '!' : null },
@@ -295,6 +297,7 @@ export function EconomyScreen(props: ScreenProps) {
         </>
       )}
       {tab === 'macro' && <MacroPanel {...props} />}
+      {tab === 'risk' && <RiskPanel {...props} />}
       {tab === 'res' && <ResourcePanel {...props} />}
       {tab === 'ind' && (
         <>
