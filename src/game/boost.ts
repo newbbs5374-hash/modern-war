@@ -125,7 +125,7 @@ export const boostsAffordable = (s: GameState) => boostsOf(s) + Math.floor(rubyO
 export const isGrandBoost = (s: GameState, t: BoostTarget) => t.kind === 'grand' || (t.kind === 'mission' && s.officer.active?.kind === '대전투');
 /** 오늘 대전투에 더 쓸 수 있는 가속권(상한 없는 가속이면 Infinity) */
 export function boostCapLeft(s: GameState, t: BoostTarget): number {
-  if (!isGrandBoost(s, t)) return Infinity;
+  if (!isGrandBoost(s, t) || TEST_MODE.noBoostCap) return Infinity;
   const g = s.officer.grandBoost;
   const used = g && g.key === Math.floor(s.worldMs / DAY_MS) ? g.n : 0;
   return Math.max(0, GRAND_BOOST_PER_DAY - used);
