@@ -10,7 +10,8 @@ import { CITY_DEFENSE_MAX } from '../game/balance';
 import { FLAG_DEF } from './flag';
 import { CITY_LANDMARK, LAND_ART, fieldArt } from './fieldArt';
 import type { WorldState } from '../game/world';
-import { homeTerrain } from './homeTerrain';
+import { homeAnnex, homeTerrain } from './homeTerrain';
+import worldMapImg from '../assets/world/world-map.webp';
 import { WEATHER_ICON, weatherAt } from '../game/weather';
 import { landOwners } from '../game/territory';
 import { COUNTRY_COLORS } from './WorldMap';
@@ -110,14 +111,26 @@ export function HomeLand(props: {
   const geo = useHomeGeo(countryId);
   // 11-25 실제 위성 바탕·정밀 해안선·바다 깊이·해 방향 그림자(없으면 예전 그림 바닥)
   const sat = useHomeSat(countryId);
-  const vw = homeTerrain(countryId).view;
+  // 11-29 대장 요청: 도시를 모두 정복한 이웃 나라(예: 북한)는 본부 지도에서 우리 땅으로 합쳐 그림(나라 경계 없이 시·도 경계만, 화면도 그만큼 넓게)
+  const capC = CITIES.find((c) => c.home === countryId && c.capital);
+  const mergedIds = occView
+    ? []
+    : [...new Set(CITIES.filter((c) => c.home !== countryId && world.owner[c.id] === countryId).map((c) => c.home))]
+        .filter((k) => CITIES.every((c) => c.home !== k || world.owner[c.id] === countryId))
+        // 바로 옆 나라만(그 나라 수도가 우리 수도에서 10도 안)
+        .filter((k) => {
+          const kc = CITIES.find((c) => c.home === k && c.capital);
+          return !!capC && !!kc && Math.hypot(kc.x - capC.x, kc.y - capC.y) < 60;
+        })
+        .sort();
+  const vw = homeTerrain(countryId, mergedIds).view;
   const worldT = `translate(${(-vw.tx * vw.s).toFixed(2)},${(-vw.ty * vw.s).toFixed(2)}) scale(${vw.s.toFixed(4)})`;
   const imgRect = boundsRect(countryId);
   const nightImg = homeImg('night', countryId);
   const reliefImg = homeImg('relief', countryId);
   const r = rng(hash(countryId));
   // 땅 = 수도 둘레 실제 해안선(homeTerrain.ts)
-  const terrain = homeTerrain(countryId);
+  const terrain = homeTerrain(countryId, mergedIds);
   // 정밀 해안선(세계 좌표) → 본부 좌표. 없으면 예전 해안선
   const coastH = useMemo(
     () =>
@@ -130,8 +143,15 @@ export function HomeLand(props: {
   const flag = FLAG_DEF[countryId];
   const mine = flag?.color ?? '#3b82f6';
   // 본부 지도 = 우리나라 전체(11/24 대장 결정 2안). 내 도시 모두 실제 위치, 수도가 맨 앞
-  const homeCities = CITIES.filter((c) => c.home === countryId).sort((a, b) => Number(b.capital) - Number(a.capital));
-  const pos = (i: number): [number, number] => terrain.cityPos[homeCities[i].id];
+  const merged = mergedIds.map((k) => homeAnnex(countryId, k, mergedIds));
+  const allPos: Record<string, [number, number]> = Object.assign({}, terrain.cityPos, ...merged.map((a) => a.cityPos));
+  const allProvs = [...terrain.provs, ...merged.flatMap((a) => a.provs)];
+  const allInner = [terrain.inner, ...merged.map((a) => a.inner)].join('');
+  const homeCities = [
+    ...CITIES.filter((c) => c.home === countryId).sort((a, b) => Number(b.capital) - Number(a.capital)),
+    ...CITIES.filter((c) => c.home !== countryId && merged.some((a) => a.cityPos[c.id])).map((c) => ({ ...c, capital: false })),
+  ];
+  const pos = (i: number): [number, number] => allPos[homeCities[i].id];
   const CAP: [number, number] = pos(0);
   /** 도시 크기(건물 무리 배율): 수도 0.5, 다른 도시 0.34 */
   const citySc = (i: number) => (homeCities[i].capital ? 0.5 : 0.34);
@@ -142,8 +162,6 @@ export function HomeLand(props: {
   // 랜드마크 그림(있을 때만). 공용 수도 랜드마크는 내 나라 본부에서만
   const art = { landmark: occView ? null : fieldArt(LAND_ART.landmark) };
   const lands = landOwners(world);
-  // 도 이름: 화면에서 넓은 도만, 도시 자리와 가까우면 뺌
-  const provLabels = terrain.provs.filter((p) => p.a > 700 && p.x > 0 && p.x < W && p.y > 0 && p.y < H && !Object.values(terrain.cityPos).some(([cx, cy]) => Math.hypot(cx - p.x, cy - p.y) < 30) && !terrain.marks.some((m) => Math.hypot(m.x - p.x, m.y - p.y) < 24));
   const status = homeCities.map((c): CityStatus => (occView && world.owner[c.id] === viewer ? '평화' : cityStatus(c, world, countryId, atWar)));
   const [moving] = useMapMotion();
   const [night, setNight] = useState(() => nightLevel(dayMode));
@@ -234,8 +252,9 @@ export function HomeLand(props: {
   const fix = (x: number, y: number) => (inv === 1 ? undefined : `translate(${x},${y}) scale(${inv.toFixed(4)}) translate(${-x},${-y})`);
   // 도시 이름이 화면에서 겹치면 작은 도시 이름은 숨김(점은 남김, 확대하면 다시 보임). 수도·큰 도시 먼저
   const hideName = new Set<string>();
+  const cityRects: Array<[number, number, number, number]> = [];
   {
-    const placed: Array<[number, number, number, number]> = [];
+    const placed = cityRects;
     const order = homeCities.map((c, i) => ({ c, i })).sort((a, b) => Number(b.c.capital) - Number(a.c.capital) || a.i - b.i);
     for (const { c, i } of order) {
       const [x, y] = pos(i);
@@ -245,6 +264,29 @@ export function HomeLand(props: {
       const r: [number, number, number, number] = [sx - w / 2, sy - 7, sx + w / 2, sy + 6];
       if (!c.capital && placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) hideName.add(c.id);
       else placed.push(r);
+    }
+  }
+  // 도 이름: 본부는 넓은 도만(도시 자리와 가까우면 뺌), 점령도시 보기는 모든 지역(점령한 곳·남은 곳). 화면에서 서로 겹치면 작은 도부터 뺌
+  const provLabels: Array<(typeof allProvs)[number] & { mine: boolean }> = [];
+  {
+    const placed: Array<[number, number, number, number]> = [...cityRects];
+    const cand = allProvs
+      .filter((p) => {
+        const sx = p.x * view.k + view.x;
+        const sy = p.y * view.k + view.y;
+        if (sx < 0 || sx > W || sy < 0 || sy > H) return false;
+        if (occView) return p.a * view.k * view.k > 120;
+        return p.a > 700 && !Object.values(allPos).some(([cx, cy]) => Math.hypot(cx - p.x, cy - p.y) < 30) && !terrain.marks.some((m) => Math.hypot(m.x - p.x, m.y - p.y) < 24);
+      })
+      .sort((a, b) => b.a - a.a);
+    for (const p of cand) {
+      const sx = p.x * view.k + view.x;
+      const sy = p.y * view.k + view.y;
+      const w = p.name.length * 9 + 4;
+      const r: [number, number, number, number] = [sx - w / 2, sy - 8, sx + w / 2, sy + 3];
+      if (placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) continue;
+      placed.push(r);
+      provLabels.push({ ...p, mine: occView && lands[p.id] === viewer });
     }
   }
   const nightOn = night > 0.05;
@@ -354,6 +396,12 @@ export function HomeLand(props: {
           ))}
           {sat && satRect ? (
             <>
+              {/* 11-29 이웃 나라를 합쳐 넓게 볼 때: 위성 사진 범위 밖은 세계지도 바탕(경도 -15~330, 위도 80~-56)으로 메움 */}
+              {merged.length > 0 && (
+                <g transform={worldT} pointerEvents="none">
+                  <image href={worldMapImg} x={0} y={0} width={345 * 6} height={136 * 6} preserveAspectRatio="none" />
+                </g>
+              )}
               {/* 11-25 실제 바다 깊이 색(얕은 청록 → 깊은 남색) + 흐르는 물결 */}
               {reliefRect && (
                 <g transform={worldT} pointerEvents="none">
@@ -406,19 +454,11 @@ export function HomeLand(props: {
           )}
             </>
           )}
-          {/* 빼앗긴 도: 점령한 나라 색 + 빗금 */}
-          <defs>
-            <pattern id="home-occ" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-              <rect width="3" height="10" fill="#fff" fillOpacity="0.3" />
-            </pattern>
-          </defs>
+          {/* 빼앗긴 도: 점령한 나라 색(11-29 대장 요청: 빗금 없앰) */}
           {terrain.provs
             .filter((p) => (lands[p.id] ?? countryId) !== countryId)
             .map((p) => (
-              <g key={p.id} pointerEvents="none">
-                <path d={p.d} fill={COUNTRY_COLORS[lands[p.id]] ?? '#ef4444'} fillOpacity={occView && lands[p.id] === viewer ? 0.38 : 0.45} />
-                {!(occView && lands[p.id] === viewer) && <path d={p.d} fill="url(#home-occ)" />}
-              </g>
+              <path key={p.id} d={p.d} fill={COUNTRY_COLORS[lands[p.id]] ?? '#ef4444'} fillOpacity={occView && lands[p.id] === viewer ? 0.38 : 0.45} pointerEvents="none" />
             ))}
           {/* 11-25 대장 요청: 나라·도 윤곽선(흰 점선) 없앰 */}
           {geo ? (
@@ -461,14 +501,14 @@ export function HomeLand(props: {
           )}
 
           {/* 11-29 대장 요청: 행정구역(시·도) 경계선 + 이름(도시 이름과 겹치면 뺌) */}
-          {terrain.inner && (
+          {allInner && (
             <g pointerEvents="none" clipPath={`url(#home-land-${countryId})`}>
-              <path d={terrain.inner} fill="none" stroke="#0b1220" strokeOpacity="0.45" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-              <path d={terrain.inner} fill="none" stroke="#e6eef6" strokeOpacity="0.78" strokeWidth="1.1" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              <path d={allInner} fill="none" stroke="#0b1220" strokeOpacity="0.45" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              <path d={allInner} fill="none" stroke="#e6eef6" strokeOpacity="0.78" strokeWidth="1.1" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             </g>
           )}
           {provLabels.map((p) => (
-            <text key={p.id} x={p.x} y={p.y} transform={fix(p.x, p.y)} textAnchor="middle" className="homeland-prov" pointerEvents="none">
+            <text key={p.id} x={p.x} y={p.y} transform={fix(p.x, p.y)} textAnchor="middle" className={p.mine ? 'homeland-prov mine' : 'homeland-prov'} pointerEvents="none">
               {p.name}
             </text>
           ))}
@@ -596,14 +636,7 @@ export function HomeLand(props: {
           <rect x="0" y="0" width={W} height={H} fill="url(#g-sun)" pointerEvents="none" />
         </g>
       </svg>
-      {wx !== '맑음' && (
-        <div className={`hl-wx hl-wx-${wx === '비' ? 'rain' : wx === '눈' ? 'snow' : 'gray'}`} aria-hidden>
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
-      )}
+      {/* 11-29 대장 요청: 날씨(비·눈 줄무늬) 화면 덮개 없앰 */}
       {dive && <div className="hl-dive" aria-hidden />}
       <div className="map-zoom">
         <button aria-label="확대" onClick={() => setView((v) => zoomAt(W / 2, H / 2, 1.4, v))}>
