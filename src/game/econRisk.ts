@@ -63,6 +63,8 @@ export interface RiskState {
   cool: Record<string, number>;
   /** 11-29 💎 조치 대기 없애기 오늘 횟수 */
   rush?: { day: number; n: number };
+  /** 11-29 💰 긴급 재정 투입 오늘 횟수 */
+  fund?: { day: number; n: number };
   council: Council | null;
   imfUntil: number;
   /** 위기 없이 지낸 시작 시각 */
@@ -166,7 +168,20 @@ export const ACTS: RiskAct[] = [
   { id: 'stock', icon: '📦', name: '자원 비축', for: ['supply'], days: 1, cool: 72, text: '공급망 압력 −20 72시간' },
   { id: 'route', icon: '🧭', name: '무역로 나누기', for: ['supply', 'fx'], days: 1, cool: 96, text: '무역 수지 +8 · 공급망 압력 −15 96시간' },
   { id: 'local', icon: '🏭', name: '국산화 사업', for: ['supply'], days: 3, cool: 168, text: '공급망 압력 −30 7일' },
+  // ── 11-29 대장 추가 요청: 위기가 터진 뒤 회복 조치(터진 위기를 빨리 끝냄) ──
+  { id: 'bailout', icon: '🏦', name: '은행 구제', for: ['bank'], days: 2, cool: 48, text: '은행 건전성 +25 · 금융위기 24시간 단축', need: 'crisis' },
+  { id: 'buyhouse', icon: '🏚️', name: '미분양 매입', for: ['house'], days: 1.5, cool: 48, text: '집값 +8 · 가계 빚 −5 · 집값 붕괴 24시간 단축', need: 'crisis' },
+  { id: 'fxsell', icon: '💱', name: '외환 시장 개입', for: ['fx'], days: 0, cool: 24, text: '외환 보유고 −600 · 환율 −6 · 외환 위기 24시간 단축', need: 'crisis' },
+  { id: 'debtswap', icon: '📜', name: '국채 만기 연장', for: ['debt'], days: 1, cool: 48, text: '국채 금리 −1 · 나라 빚 위기 24시간 단축', need: 'crisis' },
+  { id: 'voucher', icon: '🎟️', name: '생활비 상품권', for: ['cpi'], days: 1.5, cool: 48, text: '물가 −1%p · 지지도 +3 · 물가 폭등 18시간 단축', need: 'crisis' },
+  { id: 'airlift', icon: '✈️', name: '긴급 수입', for: ['supply'], days: 1, cool: 48, text: '공급망 압력 −30 · 공급망 위기 24시간 단축', need: 'crisis' },
+  { id: 'jobs', icon: '👷', name: '공공 일자리', for: ['bank', 'house', 'fx', 'debt', 'cpi', 'supply'], days: 2, cool: 72, text: '성장 +0.3 · 지지도 +2 · 위기 12시간 단축', need: 'crisis' },
+  { id: 'stimulus', icon: '💸', name: '경기 부양 패키지', for: ['bank', 'house', 'fx', 'debt', 'cpi', 'supply'], days: 3, cool: 96, text: '성장 +0.5 · 주가 +80 · 국채 금리 +0.3 · 위기 24시간 단축', need: 'crisis' },
+  { id: 'confid', icon: '📺', name: '신뢰 회복 캠페인', for: ['bank', 'house', 'fx', 'debt', 'cpi', 'supply'], days: 0.2, cool: 24, text: '위기 압력 모두 −5 · 지지도 +1 · 위기 6시간 단축', need: 'crisis' },
+  { id: 'rebound', icon: '🌱', name: '회복 가속', for: ['bank', 'house', 'fx', 'debt', 'cpi', 'supply'], days: 1, cool: 72, text: '위기 압력 모두 −8 · 성장 +0.3(72시간에 걸쳐)' },
 ];
+/** 회복 조치가 줄이는 위기 시간(시간) */
+const SHORTEN: Record<string, number> = { bailout: 24, buyhouse: 24, fxsell: 24, debtswap: 24, voucher: 18, airlift: 24, jobs: 12, stimulus: 24, confid: 6 };
 export const actById = (id: string) => ACTS.find((a) => a.id === id)!;
 const income = (s: GameState) => Math.max(1, budgetPerDay(s, s.player.countryId));
 export const actCost = (s: GameState, a: RiskAct) => Math.round(income(s) * a.days);
@@ -181,6 +196,11 @@ export function canAct(s: GameState, id: string): string | null {
   if ((r.cool[id] ?? 0) > s.worldMs) return '다시 쓰려면 기다려야 해요';
   if (a.need === 'ally' && !hasAlly(s)) return '연합국이 있어야 해요';
   if (a.need === 'oil' && (s.economy.stock.석유 ?? 0) < 20) return '석유 20개 필요';
+  if (a.need === 'crisis') {
+    if (!r.active) return '위기가 터졌을 때 쓰는 회복 조치예요';
+    if (!a.for.includes(r.active.kind)) return `${a.for.map((k) => RISKS[k].name).join('·')} 때 써요`;
+  }
+  if (id === 'fxsell' && r.fxRes < 800) return '외환 보유고가 모자라요';
   if (s.nations[s.player.countryId].treasury < actCost(s, a)) return '나라 예산이 모자라요';
   return null;
 }
@@ -289,7 +309,45 @@ export function doAct(s: GameState, id: string): GameState {
     case 'local':
       fx.push({ k: 'p_supply', v: -30 * m, untilMs: until(168), why });
       break;
+    case 'bailout':
+      r.bank = Math.min(100, r.bank + 25 * m);
+      break;
+    case 'buyhouse':
+      ns = nudgeEcon(ns, { house: 8 * m });
+      r.debt -= 5 * m;
+      break;
+    case 'fxsell':
+      r.fxRes -= 600;
+      ns = nudgeEcon(ns, { fx: -6 * m });
+      break;
+    case 'debtswap':
+      r.bondY -= 1 * m;
+      break;
+    case 'voucher':
+      ns = nudgeEcon(ns, { cpi: -1 * m });
+      ns = addPresMod(ns, why, 3, 48);
+      break;
+    case 'airlift':
+      r.p.supply = Math.max(0, r.p.supply - 30 * m);
+      break;
+    case 'jobs':
+      ns = nudgeEcon(ns, { growth: 0.3 * m });
+      ns = addPresMod(ns, why, 2, 48);
+      break;
+    case 'stimulus':
+      ns = nudgeEcon(ns, { growth: 0.5 * m, stock: 80 * m });
+      r.bondY += 0.3;
+      break;
+    case 'confid':
+      for (const k of RISK_IDS) r.p[k] = Math.max(0, r.p[k] - 5 * m);
+      ns = addPresMod(ns, why, 1, 24);
+      break;
+    case 'rebound':
+      for (const k of RISK_IDS) r.p[k] = Math.max(0, r.p[k] - 8 * m);
+      fx.push({ k: 'growth', v: 0.3 / 72, untilMs: until(72), why });
+      break;
   }
+  if (SHORTEN[id] && r.active) r.active = { ...r.active, untilMs: Math.max(ns.worldMs + H, r.active.untilMs - SHORTEN[id] * m * H) };
   // 위 nudge·addPresMod가 risk를 건드리지 않으므로 r을 그대로 씀
   r = { ...r, fx: [...r.fx.filter((f) => f.untilMs > ns.worldMs), ...fx], cool: { ...r.cool, [id]: ns.worldMs + a.cool * H }, log: [`${why}`, ...r.log].slice(0, 30) };
   return { ...ns, risk: r };
@@ -304,6 +362,56 @@ const budgetActs = (s: GameState) => {
   if (live('taxup', 72)) v += 0.05;
   return v;
 };
+
+/* ───────── 11-29 💰 긴급 재정 투입(나라 예산으로 빠르게 회복) ───────── */
+/** 하루 수입의 몇 일치를 쏟아붓나 */
+export const FUND_DAYS = [1, 2, 4, 8] as const;
+/** 같은 날 다시 쓰면 1.5배씩 비싸짐 */
+export const fundToday = (s: GameState) => {
+  const f = riskOf(s).fund;
+  return f && f.day === Math.floor(s.worldMs / DAY) ? f.n : 0;
+};
+export const fundCost = (s: GameState, days: number) => Math.round(income(s) * days * Math.pow(1.5, fundToday(s)));
+/** 효과 미리 보기: 위기 중이면 줄어드는 시간, 아니면 줄어드는 압력 */
+export function fundEffect(s: GameState, days: number): { hours: number; top: number; rest: number } {
+  const m = skillMult(s);
+  const r = riskOf(s);
+  if (r.active) return { hours: Math.round(days * 12 * m), top: 0, rest: 0 };
+  return { hours: 0, top: Math.round(days * 8 * m), rest: Math.round(days * 3 * m) };
+}
+export function canFund(s: GameState, days: number): string | null {
+  if (!s.polity) return '경제 상황판이 아직 준비 중이에요';
+  const r = riskOf(s);
+  const lv = riskLevel(s);
+  if (!r.active && lv.v < 10) return '지금은 쏟아부을 만큼 위험하지 않아요';
+  if (fundToday(s) >= 3) return '오늘은 3번까지만 투입할 수 있어요(국회 승인)';
+  const cost = fundCost(s, days);
+  if (s.nations[s.player.countryId].treasury < cost) return `나라 예산 ${cost.toLocaleString('ko-KR')} 필요`;
+  return null;
+}
+export function fund(s: GameState, days: number): GameState {
+  if (canFund(s, days)) return s;
+  const me = s.player.countryId;
+  const cost = fundCost(s, days);
+  const eff = fundEffect(s, days);
+  const top = riskLevel(s).top;
+  let ns: GameState = { ...s, nations: { ...s.nations, [me]: { ...s.nations[me], treasury: s.nations[me].treasury - cost } } };
+  // 경제 숫자도 제자리로 끌어옴(물가·환율·집값·주가)
+  const e = polityOf(ns).econ;
+  const b = baseOf(ns);
+  const pull = Math.min(0.6, 0.08 * days);
+  ns = nudgeEcon(ns, { cpi: (b.cpi - e.cpi) * pull, fx: (100 - e.fx) * pull, house: (0 - e.house) * pull * (e.house < 0 ? 1 : 0.5), stock: Math.max(0, 2500 - e.stock) * pull * 0.5 });
+  ns = withRisk(ns, (r) => {
+    if (r.active) r.active = { ...r.active, untilMs: Math.max(ns.worldMs + H, r.active.untilMs - eff.hours * H) };
+    else for (const k of RISK_IDS) r.p[k] = Math.max(0, r.p[k] - (k === top ? eff.top : eff.rest));
+    r.bank = Math.min(100, r.bank + days * 2);
+    r.fund = { day: Math.floor(s.worldMs / DAY), n: fundToday(s) + 1 };
+    r.log.unshift(`💰 긴급 재정 ${cost.toLocaleString('ko-KR')} 투입 · ${eff.hours ? `위기 ${eff.hours}시간 단축` : `${RISKS[top].name} 압력 −${eff.top}`}`);
+  });
+  // 큰 돈을 풀면 나라 빚이 조금 늘어남
+  if (days >= 4) ns = withRisk(ns, (r) => (r.bondY += 0.05 * days));
+  return ns;
+}
 
 /* ───────── 비상경제회의 ───────── */
 export function canCouncil(s: GameState): string | null {
