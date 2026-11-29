@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
 import { cabinetOf, minLevel, ministryPower } from './cabinet';
 import { canUpMinistry, cabinetTick, minUpCost, startTask, taskHours, upMinistry } from './cabinetOps';
-import { useBoost } from './boost';
+import { forceBoost } from './boost';
 import { MIN_LV_POWER } from '../data/ministryGrowth';
 
 const H = 3600e3;
@@ -41,7 +41,7 @@ describe('부처 청사 단계별 성장', () => {
     expect(s.nations.kr.treasury).toBe(money - k.money);
     expect(canUpMinistry(s, 'mnd')).toMatch(/공사/);
     s = { ...s, officer: { ...s.officer, boosts: 100 } };
-    s = useBoost(s, { kind: 'minUp', min: 'mnd' }, 100);
+    s = forceBoost(s, { kind: 'minUp', min: 'mnd' }, 100);
     s = cabinetTick(s, 60e3);
     expect(minLevel(s.cabinet, 'mnd')).toBe(2);
     expect(ministryPower(s, 'mnd')).toBeCloseTo((before / MIN_LV_POWER[1]) * MIN_LV_POWER[2], 5);

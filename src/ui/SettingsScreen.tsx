@@ -1,4 +1,5 @@
 // 설정 화면(11-23 정리): 한 화면에 — 내 정보 · 저장 · 게임 설정 · 시험 도구(팝업으로 접음) · 새로 시작
+import { TEST_MODE } from '../game/balance';
 import { useState, type ReactNode } from 'react';
 import { RANKS } from '../data/ranks';
 import { TECHS } from '../data/civ';
@@ -310,7 +311,7 @@ export function SettingsScreen({ state, speed, actions }: ScreenProps) {
             >
               🏭 내정(예산·자원·경험치)
             </button>
-            <button onClick={() => (actions.apply((s) => ({ ...s, officer: { ...s.officer, boosts: boostsOf(s) + 100 } })), say('가속권 100장을 넣었어요.'))}>🎫 가속권 +100</button>
+            {!TEST_MODE.noBoost && <button onClick={() => (actions.apply((s) => ({ ...s, officer: { ...s.officer, boosts: boostsOf(s) + 100 } })), say('가속권 100장을 넣었어요.'))}>🎫 가속권 +100</button>}
             <button onClick={() => (actions.apply((s) => ({ ...s, goals: { ...goalsOf(s), ruby: goalsOf(s).ruby + 200 } })), say('루비 200개를 넣었어요.'))}>💎 루비 +200</button>
           </Group>
           <div className="set-group">

@@ -7,7 +7,7 @@ import { PRESETS, canPreset, presetPlan, producePreset } from '../game/presets';
 import { armyPower, canProduce, produce, buildMs, QUEUE_MAX, queueName, crystalReady } from '../game/economy';
 import { exclusiveByName, exclusiveLock, specialsFor, specialsOf, type SpecialDef } from '../data/specials';
 import { unitTechLock } from '../game/civ';
-import { boostPrice, boostsAffordable, boostsToFinish, useBoost } from '../game/boost';
+import { boostOn, boostPrice, boostsAffordable, boostsToFinish, useBoost } from '../game/boost';
 import { priceText } from './BoostBar';
 import { fmt } from './common';
 import { UnitIcon } from './iconArt';
@@ -93,14 +93,14 @@ export function ForcesScreen(props: ScreenProps) {
             >
               모집
             </button>
-            <button
+            {boostOn() && <button
               className="gold"
               disabled={!first || boostsAffordable(state) < 1}
               title={first ? (boostsAffordable(state) < need ? `가속권·루비가 모자라 할 수 있는 만큼만 줄여요` : `가속권 ${need}장(모자라면 루비)으로 바로 끝내기`) : '모집 중일 때 쓸 수 있어요'}
               onClick={() => first && actions.apply((s) => useBoost(s, { kind: 'queue', id: first.id }, need))}
             >
               ⚡{first ? <small>{priceText(boostPrice(state, need))}</small> : null}
-            </button>
+            </button>}
           </span>
         )}
       </div>
@@ -124,10 +124,12 @@ export function ForcesScreen(props: ScreenProps) {
             <p>
               <b>모집</b>: 나라 예산과 전략 자원을 써서 1부대를 모아요. 한 번에 {QUEUE_MAX}개까지 줄을 세울 수 있고, 차례대로 완성돼요.
             </p>
-            <p>
-              <b>⚡ 가속</b>: 가속권으로 모집 중인 부대를 바로 끝내요(1장 = 30분).
-            </p>
-            <p>위 <b>모집 줄</b>에서 차례와 남은 시간을 보고 하나씩 가속할 수 있어요. 인프라 시설(🚆철도망·⚓군항·🛫공군기지)을 올리면 모집이 빨라져요.</p>
+            {boostOn() && (
+              <p>
+                <b>⚡ 가속</b>: 가속권으로 모집 중인 부대를 바로 끝내요(1장 = 30분).
+              </p>
+            )}
+            <p>위 <b>모집 줄</b>에서 차례와 남은 시간을 볼 수 있어요. 인프라 시설(🚆철도망·⚓군항·🛫공군기지)을 올리면 모집이 빨라져요.</p>
             <p>모은 부대는 병력·전투력이 되고, 전투력이 높으면 대전투가 쉬워지고 점령지를 잘 지켜요. 병과를 누르면 비용과 자세한 정보를 봐요.</p>
           </Help>
         </div>
@@ -148,14 +150,14 @@ export function ForcesScreen(props: ScreenProps) {
                   <small>{run ? timeLeft(q.endMs - state.worldMs) : `대기 ${i}`}</small>
                 </span>
                 <Meter value={run ? state.worldMs - q.startMs : 0} max={q.endMs - q.startMs} tone="blue" />
-                <button
+                {boostOn() && <button
                   className="gold qslot-boost"
                   disabled={need < 1 || boostsAffordable(state) < 1}
                   title={`${name} · 가속권 ${need}장(모자라면 루비)으로 바로 끝내기`}
                   onClick={() => actions.apply((s) => useBoost(s, { kind: 'queue', id: q.id }, need))}
                 >
                   ⚡<small>{priceText(boostPrice(state, need))}</small>
-                </button>
+                </button>}
               </div>
             );
           })}

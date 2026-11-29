@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { TEST_MODE } from './balance';
 import { newGame, type GameState } from './state';
-import { BOOST_MS, RUBY_PER_BOOST, TEST_BOOSTS, boostLeft, boostsOf, boostsToFinish, useBoost } from './boost';
+import { BOOST_MS, RUBY_PER_BOOST, TEST_BOOSTS, boostLeft, boostsOf, boostsToFinish, forceBoost, useBoost } from './boost';
 import { boardNow, debugAddAide, sendAide, startMission } from './officer';
 
 /** 11-26 난이도로 새 판이 적게 시작해서, 시험은 가속권·나라 예산을 넉넉히 넣고 함 */
@@ -9,6 +10,20 @@ const ng = (): GameState => {
   const s = newGame('t', 'kr', 0, { seed: 1 });
   return { ...s, officer: { ...s.officer, boosts: RICH as number }, nations: { ...s.nations, kr: { ...s.nations.kr, treasury: 1e6 } } };
 };
+
+// 11-29 시험판은 가속을 끔. 가속 계산 시험은 잠깐 켜고 함
+beforeAll(() => { TEST_MODE.noBoost = false; });
+afterAll(() => { TEST_MODE.noBoost = true; });
+
+describe('시험판 가속 끔(11-29)', () => {
+  test('끄면 가속권·루비를 써도 시간이 그대로', () => {
+    TEST_MODE.noBoost = true;
+    const b = boardNow(ng());
+    const s = startMission(b.state, b.state.officer.board[0].id);
+    expect(useBoost(s, { kind: 'mission' }, 999)).toBe(s);
+    TEST_MODE.noBoost = false;
+  });
+});
 
 describe('가속권', () => {
   test('새 판은 시험용 가속권을 넉넉히 받음', () => {
@@ -20,21 +35,21 @@ describe('가속권', () => {
     s = startMission(b.state, b.state.officer.board[0].id);
     const left = boostLeft(s, { kind: 'mission' });
     expect(left).toBeGreaterThan(0);
-    const one = useBoost(s, { kind: 'mission' }, 1);
+    const one = forceBoost(s, { kind: 'mission' }, 1);
     expect(boostLeft(one, { kind: 'mission' })).toBe(left - BOOST_MS);
     expect(boostsOf(one)).toBe(RICH - 1);
     const need = boostsToFinish(s, { kind: 'mission' });
-    const all = useBoost(s, { kind: 'mission' }, 999);
+    const all = forceBoost(s, { kind: 'mission' }, 999);
     expect(boostLeft(all, { kind: 'mission' })).toBe(0);
     expect(boostsOf(all)).toBe(RICH - need);
-    expect(useBoost(all, { kind: 'mission' }, 1)).toBe(all); // 끝난 건 안 씀
+    expect(forceBoost(all, { kind: 'mission' }, 1)).toBe(all); // 끝난 건 안 씀
   });
   test('부관 심부름도 줄어듦', () => {
     let s = debugAddAide(newGame('t', 'kr', 0, { seed: 3 }));
     const id = s.officer.aides[0].id;
     s = sendAide(s, id, '전공 쌓기');
     const t = { kind: 'errand', id } as const;
-    expect(boostLeft(useBoost(s, t, 999), t)).toBe(0);
+    expect(boostLeft(forceBoost(s, t, 999), t)).toBe(0);
   });
 });
 
@@ -48,9 +63,9 @@ describe('가속 버튼 넓히기(11-24)', () => {
     const tg = { kind: 'research', line: 'mil' } as const;
     const left = boostLeft(s, tg);
     expect(left).toBeGreaterThan(BOOST_MS);
-    const one = useBoost(s, tg, 1);
+    const one = forceBoost(s, tg, 1);
     expect(Math.abs(boostLeft(one, tg) - (left - BOOST_MS))).toBeLessThan(1000);
-    const all = useBoost(s, tg, 999);
+    const all = forceBoost(s, tg, 999);
     expect(hasTech(all, t.id)).toBe(true);
     expect(civOf(all).cur.mil).toBe(null);
     expect(boostsOf(all)).toBe(RICH - boostsToFinish(s, tg));
@@ -61,11 +76,11 @@ describe('가속 버튼 넓히기(11-24)', () => {
     s = startMission(b.state, b.state.officer.board[0].id);
     s = { ...s, officer: { ...s.officer, boosts: 0 }, goals: { ...s.goals!, ruby: 12 } };
     const left = boostLeft(s, { kind: 'mission' });
-    const one = useBoost(s, { kind: 'mission' }, 999);
+    const one = forceBoost(s, { kind: 'mission' }, 999);
     expect(one.goals!.ruby).toBe(12 - 2 * RUBY_PER_BOOST);
     expect(boostLeft(one, { kind: 'mission' })).toBe(Math.max(0, left - 2 * BOOST_MS));
     const none = { ...s, goals: { ...s.goals!, ruby: 4 } };
-    expect(useBoost(none, { kind: 'mission' }, 1)).toBe(none);
+    expect(forceBoost(none, { kind: 'mission' }, 1)).toBe(none);
   });
   test('문화 시설·첩보 공작도 바로 끝남', async () => {
     const { upgradeVenue, cultureOf } = await import('./culture');
@@ -77,12 +92,12 @@ describe('가속 버튼 넓히기(11-24)', () => {
     if (cultureOf(s).builds.length) {
       const tg = { kind: 'venue', venue: v } as const;
       expect(boostLeft(s, tg)).toBeGreaterThan(0);
-      expect(boostLeft(useBoost(s, tg, 999), tg)).toBe(0);
+      expect(boostLeft(forceBoost(s, tg, 999), tg)).toBe(0);
     }
     s = { ...s, spy: { active: [{ id: 1, op: 'sabotage', target: 'cn', startMs: s.worldMs, endMs: s.worldMs + 5 * 3600e3 }], scout: {}, log: [], nextId: 2, done: 0, ok: 0 } };
     const sp = { kind: 'spy', id: 1 } as const;
     expect(boostsToFinish(s, sp)).toBe(10);
-    expect(boostLeft(useBoost(s, sp, 999), sp)).toBe(0);
+    expect(boostLeft(forceBoost(s, sp, 999), sp)).toBe(0);
   });
 });
 
@@ -93,8 +108,8 @@ describe('카드 안 가속(11-24)', () => {
     s = { ...s, civ: { ...civOf(s), chaosUntil: s.worldMs + 24 * 3600e3 } };
     const tg = { kind: 'chaos' } as const;
     expect(boostLeft(s, tg)).toBe(24 * 3600e3);
-    expect(boostLeft(useBoost(s, tg, 1), tg)).toBe(24 * 3600e3 - BOOST_MS);
-    const all = useBoost(s, tg, 999);
+    expect(boostLeft(forceBoost(s, tg, 1), tg)).toBe(24 * 3600e3 - BOOST_MS);
+    const all = forceBoost(s, tg, 999);
     expect(chaos(all)).toBe(false);
     expect(boostsOf(all)).toBe(RICH - 48);
   });
@@ -109,10 +124,10 @@ describe('모든 카드 안 가속(11-25)', () => {
     s = startResearch(s, a.id);
     const tg = { kind: 'tech', id: b.id } as const;
     expect(boostLeft(s, tg)).toBeGreaterThan(0);
-    const one = useBoost(s, tg, 1);
+    const one = forceBoost(s, tg, 1);
     expect(civOf(one).cur.mil).toBe(a.id);
     expect(boostLeft(one, tg)).toBeLessThan(boostLeft(s, tg));
-    const all = useBoost(s, tg, 999);
+    const all = forceBoost(s, tg, 999);
     expect(hasTech(all, b.id)).toBe(true);
     expect(civOf(all).cur.mil).toBe(a.id);
     expect(hasTech(all, a.id)).toBe(false);
@@ -140,7 +155,7 @@ describe('모든 카드 안 가속(11-25)', () => {
     s = { ...s, civ: { ...c, cards: ['x', null], lastSwapMs: s.worldMs - 3600e3 } } as typeof s;
     const tg = { kind: 'swap' } as const;
     expect(boostsToFinish(s, tg)).toBe(46);
-    const all = useBoost(s, tg, 999);
+    const all = forceBoost(s, tg, 999);
     expect(boostLeft(all, tg)).toBe(0);
     expect(swapCost(all)).toBe(0);
   });

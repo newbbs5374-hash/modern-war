@@ -119,7 +119,7 @@ describe('청문회 가속권(11-24)', () => {
     s = C.appointMinister(C.recruit(s, p.id), p.id, 'mnd');
     expect(C.cabinetOf(s).hearing).not.toBeNull();
     expect(B.boostsToFinish(s, { kind: 'hearing' })).toBe(1);
-    s = B.useBoost(s, { kind: 'hearing' }, 1);
+    s = B.forceBoost(s, { kind: 'hearing' }, 1);
     expect(C.cabinetOf(s).hearing).toBeNull();
     expect(B.boostsOf(s)).toBe(2);
     expect(s.world.events.some((e) => e.text.includes('청문회'))).toBe(true);

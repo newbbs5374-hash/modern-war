@@ -1,4 +1,5 @@
 // 11-28 그림자 요원 뽑기(후보 중 한 명 · 💎 새로 받기)와 키우기 창
+import { TEST_MODE } from '../game/balance';
 import { useState } from 'react';
 import { Card, fmt } from './common';
 import { Modal } from './kit';
@@ -120,7 +121,7 @@ export function AgentGrowModal({ state, id, run, apply, onClose }: { state: Game
             📚 {SKILLS[a.skills[1]].name}→{SKILLS[k].icon}{SKILLS[k].name} <small>💎{RESKILL_RUBY}</small>
           </button>
         ))}
-        {a.status === 'hurt' && (
+        {a.status === 'hurt' && !TEST_MODE.noBoost && (
           <button className="small" disabled={!!canHeal(state, id)} onClick={() => apply((s) => heal(s, id))}>🩹 바로 치료 <small>💎{HEAL_RUBY}</small></button>
         )}
         <button className="small" disabled={!!canRetire(state, id)} title={canRetire(state, id) ?? ''} onClick={() => { say((s) => retire(s, id)); onClose(); }}>👋 은퇴</button>

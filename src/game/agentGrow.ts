@@ -8,6 +8,7 @@ import { agencyOf } from './agents';
 import { Rng } from './rng';
 import { priceBase, type GameState } from './state';
 import { allNames } from './identity';
+import { TEST_MODE } from './balance';
 
 const H = 3600e3;
 export const CAND_N = 3;
@@ -197,6 +198,7 @@ export function reskill(s: GameState, id: number, k: AgentSkill): GameState {
 export function canHeal(s: GameState, id: number): string | null {
   const a = agentById(s, id);
   if (!a || a.status !== 'hurt') return '다친 요원이 아니에요';
+  if (TEST_MODE.noBoost) return '시험판에서는 바로 치료(루비 가속)를 쓸 수 없어요';
   if (rubyOf(s) < HEAL_RUBY) return `💎${HEAL_RUBY} 필요`;
   return null;
 }
