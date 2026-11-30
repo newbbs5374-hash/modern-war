@@ -13,6 +13,9 @@ import { declareWar, isAlive, isRival, relationOf } from './world';
 const H = 3600e3;
 /** 세계 연합에 끼는 나라 수 */
 export const FINALE_FOES = 3;
+/** 11-30 ⑦: 8개국 아래 작은 판에서는 두 나라만 */
+export const FINALE_SMALL_BOARD = 8;
+export const FINALE_FOES_SMALL = 2;
 /** 4장에 들어선 뒤 위기 카드가 오는 때(시간) */
 export const FINALE_AT_H = [18, 66, 114];
 
@@ -63,9 +66,9 @@ export interface FinaleState { sinceMs: number; step: number }
 /** 세계 연합에 낄 나라: 살아 있고, 나와 평화이며, 내 속국·연합국이 아닌 나라 중 군사력 순 */
 export function finaleFoes(s: GameState): string[] {
   const me = s.player.countryId;
-  return COUNTRIES.filter((c) => c.id !== me && isAlive(s.world, c.id) && lordOf(s, c.id) !== me && !['전쟁', '연합'].includes(relationOf(s.world, me, c.id)))
+  return COUNTRIES.filter((c) => c.id !== me && isAlive(s.world, c.id) && !s.world.out?.[c.id] && lordOf(s, c.id) !== me && !['전쟁', '연합'].includes(relationOf(s.world, me, c.id)))
     .sort((a, b) => b.military - a.military)
-    .slice(0, FINALE_FOES)
+    .slice(0, COUNTRIES.filter((c) => !s.world.out?.[c.id]).length <= FINALE_SMALL_BOARD ? FINALE_FOES_SMALL : FINALE_FOES)
     .map((c) => c.id);
 }
 

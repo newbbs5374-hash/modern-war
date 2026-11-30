@@ -6,11 +6,12 @@ import { act as secAct, canAct as canSec, secOf, sweepChance, talkChance as secT
 import { logOf, medals, winRate } from '../game/battleLog';
 import { WC_GIVE_MAX, WC_RUBY, canGive, canSide, give, giveCost, pickSide, wcById, wcOf } from '../game/worldCrisis';
 import { gameClock, type GameState } from '../game/state';
-import { ACTS, actGoals, actInfo, neighborsOf } from '../game/acts';
-import { ACT_AI, ACT_REWARD, GRAND_EXTRA_MAX, GRAND_PER_DAY, TEST_MODE, actOf } from '../game/balance';
+import { CHAPTERS, actGoals, actInfo, neighborsOf } from '../game/acts';
+import { storyLine } from '../game/story';
+import { ACT_REWARD, BLOC_REWARD, CHAPTER_AI, GRAND_EXTRA_MAX, GRAND_PER_DAY, TEST_MODE, actOf, chapterOf } from '../game/balance';
 import { countryById } from '../data/world';
 import { Modal } from './kit';
-import { actArt } from './scenes';
+import { chapterArt } from './scenes';
 import { cityById } from '../data/cities';
 import { counterAutoChance, counterOf, counterPlan, type Counter } from '../game/counter';
 import { setPendingPlan } from '../battle/spec';
@@ -66,36 +67,58 @@ export function ActRing({ state }: { state: GameState }) {
 }
 
 function ActModal({ state, onClose }: { state: GameState; onClose: () => void }) {
-  const act = actOf(state.world);
+  const ch = chapterOf(state.world);
+  const cur = CHAPTERS[ch - 1];
   const goals = actGoals(state);
+  const reward = ch === 3 ? BLOC_REWARD : ACT_REWARD[actOf(state.world)];
   const nb = neighborsOf(state.player.countryId, state.world).map((id) => countryById(id).name).join(' · ');
+  const line = storyLine(state, ch);
   return (
-    <Modal title="이번 판의 4장" icon="🎬" onClose={onClose} footer={<button onClick={onClose}>닫기</button>}>
-      {actArt(act) && (
+    <Modal title="이번 판의 5장" icon="🎬" onClose={onClose} footer={<button onClick={onClose}>닫기</button>}>
+      {chapterArt(ch) && (
         <div className="act-cover">
-          <img src={actArt(act)!} alt="" draggable={false} />
+          <img src={chapterArt(ch)!} alt="" draggable={false} />
           <b>
-            {ACTS[act - 1].icon} {act}장 {ACTS[act - 1].name}
+            {cur.icon} {ch}장 {cur.name} <small>· {cur.verb}</small>
           </b>
         </div>
       )}
-      <div className="act-steps">
-        {ACTS.map((x) => (
-          <div key={x.n} className={`act-step ${x.n === act ? 'on' : x.n < act ? 'past' : ''}`}>
-            {actArt(x.n) && <img className="act-thumb" src={actArt(x.n)!} alt="" draggable={false} />}
+      <p className="act-sub">
+        {cur.text} <b>이 장의 규칙: {cur.rule}.</b>
+      </p>
+      <div className="act-steps five">
+        {CHAPTERS.map((x) => (
+          <div key={x.n} className={`act-step ${x.n === ch ? 'on' : x.n < ch ? 'past' : ''}`}>
+            {chapterArt(x.n) && <img className="act-thumb" src={chapterArt(x.n)!} alt="" draggable={false} />}
             <b>
-              {x.icon} {x.n}장 {x.name}
-              {x.n < act ? ' ✓' : ''}
+              {x.n}장{x.n < ch ? ' ✓' : ''}
             </b>
-            <small>{x.text}</small>
-            {x.n > 1 && <small className="muted">다른 나라 힘 ×{ACT_AI[x.n]}</small>}
+            <small>{x.name}</small>
+            {x.n > 1 && <small className="muted">힘 ×{CHAPTER_AI[x.n]}</small>}
           </div>
         ))}
       </div>
+      {line.length > 0 && (
+        <>
+          <p className="act-sub">
+            <b>이 장의 큰 사건</b>
+          </p>
+          <div className="story-line">
+            {line.map((x) => (
+              <div key={x.def.id} className={`story-row ${x.state}`}>
+                <span>{x.state === 'done' ? '✅' : x.state === 'open' ? '🔴' : x.def.icon}</span>
+                <b>{x.def.title}</b>
+                <small>{x.state === 'done' ? (x.rec!.how === '선택' ? '결정함' : `${x.rec!.win ? '성공' : '실패'} ${x.rec!.score}점${x.rec!.how === '맡김' ? ' · 맡김' : ''}`) : x.state === 'open' ? '지금 진행 중' : '곧 와요'}</small>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      <p className="small muted">🧸 이 장에 새로 열리는 것: {cur.toys.join(' → ')}</p>
       {goals.length > 0 && (
         <>
           <p className="act-sub">
-            <b>{act + 1}장으로 가는 조건</b> <small className="muted">· 루비·가속권으로 건너뛸 수 없어요</small>
+            <b>{ch + 1}장으로 가는 조건</b> <small className="muted">· 루비·가속권으로 건너뛸 수 없어요</small>
           </p>
           {goals.map((g, i) => (
             <div key={i} className={`act-goal ${g.done ? 'done' : ''}`}>
@@ -113,13 +136,13 @@ function ActModal({ state, onClose }: { state: GameState; onClose: () => void })
             </div>
           ))}
           <p className="muted" style={{ fontSize: 12 }}>
-            장이 넘어가면 💎 {ACT_REWARD[act].ruby} · 🎫 {ACT_REWARD[act].boosts}
+            장이 넘어가면 💎 {reward.ruby} · 🎫 {reward.boosts}
           </p>
         </>
       )}
-      {act === 2 && <p style={{ fontSize: 13 }}>🧭 이웃 나라: {nb}</p>}
+      {ch === 2 && <p style={{ fontSize: 13 }}>🧭 이웃 나라: {nb}</p>}
       <p className="muted" style={{ fontSize: 12 }}>
-        ⚔️ 대전투는 하루 {GRAND_PER_DAY}번(루비로 {GRAND_EXTRA_MAX}번 더 · 살 때마다 1.5배, 2·4장은 못 삼). {TEST_MODE.noBoostCap ? '시험판은 대전투 가속 한도가 없어요. ' : '대전투 가속권은 하루 24장까지. '}빼앗긴 우리 도시 되찾기는 세지 않아요.
+        ⚔️ 대전투는 하루 {GRAND_PER_DAY}번(루비로 {GRAND_EXTRA_MAX}번 더 · 살 때마다 1.5배, 2·5장은 못 삼). {TEST_MODE.noBoostCap ? '시험판은 대전투 가속 한도가 없어요. ' : '대전투 가속권은 하루 24장까지. '}빼앗긴 우리 도시 되찾기는 세지 않아요.
       </p>
     </Modal>
   );

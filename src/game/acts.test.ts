@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newGame, type GameState } from './state';
-import { actBlocksWar, actGoals, actsTick, buyGrand, canBuyGrand, grandCapLeft, neighborsOf, noteGrand, subdued } from './acts';
-import { ACT1_MIN_HOURS, ACT2_MAX_HOURS, ACT_AI, ACT_REWARD, GRAND_EXTRA_RUBY, GRAND_PER_DAY, actAi, actOf } from './balance';
+import { actBlocksWar, actGoals, actsTick, chapterInfo, buyGrand, canBuyGrand, grandCapLeft, neighborsOf, noteGrand, subdued } from './acts';
+import { ACT1_MIN_HOURS, ACT2_MAX_HOURS, ACT_AI, ACT_REWARD, BLOC_AI, BLOC_MAX_HOURS, BLOC_REWARD, chapterOf, GRAND_EXTRA_RUBY, GRAND_PER_DAY, actAi, actOf } from './balance';
 import { canDiplo } from './command';
 import { goalsOf, rubyOf } from './goals';
 import { TECHS } from '../data/civ';
@@ -77,6 +77,32 @@ describe('4장 구조', () => {
     const s = withAct(fresh(true), 3);
     expect(actsTick(s).world.act).toBe(3);
     expect(actsTick({ ...s, officer: { ...s.officer, winSinceMs: s.worldMs } }).world.act).toBe(4);
+  });
+
+  it('11-30 ⑦ 5장: 2장이 끝나면 3장 진영의 시대(전면전 한 나라), 조건을 채우면 4장 세계 대전', () => {
+    let s = withAct(fresh(true), 2);
+    s = actsTick({ ...s, worldMs: s.worldMs + ACT2_MAX_HOURS * H });
+    expect(s.world.act).toBe(3);
+    expect(s.world.bloc).toBe(true);
+    expect(chapterOf(s.world)).toBe(3);
+    expect(chapterInfo(s).name).toBe('진영의 시대');
+    expect(actAi(s.world)).toBe(BLOC_AI);
+    expect(actBlocksWar(s, 'uk')).toBeNull();
+    const war = { ...s, world: { ...s.world, pairs: { ...s.world.pairs, [pairKey('kr', 'kp')]: { ...s.world.pairs[pairKey('kr', 'kp')], rel: '전쟁' as const } } } };
+    expect(actBlocksWar(war, 'uk')).toContain('한 나라');
+    expect(actsTick(s).world.bloc).toBe(true);
+    const r0 = rubyOf(s);
+    const n = actsTick({ ...s, worldMs: s.worldMs + BLOC_MAX_HOURS * H });
+    expect(n.world.act).toBe(3);
+    expect(n.world.bloc).toBe(false);
+    expect(chapterOf(n.world)).toBe(4);
+    expect(rubyOf(n) - r0).toBe(BLOC_REWARD.ruby);
+    expect(actAi(n.world)).toBe(ACT_AI[3]);
+    expect(actBlocksWar(n, 'uk')).toBeNull();
+    // 옛 저장(막 3, bloc 없음)은 4장 · 막 4는 5장
+    expect(chapterOf({ act: 3 })).toBe(4);
+    expect(chapterOf({ act: 4 })).toBe(5);
+    expect(chapterOf({})).toBe(4);
   });
 
   it('하루 대전투 상한: 남의 도시만 세고, 루비로 더 살 수 있다', () => {

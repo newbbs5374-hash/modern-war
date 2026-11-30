@@ -190,7 +190,22 @@ export const RIVAL_TRUST_LOSS_PER_DAY = 6;
 export const actOf = (w: { act?: number }): 1 | 2 | 3 | 4 => Math.max(1, Math.min(4, w.act ?? 3)) as 1 | 2 | 3 | 4;
 /** 막마다 AI 나라 힘 배율(예산·모병). 막 기록이 없는 옛 저장은 1 */
 export const ACT_AI = [1, 1, 1.2, 1.5, 1.8];
-export const actAi = (w: { act?: number }) => (w.act == null ? 1 : ACT_AI[actOf(w)]);
+export const actAi = (w: { act?: number; bloc?: boolean }) => (w.act == null ? 1 : w.act === 3 && w.bloc ? BLOC_AI : ACT_AI[actOf(w)]);
+// ── 11-30 2차 종합수정안 ⑦: 지도자 후 5장. 안쪽 막 번호(1~4)는 그대로 두고, 3막을 둘로 나눠 보여 줌 ──
+//  보이는 장: 1 취임 100일 · 2 지역의 맹주 · 3 진영의 시대(3막 + bloc) · 4 세계 대전(3막) · 5 마지막 위기(4막)
+/** 화면에 보이는 장 번호(1~5). 옛 저장(막 기록 없음)은 4장으로 대접 */
+export const chapterOf = (w: { act?: number; bloc?: boolean }): 1 | 2 | 3 | 4 | 5 => {
+  const a = actOf(w);
+  return a <= 2 ? (a as 1 | 2) : a === 3 ? (w.bloc ? 3 : 4) : 5;
+};
+/** 장마다 AI 힘 배율(보이는 장 번호로 찾음) */
+export const BLOC_AI = 1.35;
+export const CHAPTER_AI = [1, 1, ACT_AI[2], BLOC_AI, ACT_AI[3], ACT_AI[4]];
+/** 3장 진영의 시대: 전면전은 한 나라까지 · 넘어가는 조건(진영 맹주 또는 영향력) · 못 해도 이만큼 지나면 4장(실제 시간) */
+export const BLOC_WARS = 1;
+export const BLOC_INFLUENCE = 350;
+export const BLOC_MAX_HOURS = 8 * 24;
+export const BLOC_REWARD = { ruby: 100, boosts: 8 };
 /** 막 배율 가운데 전투 질(병사 한 명의 힘)로 붙는 몫: 3막 +25% · 4막 +40% */
 export const ACT_QUALITY_SHARE = 0.5;
 /** 막 배율만큼 대전투가 어려워짐: (배율 − 1) × 이 값. 3막 +0.125 · 4막 +0.2 */

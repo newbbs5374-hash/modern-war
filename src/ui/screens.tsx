@@ -41,6 +41,8 @@ import { GUIDE, claimGuide, guideOf, guideStep, rewardText } from '../game/guide
 import { routeTo } from './nav';
 import { UiIcon } from './uiIcon';
 import { SnsPhone } from './SnsPhone';
+import { storyOpen } from '../game/story';
+import { StoryModal } from './StoryUI';
 import { ActRing, BattleLogCard, CounterCards, RaidCards, SecurityCards, WorldCrisisCard } from './ActsUI';
 import { NextCarousel, type NextItem } from './HomeNext';
 import { raidOf } from '../game/missileWar';
@@ -154,6 +156,8 @@ export function HomeScreen(props: ScreenProps) {
 
   // 11/28 지금 할 일 카드(급한 것 → 받을 것 → 할 것 순)
   const [pop, setPop] = useState<'urgent' | 'todo' | null>(null);
+  const story = storyOpen(state);
+  const [storyOn, setStoryOn] = useState(false);
   const urgentNames = [
     ...raidOf(state).list.map((r) => `미사일 경보 · ${cityById(r.city).name}`),
     ...counterOf(state).list.map((c) => `반격 경보 · ${cityById(c.city).name}`),
@@ -163,6 +167,8 @@ export function HomeScreen(props: ScreenProps) {
   const nextItems: NextItem[] = [];
   if (crisis)
     nextItems.push({ key: 'crisis', tone: 'red', who: '비서실장', title: <>⚡ {crisisById(crisis.def).title}</>, chips: [['dn', `남은 ${timeLeft(crisis.untilMs - state.worldMs)}`]], act: '결정', on: () => setCrisisOpen(true) });
+  if (story)
+    nextItems.push({ key: 'story', tone: 'red', who: '비서실장', icon: story.def.icon, title: `큰 사건 · ${story.def.title}`, chips: [['dn', `남은 ${timeLeft(story.untilMs - state.worldMs)}`]], act: story.def.play ? '지휘' : '결정', on: () => setStoryOn(true) });
   if (urgentNames.length)
     nextItems.push({ key: 'urgent', tone: 'red', who: '합참', icon: '🚨', title: urgentNames[0], chips: urgentNames.length > 1 ? [['dn', `외 ${urgentNames.length - 1}건`]] : [['dn', '지금 막기']], act: '보기', on: () => setPop('urgent') });
   for (const x of clashes(state).slice(0, 1))
@@ -228,6 +234,7 @@ export function HomeScreen(props: ScreenProps) {
           );
         })()}
       </div>
+      {storyOn && <StoryModal state={state} applyWith={actions.applyWith} onClose={() => setStoryOn(false)} />}
       {pop === 'urgent' && (
         <Modal title="급한 일" icon="🚨" onClose={() => setPop(null)}>
           <div className="home-quests gx-in-modal">

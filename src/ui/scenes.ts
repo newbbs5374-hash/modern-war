@@ -40,6 +40,10 @@ export const domArt = (key: string): string | null => DOM_URLS[key] ?? null;
 
 /** 11-27 종합 확장안 그림: 장 표지(scene-act1~4), 마지막 위기(scene-crisis-<이름>), 전역 표지(campaign-<나라>) */
 export const actArt = (n: number): string | null => URLS[`scene-act${n}`] ?? null;
+/** 11-30 ⑦ 5장 표지(scene-chapter-1~5). 없으면 옛 4막 표지를 빌려 씀 */
+export const chapterArt = (n: number): string | null => URLS[`scene-chapter-${n}`] ?? actArt(n <= 2 ? n : n - 1);
+/** 결말 장면(scene-ending-<이름>) */
+export const endingArt = (key: string): string | null => URLS[`scene-ending-${key}`] ?? null;
 export const crisisArt = (id: 'coalition' | 'nuke' | 'coup'): string | null => URLS[`scene-crisis-${id}`] ?? null;
 export const campaignArt = (countryId: string): string | null => URLS[`campaign-${countryId}`] ?? null;
 

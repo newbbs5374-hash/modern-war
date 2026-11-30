@@ -94,6 +94,7 @@ export const SAVE_VERSION = 7; // 5: 새 세계관(여명 군도), 6: 육각 타
 import { growBudget, growTroop } from './aiGrowth';
 import { growTick } from './aiGrowthTick';
 import { actsTick } from './acts';
+import { storyTick, type StoryState } from './story';
 import { counterTick, type CounterState } from './counter';
 import { finaleTick, type FinaleState } from './finale';
 import { sagaTick, type SagaState } from './saga';
@@ -316,6 +317,8 @@ export interface GameState {
   cyber?: CyberState;
   /** 11-27 4장 마지막 위기 진행 */
   finale?: FinaleState;
+  /** 11-30 ⑦ 5장의 큰 사건(game/story.ts) */
+  story?: StoryState;
   /** 11-27 연속 위기 이야기 */
   saga?: SagaState;
   /** 11-27 지방 순방 */
@@ -585,7 +588,7 @@ export function advance(s: GameState, ms: number): GameState {
     cur = collapseTick(secretTick(raceTick(proxyTick(campsTick(cur)))));
     cur = cyberTick(coupTick(mineralTick(refugeeTick(opinionTick(brinkTick(unscTick(straitTick(cur))))))));
     cur = faithTick(ladderTick(unifyTick(hegemonyTick(bullyTick(surrenderTick(pressureTick(peaceHintTick(baseTick(unrestTick(riskTick(landTick(occAdminTick(controlTick(annexTick(deployTick(civTick(cur, pairsBefore)))))))))))))))));
-    cur = techGoalTick(secTick(wcTick(raidTick(warGoalTick(moleTick(megaTick(sagaTick(counterTick(finaleTick(actsTick(cur)))))))))));
+    cur = techGoalTick(secTick(wcTick(raidTick(warGoalTick(moleTick(megaTick(sagaTick(counterTick(storyTick(finaleTick(actsTick(cur))))))))))));
     cur = councilTick(hiringTick(styleTick(cur), AI_TICK_MS));
     cur = resignTick(autoApproveTick(isleEventTick(antiwarTick(embassyTick(bondTick(recTick(meetTick(propTick(domTick(snsTick(remarksTick(mediaTick(assemblyTick(bigTick(talentTick(cabinetTick(presTick(spaceTick(stratTick(aiShadowTick(agentsTick(spyTick(ordersTick(crisisTick(cur))))))), AI_TICK_MS), AI_TICK_MS)))))))))))))))));
     world = cur.world;

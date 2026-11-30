@@ -123,6 +123,8 @@ export interface WorldState {
   mood?: number;
   act?: number;
   actSinceMs?: number;
+  /** 11-30 ⑦: 3막 가운데 앞쪽 「진영의 시대」인가(새 판만. 옛 저장은 없음 = 세계 대전) */
+  bloc?: boolean;
   /** 가장 멀리 간 장(보상은 처음 닿았을 때만) */
   actMax?: number;
   /** 11-28 나라별 배치한 ICBM 수(strat.ts). 옛 저장은 없음(DEFAULT_ICBM) */

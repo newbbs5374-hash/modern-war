@@ -1,4 +1,5 @@
 // 승리 조건 진행 카드 · 엔딩 · 명예의 전당
+import { endingArt } from './scenes';
 import { RANKS } from '../data/ranks';
 import { MEGAS, MEGA_STAGES, megaLv, megaTotal } from '../game/megaPlan';
 import { GRADES } from '../data/cabinet';
@@ -97,6 +98,8 @@ function PeacePart({ state, onPropose }: { state: ScreenProps['state']; onPropos
   );
 }
 
+const END_ART: Record<string, string> = { '정복 승리': 'conquest', '연합 승리': 'alliance', '평화 승리': 'peace', '문화 승리': 'culture', '과학 승리': 'science', '세계 영향력 승리': 'influence', '점수 마감': 'deadline' };
+
 export function EndingCard({ state, actions }: ScreenProps) {
   const e = state.ending;
   const cands = heroCandidates(state);
@@ -108,6 +111,7 @@ export function EndingCard({ state, actions }: ScreenProps) {
   };
   return (
     <div className="ending">
+      {endingArt(END_ART[e.kind] ?? 'conquest') && <img className="ending-art" src={endingArt(END_ART[e.kind] ?? 'conquest')!} alt="" draggable={false} />}
       <h2>{e.kind === '평화 승리' ? '🕊️' : e.kind === '문화 승리' ? '🎨' : e.kind === '과학 승리' ? '🔬' : e.kind === '세계 영향력 승리' ? '🌐' : e.kind === '점수 마감' ? '⏱️' : '🏆'} {e.kind}{e.kind === '점수 마감' ? ` · ${e.place ?? '?'}위` : '!'}</h2>
       <p>
         {e.name} 지도자가 이끈 {e.country}이(가) {e.day}일째에 {e.kind === '점수 마감' ? `12주 점수 마감에서 세계 영향력 ${e.place ?? '?'}위를 했어요. 계속 플레이해서 1등을 노릴 수도 있어요` : e.kind === '세계 영향력 승리' ? '군사·경제·외교·문화·과학을 아울러 세계를 이끄는 나라가 됐어요' : e.kind === '평화 승리' ? '세계 평화 헌장으로 전쟁 없는 세계를 열었어요' : e.kind === '문화 승리' ? '문화로 세계 사람들의 마음을 얻었어요' : e.kind === '과학 승리' ? '세 가지 국가 대계획을 이뤄 인류의 내일을 열었어요' : '전쟁을 끝냈어요'}.

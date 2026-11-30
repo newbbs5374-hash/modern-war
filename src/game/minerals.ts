@@ -84,7 +84,7 @@ export function mineralTick(s: GameState): GameState {
 registerDomRows((s, key) => {
   const rows: Array<[string, number]> = [];
   if (key === 'build') for (const c of ctrlOn(s, s.player.countryId)) rows.push([`${MINERALS[c.m].icon} ${MINERALS[c.m].name} 수출 통제당함`, -0.1]);
-  if (key === 'res' && (s.world.act ?? 0) >= 4) rows.push(['🛢️ 석유 고갈(4장)', -0.05]);
+  if (key === 'res' && (s.world.act ?? 0) >= 4) rows.push(['🛢️ 석유 고갈(5장)', -0.05]);
   return rows;
 });
 export const MINERAL_IDS = Object.keys(MINERALS) as MineralId[];
