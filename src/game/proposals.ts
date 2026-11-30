@@ -790,3 +790,52 @@ export const propsFor = (s: GameState, mins: MinistryId[]) => propOf(s).list.fil
 export const propsOfWho = (s: GameState, key: string) => propOf(s).list.filter((x) => x.who === key);
 /** 사람 열쇠 */
 export const keyOfPerson = (p: Person) => `p:${p.id}`;
+
+
+/* ───────── 11-30 국무회의(game/council.ts)가 쓰는 것 ───────── */
+export type PlanCand = Cand;
+export type PlanTag = Tag;
+/** 그 사람이 지금 올릴 만한 일 모두 */
+export const planCands = (s: GameState, sp: Speaker, rng: Rng): PlanCand[] => candidates(s, sp, rng, false);
+/** 드는 나라 예산(숫자) */
+export function actMoney(s: GameState, act: PropAct): number {
+  switch (act.kind) {
+    case 'district':
+      return districtById(act.id).cost;
+    case 'mark':
+      return markCostOf(act.city, act.id, markLevel(s, act.city, act.id)).cost;
+    case 'govfac':
+      return govFacCost(govFacLevel(s, act.id));
+    case 'facility':
+      return upgradeCost(s, act.id).money;
+    case 'minup':
+      return minUpCost(s, act.min).money;
+    case 'task':
+      return 0;
+  }
+}
+/** 부처 계획을 세우는 사람: 장관, 없으면 차관이 대행(눈이 40% 어두움). 둘 다 없으면 null */
+export function ministerSpeaker(s: GameState, min: MinistryId): (Speaker & { acting: boolean }) | null {
+  const c = s.cabinet;
+  if (!c) return null;
+  const m = ministryById(min);
+  const head = c.people.find((p) => p.seat?.kind === 'min' && p.seat.id === min);
+  const p = head ?? c.people.find((x) => x.seat?.kind === 'vice' && x.seat.id === min);
+  if (!p) return null;
+  const acting = !head;
+  return {
+    key: `p:${p.id}`,
+    name: p.name,
+    role: acting ? `${m.name} 차관(대행)` : `${m.name} ${m.kind === '처' ? '처장' : '장관'}`,
+    trait: p.trait,
+    min,
+    sense: senseOf(fitPct(p, NEEDS[min], m.spec)) * (acting ? 0.6 : 1),
+    loyalty: p.loyalty,
+    plan: MIN_PLAN[min] ?? {},
+    facs: facsFor(min, null),
+    own: min,
+    kind: 'p',
+    person: p,
+    acting,
+  };
+}

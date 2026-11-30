@@ -50,6 +50,7 @@ import { wcById, wcOf } from '../game/worldCrisis';
 import { DayPlan, TodoList, TreeScreen, dayFree, todoCount } from './TreeScreen';
 import { snsUnread } from '../game/leaderSns';
 import { OccupiedMap, occupiedLands } from './OccupiedMap';
+import { councilBadge, pendingPlans } from '../game/council';
 
 export interface GameActions {
   claim: () => void;
@@ -168,6 +169,8 @@ export function HomeScreen(props: ScreenProps) {
     nextItems.push({ key: `clash-${x.id}`, tone: 'red', who: '파병 부대', icon: clashById(x.clash!.id)?.icon ?? '⚔️', title: `${placeName(x.to)} · ${clashById(x.clash!.id)?.title ?? '교전'}`, chips: [['dn', `남은 ${timeLeft(x.clash!.untilMs - state.worldMs)}`]], act: '지휘', on: () => goTab('diplo', 'diplo', 'deploy') });
   if (pending >= cap * 0.5)
     nextItems.push({ key: 'pay', tone: 'amber', who: '비서실장', title: <>봉급과 나라 예산이 쌓였어요 · +{fmt(pending)}</>, chips: [['up', `예산 +${fmt(pay.budget)}`], ...(pay.ruby ? ([['am', `💎+${pay.ruby}`]] as NextItem['chips'] & object) : [])], act: '받기', on: actions.claim });
+  if (councilBadge(state))
+    nextItems.push({ key: 'council', tone: 'amber', who: '국무총리', icon: '✍️', title: pendingPlans(state)[0]?.tut ? '첫 결재: 장관이 올린 계획을 승인해 보세요' : `국무회의 결재 ${councilBadge(state)}건이 기다려요`, chips: [['', pendingPlans(state)[0] ? `${pendingPlans(state)[0].whoName} ${pendingPlans(state)[0].items.length}건` : '']], act: '결재', on: () => go('council') });
   if (talks.length)
     nextItems.push({ key: 'talk', tone: 'amber', who: talks[0].speaker, icon: talks[0].icon, title: talks.length > 1 ? `대화를 기다려요 (외 ${talks.length - 1}명)` : '대화를 기다려요', chips: [['', `⏱ ${timeLeft(talks[0].untilMs - state.worldMs)}`]], act: '대화', on: () => setTalkOpen(true) });
   if (missionReady) nextItems.push({ key: 'mission', tone: 'amber', who: '작전과', icon: '✅', title: `${a!.title} · 도착했어요`, act: '전투', on: () => goTab('ops', 'ops', 'mission') });
@@ -606,6 +609,7 @@ const EconomyScreen = lazy(() => import('./MainScreens').then((m) => ({ default:
 const PersonalScreen = lazy(() => import('./MainScreens').then((m) => ({ default: m.PersonalScreen })));
 const SocietyScreen = lazy(() => import('./MainScreens').then((m) => ({ default: m.SocietyScreen })));
 const SettingsScreen = lazy(() => import('./SettingsScreen').then((m) => ({ default: m.SettingsScreen })));
+const CouncilScreen = lazy(() => import('./CouncilScreen').then((m) => ({ default: m.CouncilScreen })));
 const ShopScreen = lazy(() => import('./ShopScreen').then((m) => ({ default: m.ShopScreen })));
 /** 본부가 뜬 뒤 한가할 때 다른 화면도 미리 받아 둠(누르면 바로 열리게) */
 export function preloadScreens() {
@@ -613,6 +617,7 @@ export function preloadScreens() {
   void import('./DiplomacyScreen');
   void import('./CultureScreen');
   void import('./ShopScreen');
+  void import('./CouncilScreen');
   void import('./SettingsScreen');
   void import('./battle/BattleScreen');
 }
@@ -625,6 +630,7 @@ export const SCREENS: Record<Screen, ComponentType<ScreenProps>> = {
   economy: EconomyScreen,
   culture: CultureScreen,
   tree: TreeScreen,
+  council: CouncilScreen,
   // 옛 이름(routeTo가 새 탭으로 옮겨 주지만, 혹시 남아 있어도 열리게)
   ops: DefenseScreen,
   officer: PersonalScreen,

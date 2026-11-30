@@ -298,7 +298,7 @@ export function App() {
       <Suspense fallback={<Loading />}>
       <StartScreen
         onStart={(name, countryId, pick) => {
-          let s = applyLegacy(G.newGame(name, countryId, Date.now(), { ...pick, acts: true }), loadHall()); // 11-26 난이도: 새 판은 시험판 자원 지급 없이 적게 시작
+          let s = applyLegacy(G.newGame(name, countryId, Date.now(), { ...pick, acts: true, council: true }), loadHall()); // 11-26 난이도: 새 판은 시험판 자원 지급 없이 적게 시작
           if (pick.prelude) s = startPrelude(s, Date.now()); // 11-29 성장 5막부터
           saveGame(s);
           stateRef.current = s;

@@ -138,6 +138,7 @@ import './recsCulture'; // 11-28 문화 추천
 import './recsSociety'; // 11-28 내정 추천
 import { bondTick, type BondState, type FundState } from './bonds';
 import { upkeepMult } from './upkeep';
+import { councilTick, newCouncil } from './council';
 import { embassyTick, type EmbassyState } from './embassy';
 import { antiwarTick } from './antiwar';
 import { isleEventTick } from './isleEvents';
@@ -199,6 +200,8 @@ export interface GameState {
   peace?: PeaceState;
   /** 루비·매일 할 일·업적. 없으면 불러올 때·처음 쓸 때 채움 */
   goals?: GoalsState;
+  /** 11-30 국무회의(장관 계획·결재·위임) */
+  council?: import('./council').CouncilState;
   /** 11-30 후반 큰 사업 */
   late?: import('./lateWorks').LateState;
   /** 11-30 긴급 지원(오늘 산 횟수) */
@@ -338,6 +341,8 @@ export interface GameState {
 }
 
 export interface NewGameOptions {
+  /** 11-30 국무회의 자동 내정을 켠 채로 시작 */
+  council?: boolean;
   /** 지도자 성향을 무작위로 */
   randomLeaders?: boolean;
   /** 세계 난수 씨앗(시험용으로 고정할 수 있음) */
@@ -393,6 +398,8 @@ export function newGame(name: string, countryId: string, now: number, opt: NewGa
     crisis: newCrisis(0),
   };
   s.cabinet = newCabinet(s);
+  // 11-30 국무회의: 새 판은 자동 내정을 켠 채로 시작(대장 결정). 시험·모의 실험은 opt.council을 안 줘서 예전과 같음
+  if (opt.council) s.council = newCouncil(world.seed, 0);
   ensureRivalRoster(s, true); // 11/26 정적 12명: 그 나라 이름·얼굴
   if (opt.realWorld) {
     // 시작부터 국제 제재를 받는 나라(러시아): 나라 예산 −20%
@@ -559,6 +566,7 @@ export function advance(s: GameState, ms: number): GameState {
     cur = cyberTick(coupTick(mineralTick(refugeeTick(opinionTick(brinkTick(unscTick(straitTick(cur))))))));
     cur = faithTick(ladderTick(unifyTick(hegemonyTick(bullyTick(surrenderTick(pressureTick(peaceHintTick(baseTick(unrestTick(riskTick(landTick(occAdminTick(controlTick(annexTick(deployTick(civTick(cur, pairsBefore)))))))))))))))));
     cur = techGoalTick(secTick(wcTick(raidTick(warGoalTick(moleTick(megaTick(sagaTick(counterTick(finaleTick(actsTick(cur)))))))))));
+    cur = councilTick(cur);
     cur = resignTick(autoApproveTick(isleEventTick(antiwarTick(embassyTick(bondTick(recTick(meetTick(propTick(domTick(snsTick(remarksTick(mediaTick(assemblyTick(bigTick(talentTick(cabinetTick(presTick(spaceTick(stratTick(aiShadowTick(agentsTick(spyTick(ordersTick(crisisTick(cur))))))), AI_TICK_MS), AI_TICK_MS)))))))))))))))));
     world = cur.world;
   }

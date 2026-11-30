@@ -1880,3 +1880,31 @@ html[data-map-still] .hl-wx i { animation: none !important; }
 .emg-one small { flex: 1; min-width: 0; }
 .emg-one button { flex-shrink: 0; }
 .emg-free { display: grid; gap: 6px; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+
+/* 11-30 국무회의 */
+.cn-auto.on { border-color: rgba(245, 166, 35, 0.5); }
+.cn-plan { display: grid; gap: 8px; }
+.cn-plan.tut { border-color: rgba(245, 166, 35, 0.7); box-shadow: 0 0 0 2px rgba(245, 166, 35, 0.15); }
+.cn-plan-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.cn-plan-head > span:first-child { min-width: 0; }
+.cn-dir { flex-shrink: 0; font-size: 12px; padding: 2px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.1); }
+.cn-ask { padding: 6px 8px; border-radius: 8px; background: rgba(245, 166, 35, 0.14); }
+.cn-stats { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.cn-item { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.cn-item.off { opacity: 0.45; }
+.cn-item.off b { text-decoration: line-through; }
+.cn-check { flex-shrink: 0; width: 28px; text-align: center; padding: 2px 0; font-size: 16px; background: none; border: 0; color: inherit; }
+.cn-item-body { display: grid; gap: 2px; min-width: 0; font-size: 13px; }
+.cn-item-body small { overflow-wrap: anywhere; }
+.cn-acts { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; }
+.cn-acts button { padding: 9px 4px; font-size: 12px; }
+.cn-dirs, .cn-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cn-dirs button, .cn-modes button { padding: 7px 2px; font-size: 12px; }
+.cn-dirs button.on, .cn-modes button.on { border-color: #f5a623; color: #ffd58a; }
+.cn-min { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.cn-min:first-of-type { border-top: 0; }
+.cn-pri { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; font-size: 13px; }
+.cn-pri > span:first-child { min-width: 0; }
+.cn-pri-ctl { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.cn-pri-ctl button { width: 32px; height: 32px; padding: 0; }
+.cn-toggle { display: flex; gap: 6px; align-items: center; }
