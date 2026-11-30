@@ -497,7 +497,7 @@ export function cabinetTick(s: GameState, tickMs: number): GameState {
     const poach = p.trait !== '청렴' && p.loyalty < 35 ? 0.02 * h * (p.hidden === '이중 첩자 의혹' ? 2 : 1) : 0;
     if (poach && rng.chance(poach)) {
       leave.add(p.id);
-      const to = rng.pick(COUNTRIES.filter((x) => x.id !== me));
+      const to = rng.pick(COUNTRIES.filter((x) => x.id !== me && !s.world.out?.[x.id]));
       notes.push(`🧲 ${p.name}이(가) ${to.name}의 손을 잡고 떠났어요(충성이 낮았어요).`);
       continue;
     }

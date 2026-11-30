@@ -10,7 +10,7 @@ import { COUNTRIES, countryById } from '../data/world';
 import { TECHS } from '../data/civ';
 import { ACT1_MAX_HOURS, ACT1_MIN_HOURS, ACT1_POWER_PER_MIL, ACT1_TECHS, ACT2_MAX_HOURS, ACT2_NEIGHBORS, ACT2_SUBDUE, ACT_REWARD, EVENT_LOG_MAX, GRAND_EXTRA_MAX, GRAND_NOBUY_ACTS, grandExtraRuby, GRAND_PER_DAY, actOf } from './balance';
 import type { GameState } from './state';
-import { homeOf, isAlive, relationOf } from './world';
+import { homeOf, isAlive, relationOf, type WorldState } from './world';
 import { goalsOf } from './goals';
 import { armyPower } from './economy';
 import { lordOf } from './surrender';
@@ -42,13 +42,14 @@ export function nearestOf(me: string): string[] {
     .sort((a, b) => capDist(me, a) - capDist(me, b)));
 }
 /** 이웃 나라: 수도가 가까운 순서로 5개 */
-export const neighborsOf = (me: string): string[] => nearestOf(me).slice(0, ACT2_NEIGHBORS);
+/** 11-30 판 크기: w를 주면 함께하는 나라 가운데서만 고름 */
+export const neighborsOf = (me: string, w?: Pick<WorldState, 'out'>): string[] => (w?.out ? nearestOf(me).filter((id) => !w.out![id]) : nearestOf(me)).slice(0, ACT2_NEIGHBORS);
 
 /** 내가 굴복시킨 나라: 처음 거점을 내가(또는 내 속국이) 모두 가졌거나, 내 속국이 됨 */
 export function subdued(s: GameState): string[] {
   const me = s.player.countryId;
   const mineOrVassal = (o: string) => o === me || lordOf(s, o) === me;
-  return COUNTRIES.map((c) => c.id).filter((id) => id !== me && (lordOf(s, id) === me || FRONT.filter((c) => c.home === id && !c.capital).every((c) => mineOrVassal(s.world.owner[c.id]))));
+  return COUNTRIES.map((c) => c.id).filter((id) => id !== me && !s.world.out?.[id] && (lordOf(s, id) === me || FRONT.filter((c) => c.home === id && !c.capital).every((c) => mineOrVassal(s.world.owner[c.id]))));
 }
 
 export const milTechs = (s: GameState) => TECHS.filter((t) => t.line === 'mil' && (s.civ?.done ?? []).includes(t.id)).length;
@@ -84,7 +85,7 @@ export function actBlocksWar(s: GameState, id: string): string | null {
   const me = s.player.countryId;
   if (act === 1) return '1장(취임 100일)에는 먼저 전쟁을 걸 수 없어요. 본부의 장 조건을 채우면 2장이 열려요';
   if (act === 2) {
-    const nb = neighborsOf(me);
+    const nb = neighborsOf(me, s.world);
     if (!nb.includes(id)) return `2장에는 이웃 나라(${nb.map((x) => countryById(x).name).join('·')})와만 싸울 수 있어요`;
     const wars = COUNTRIES.filter((c) => c.id !== me && isAlive(s.world, c.id) && relationOf(s.world, me, c.id) === '전쟁');
     if (wars.length >= 1) return `2장에는 한 번에 한 나라와만 싸워요(지금 ${wars[0].name}와 전쟁 중)`;

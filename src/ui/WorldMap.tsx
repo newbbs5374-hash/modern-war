@@ -85,6 +85,7 @@ export const REL_COLORS: Record<Relation | "나", string> = {
   중립: "#9ca3af",
 };
 
+export const OUT_COLOR = '#6b7280';
 /** 낮음(청회) → 높음(붉음) */
 const heat = (v: number) => {
   const f = Math.max(0, Math.min(1, v));
@@ -93,6 +94,8 @@ const heat = (v: number) => {
 };
 /** 11-27 세계 4: 보기 바꾸기 — 나라 · 관계 · 묶음 · 군사(군사력이 셀수록 붉게) · 긴장(나와 긴장이 높을수록 붉게) */
 export function modeColor(mode: MapMode, world: WorldState, me: string, id: string): string {
+  // 11-30 판 크기: 관망국은 어느 보기에서든 회색
+  if (world.out?.[id]) return OUT_COLOR;
   if (mode === "나라") return COUNTRY_COLORS[id] ?? "#94a3b8";
   if (mode === "묶음") return BLOCS[COUNTRIES.find((c) => c.id === id)!.bloc].color;
   if (mode === "군사") return heat((COUNTRIES.find((c) => c.id === id)?.military ?? 0) / 100);

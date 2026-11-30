@@ -67,7 +67,7 @@ export function ActRing({ state }: { state: GameState }) {
 function ActModal({ state, onClose }: { state: GameState; onClose: () => void }) {
   const act = actOf(state.world);
   const goals = actGoals(state);
-  const nb = neighborsOf(state.player.countryId).map((id) => countryById(id).name).join(' · ');
+  const nb = neighborsOf(state.player.countryId, state.world).map((id) => countryById(id).name).join(' · ');
   return (
     <Modal title="이번 판의 4장" icon="🎬" onClose={onClose} footer={<button onClick={onClose}>닫기</button>}>
       {actArt(act) && (

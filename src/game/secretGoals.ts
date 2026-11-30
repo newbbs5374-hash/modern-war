@@ -54,8 +54,8 @@ export function newSecrets(s: GameState): SecretState {
   const rng = new Rng(((s.world.seed ^ 0x85ebca6b) >>> 0) + id.charCodeAt(0));
   const out: SecretState = [];
   const fixed = FIXED[id];
-  if (fixed && COUNTRIES.some((c) => c.id === fixed.arg)) out.push({ ...fixed, done: false });
-  const rival = archRivalsOf(id).find((x) => COUNTRIES.some((c) => c.id === x) && x !== fixed?.arg);
+  if (fixed && COUNTRIES.some((c) => c.id === fixed.arg) && !s.world.out?.[fixed.arg]) out.push({ ...fixed, done: false });
+  const rival = archRivalsOf(id).find((x) => COUNTRIES.some((c) => c.id === x) && !s.world.out?.[x] && x !== fixed?.arg);
   if (rival && out.length < 2) out.push({ id: 'check', arg: rival, done: false });
   const pool = SECRETS.filter((d) => d.id !== 'unifyOne' && d.id !== 'check').map((d) => d.id);
   while (out.length < 3 && pool.length) {

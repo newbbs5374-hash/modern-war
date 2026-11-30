@@ -127,6 +127,19 @@ export interface WorldState {
   actMax?: number;
   /** 11-28 나라별 배치한 ICBM 수(strat.ts). 옛 저장은 없음(DEFAULT_ICBM) */
   icbm?: Record<string, number>;
+  /** 11-30 판 크기: 이 판에서 빠진 나라(관망국). 지도에 회색으로만 남고 전쟁·외교·무역·계산에서 모두 빠짐. 없으면 전 세계 판 */
+  out?: Record<string, true>;
+}
+/** 이 판에 함께하는 나라인가(관망국이 아닌가) */
+export const inPlay = (w: Pick<WorldState, 'out'>, countryId: string) => !w.out?.[countryId];
+/** 이 판에 함께하는 나라들 */
+export const playNations = (w: Pick<WorldState, 'out'>) => (w.out ? COUNTRIES.filter((c) => !w.out![c.id]) : COUNTRIES);
+let pfMemo: { out: WorldState['out']; list: typeof FRONT } | null = null;
+/** 이 판의 거점(관망국 땅은 빼고). 승리 조건·영향력의 분모 */
+export function playFront(w: Pick<WorldState, 'out'>): typeof FRONT {
+  if (!w.out) return FRONT;
+  if (pfMemo?.out !== w.out) pfMemo = { out: w.out, list: FRONT.filter((c) => !w.out![c.home]) };
+  return pfMemo.list;
 }
 
 /** 11-27 승전 강화로 받은 도시: 원래 나라 선동·내정 부실이면 반란이 날 수 있음 */
@@ -193,7 +206,7 @@ export function homeOf(w: WorldState, cityId: string): string {
 
 export const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
-export function newWorld(seed: number, randomLeaders: boolean, firstTickMs: number): WorldState {
+export function newWorld(seed: number, randomLeaders: boolean, firstTickMs: number, out?: Record<string, true>): WorldState {
   const rng = new Rng(seed);
   const personalities: Record<string, Personality> = {};
   for (const c of COUNTRIES) {
@@ -203,7 +216,12 @@ export function newWorld(seed: number, randomLeaders: boolean, firstTickMs: numb
   for (const a of COUNTRIES) {
     for (const b of COUNTRIES) {
       if (a.id >= b.id) continue;
-      const rel = startingRelation(a.id, b.id);
+      // 11-30 관망국과는 아무 사이도 아님(늘 중립·긴장 0)
+      const rel = out?.[a.id] || out?.[b.id] ? '중립' : startingRelation(a.id, b.id);
+      if (out?.[a.id] || out?.[b.id]) {
+        pairs[pairKey(a.id, b.id)] = { rel, tension: 0, weariness: 0 };
+        continue;
+      }
       pairs[pairKey(a.id, b.id)] = {
         rel,
         // 새 세계관: 모두 평화로 시작. 맞수 사이만 긴장 20~35에서 시작
@@ -218,7 +236,7 @@ export function newWorld(seed: number, randomLeaders: boolean, firstTickMs: numb
     owner[c.id] = c.home;
     defense[c.id] = CITY_DEFENSE_MAX;
   }
-  return { seed: rng.seed, nextTickMs: firstTickMs, personalities, pairs, owner, defense, events: [] };
+  return { seed: rng.seed, nextTickMs: firstTickMs, personalities, pairs, owner, defense, events: [], ...(out ? { out } : {}) };
 }
 
 /**
@@ -228,16 +246,17 @@ export function newWorld(seed: number, randomLeaders: boolean, firstTickMs: numb
 export function applyNowConflicts(w: WorldState, player: string): WorldState {
   for (const c of NOW_CONFLICTS) {
     const p = w.pairs[pairKey(c.a, c.b)];
-    if (!p) continue;
+    if (!p || !inPlay(w, c.a) || !inPlay(w, c.b)) continue;
     p.rel = c.rel;
     p.tension = c.tension;
     p.weariness = c.weariness;
   }
   for (const [name, d] of Object.entries(FRONT_CITIES)) {
     const city = CITIES.find((x) => x.name === name);
-    if (city) w.defense[city.id] = Math.min(w.defense[city.id], d);
+    if (city && inPlay(w, city.home)) w.defense[city.id] = Math.min(w.defense[city.id], d);
   }
   for (const c of [...NOW_CONFLICTS].reverse()) {
+    if (!inPlay(w, c.a) || !inPlay(w, c.b)) continue;
     w.events.unshift({ t: 0, kind: '외교', text: `${c.icon} ${c.name}: ${c.text}`, mine: c.a === player || c.b === player });
   }
   return w;
@@ -281,6 +300,8 @@ export function syncFollowers(w: WorldState): string[] {
 }
 
 export function isAlive(w: WorldState, countryId: string): boolean {
+  // 11-30 판 크기: 관망국은 처음부터 없는 나라로 대접
+  if (w.out && w.out[countryId]) return false;
   // 자주 불림: 수도를 가졌으면 바로 참. 내정 도시는 점령 도시 주인을 따라가므로 점령 도시만 봐도 됨
   if (w.owner[`${countryId}-0`] === countryId) return true;
   return FRONT.some((c) => w.owner[c.id] === countryId);
