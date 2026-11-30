@@ -2066,3 +2066,15 @@ html[data-map-still] .hl-wx i { animation: none !important; }
 .scene-band.tall { aspect-ratio: 16 / 7; }
 .scene-band.none { aspect-ratio: auto; background: none; }
 .scene-band-txt { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 10px 6px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; color: #fff; background: linear-gradient(transparent, #000c); text-shadow: 0 1px 2px #000; }
+
+/* 11-30 ⑦ 5장 */
+.act-steps.five { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.act-steps.five .act-step { padding: 4px; text-align: center; }
+.act-steps.five .act-step b { font-size: 12px; } .act-steps.five .act-step small { font-size: 10px; }
+.act-cover b small { font-weight: 500; opacity: .85; }
+.story-line { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.story-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px; align-items: center; padding: 6px 8px; border-radius: 8px; background: #3f4c59; border: 1px solid #586676; font-size: 13px; }
+.story-row.wait { opacity: .65; } .story-row.open { border-color: #ff6b5e; } .story-row.done { border-color: var(--hud, #3fb8c9); }
+.story-row small { font-size: 11px; opacity: .85; }
+.story-pick { grid-template-columns: minmax(0, 1fr) !important; }
+.ending-art { width: 100%; aspect-ratio: 16 / 8; object-fit: cover; border-radius: 10px; display: block; margin-bottom: 8px; }
