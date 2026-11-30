@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "sim": "vitest run --config sim/vitest.config.ts --silent=false",
+    "hexbake": "vitest run --config sim/vitest.config.ts sim/hexbake.test.ts",
     "hexmap": "OUT=docs/hexmap.svg vitest run --config sim/vitest.config.ts sim/hex.test.ts",
     "worldart": "vitest run --config sim/vitest.config.ts sim/worldart.test.ts",
     "faces": "vitest run --config sim/vitest.config.ts sim/faces.test.ts",

@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { CITY_HEX, HEX_DIRS, ISLAND_TILES, PIONEER_ISLANDS, SIZE_TILES, TILES, TILE_AT, citySizes, citySizesOf, disk, hexDist, hexKey, hexToPixel, pixelToHex } from './hexmap';
+import { HEX_BAKED } from './hexmapBaked';
+import { bakeHexmap, buildHexmap, CITY_HEX, HEX_DIRS, ISLAND_TILES, PIONEER_ISLANDS, SIZE_TILES, TILES, TILE_AT, citySizes, citySizesOf, disk, hexDist, hexKey, hexToPixel, pixelToHex } from './hexmap';
 import { COUNTRIES } from './world';
 import { BASE_CITY_N } from './citiesMore';
 
 describe('육각 타일 지도', () => {
+  it('구워 둔 지도 = 규칙대로 다시 계산한 지도(다르면 npm run hexbake)', () => {
+    expect(HEX_BAKED.length).toBeGreaterThan(1000);
+    expect(bakeHexmap(buildHexmap())).toBe(HEX_BAKED);
+  });
   it('도시 크기: 소 19 · 중 37 · 대 61칸(모양은 자연스럽게)', () => {
     expect(disk({ q: 0, r: 0 }, 2)).toHaveLength(19);
     expect(disk({ q: 0, r: 0 }, 3)).toHaveLength(37);

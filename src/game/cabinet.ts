@@ -322,6 +322,14 @@ const faceRank = (p: Person) => (p.seat || p.post ? 100 : 0) + (p.buddy ? 50 : 0
 const faceScreen = (p: Person) => (p.group === '인재' || p.group === '내각' ? 'cab' : p.group);
 /** 얼굴 나눠 주기(빈 사람만, 겹치면 순위 낮은 쪽이 바꿈). c를 고침.
  * 11-27 대장 "얼굴은 50대인데 나이가 40세": 받은 얼굴의 나이대에 나이를 맞춤(40대 얼굴 42~49 · 50대 50~59 · 60대 60~69) */
+/** 얼굴 나누기에 쓰이는 값만 모은 글. 지난번에 나눈 뒤와 같으면 다시 나눠도 결과가 같음 */
+const faceSig = (c: CabinetState) => `${c.faceSalt ?? 0}#` + c.people.map((p) => `${p.id}:${p.face ?? '-'}:${faceRank(p)}:${faceScreen(p)}:${p.age}:${p.eth ?? ''}`).join('|');
+let lastFaceSig = '';
+/** 11-30 입장 속도: 15분 칸마다 부르던 얼굴 나누기 — 사람·자리·나이가 그대로면 건너뜀(자리 비운 시간 계산의 18%였음) */
+export function giveFacesIfChanged(c: CabinetState) {
+  if (faceSig(c) === lastFaceSig) return;
+  giveFaces(c);
+}
 export function giveFaces(c: CabinetState) {
   for (const p of c.people) if (p.country === 'us' && !p.eth) p.eth = ethOfName('us', p.name);
   const m = assignFaces(c.people.map((p) => ({ id: p.id, sex: p.sex, age: p.age, country: p.country, eth: p.eth, face: p.face, rank: faceRank(p), screen: faceScreen(p) })), c.faceSalt ?? 0);
@@ -329,6 +337,7 @@ export function giveFaces(c: CabinetState) {
     p.face = m.get(p.id);
     if (p.face !== undefined) p.age = ageForBand(p.age, deckSlot(faceTag(p.country, p.eth), p.sex, p.face).band, p.id);
   }
+  lastFaceSig = faceSig(c);
 }
 /** 인재 명단 나이(11-27): 장관·청장 후보라 대부분 50~60대, 40대 후반이 조금 */
 const POOL_AGE: [number, number] = [46, 68];

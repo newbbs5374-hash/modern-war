@@ -2,14 +2,13 @@ import { claimPay } from './game/payday';
 import { applyNation } from './game/nation';
 import { checkVictory, loadHall } from './game/victory';
 import { applyLegacy } from './game/unlock';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import * as G from './game/state';
 import { autoOn, setAuto } from './game/tradeAdvice';
 import { deleteSave, exportCode, importCode, loadGame, saveGame } from './game/save';
-import { SCREENS, type GameActions } from './ui/screens';
+import { SCREENS, preloadScreens, type GameActions } from './ui/screens';
 import { Shell } from './ui/Shell';
 import { parseScreen, routeTo, type Screen } from './ui/nav';
-import { StartScreen } from './ui/StartScreen';
 import { AideReport } from './ui/AideReport';
 import { PeopleProvider } from './ui/People';
 import { addReports as addReports0, dismissReport } from './game/report';
@@ -23,7 +22,10 @@ import { CloudAskModal } from './ui/CloudUI';
 import { Safe, logError } from './ui/Safe';
 import { IcbmVideo } from './ui/IcbmVideo';
 import { dropClip } from './game/strat';
-import { PreludeScreen } from './ui/PreludeScreen';
+const StartScreen = lazy(() => import('./ui/StartScreen').then((m) => ({ default: m.StartScreen })));
+const PreludeScreen = lazy(() => import('./ui/PreludeScreen').then((m) => ({ default: m.PreludeScreen })));
+/** 화면 파일을 받는 동안 잠깐 보이는 자리 */
+const Loading = () => <div className="screen-loading">불러오는 중…</div>;
 import { inPrelude, startPrelude } from './game/prelude';
 
 /** 이만큼 넘게 비웠다 오면 '자리 비운 동안' 보고 창 */
@@ -51,17 +53,17 @@ function writeSeen(t: number) {
   }
 }
 
-/** 꺼 둔 사이 흐른 시간을 반영하고, 알림 글을 만든다 */
-function resume(saved: G.GameState, now: number): { state: G.GameState; notice: string; away?: AwaySummary } {
+type Resumed = { state: G.GameState; notice: string; away?: AwaySummary };
+/** 따라잡은 뒤: 부관 보고·알림 글·'자리 비운 동안' 보고 */
+function finishResume(saved: G.GameState, caught: G.GameState, now: number): Resumed {
   const away = now - saved.lastRealTime;
   const before = saved.player.pendingSalary;
   let state: G.GameState;
   try {
-    state = addReports(saved, G.catchUp(saved, now));
+    state = addReports(saved, caught);
     // 11/28 대장: 다시 접속하면 무역 맡기기는 꺼진 상태로
     if (autoOn(state)) state = setAuto(state, false);
   } catch (e) {
-    // 흐른 시간 계산에서 오류가 나도 게임은 열리게(저장 그대로)
     logError('이어하기 계산', e);
     return { state: { ...saved, lastRealTime: now }, notice: '' };
   }
@@ -79,12 +81,35 @@ function resume(saved: G.GameState, now: number): { state: G.GameState; notice: 
     away: sum,
   };
 }
+/** 꺼 둔 사이 흐른 시간을 반영하고, 알림 글을 만든다 */
+function resume(saved: G.GameState, now: number): Resumed {
+  try {
+    return finishResume(saved, G.catchUp(saved, now), now);
+  } catch (e) {
+    // 흐른 시간 계산에서 오류가 나도 게임은 열리게(저장 그대로)
+    logError('이어하기 계산', e);
+    return { state: { ...saved, lastRealTime: now }, notice: '' };
+  }
+}
+/** 11-30 입장 속도: 이만큼 넘게 비웠으면 본부를 먼저 보여 주고 계산은 조금씩 나눠서(진행 막대) */
+const SLOW_RESUME_MS = 45 * 60e3;
+const RESUME_SLICE_MS = 2 * 60 * 60e3;
+const needsSlowResume = (saved: G.GameState, now: number) => now - saved.lastRealTime > SLOW_RESUME_MS && !(saved.prelude && !saved.prelude.done);
 
 export function App() {
   const [init] = useState(() => {
     const saved = loadGame();
-    return saved ? resume(saved, Date.now()) : { state: null, notice: '', away: undefined };
+    if (!saved) return { state: null, notice: '', away: undefined, slow: null as G.GameState | null };
+    // 오래 비웠으면 저장된 모습 그대로 먼저 그리고, 흐른 시간은 아래에서 나눠 계산
+    if (needsSlowResume(saved, Date.now())) return { state: saved, notice: '', away: undefined, slow: saved };
+    return { ...resume(saved, Date.now()), slow: null as G.GameState | null };
   });
+  /** 자리 비운 시간을 계산하는 중(0~1). 이 동안 시계·저장·버튼은 쉼 */
+  const [catching, setCatching] = useState<boolean>(!!init.slow);
+  /** 진행 막대는 화면 전체를 다시 그리지 않고 이 두 곳만 직접 고침(본부를 다시 그리면 계산이 몇 배 느려짐) */
+  const barRef = useRef<HTMLElement | null>(null);
+  const pctRef = useRef<HTMLSpanElement | null>(null);
+  const busyRef = useRef(!!init.slow);
   const [state, setState] = useState<G.GameState | null>(init.state);
   if (state) applyNation(state.player.countryId); // 11-25 나라별 부처·참모 이름
   const [away, setAway] = useState<AwaySummary | null>(init.away ?? null);
@@ -151,11 +176,61 @@ export function App() {
     notice: (t) => setNotice(t),
   });
 
+  // 오래 비운 뒤 이어하기: 2시간어치씩 나눠 계산(화면이 멈춘 것처럼 보이지 않게)
+  useEffect(() => {
+    const saved = init.slow;
+    if (!saved) return;
+    let cur = saved;
+    let stop = false;
+    const from = saved.lastRealTime;
+    const step = () => {
+      if (stop) return;
+      const now = Date.now();
+      const t0 = performance.now();
+      let r: Resumed | null = null;
+      try {
+        // 한 번에 80ms쯤만 일하고 화면에 차례를 넘김
+        while (cur.lastRealTime < now && performance.now() - t0 < 80) cur = G.catchUp(cur, Math.min(now, cur.lastRealTime + RESUME_SLICE_MS));
+        if (cur.lastRealTime >= now) r = finishResume(saved, cur, now);
+      } catch (e) {
+        logError('이어하기 계산', e);
+        r = { state: { ...saved, lastRealTime: now }, notice: '' };
+      }
+      if (!r) {
+        const pct = `${Math.min(99, Math.round(((cur.lastRealTime - from) / Math.max(1, now - from)) * 100))}%`;
+        if (barRef.current) barRef.current.style.width = pct;
+        if (pctRef.current) pctRef.current.textContent = pct;
+        setTimeout(step, 0);
+        return;
+      }
+      stateRef.current = r.state;
+      setState(r.state);
+      setNotice(r.notice);
+      setAway(r.away ?? null);
+      busyRef.current = false;
+      setCatching(false);
+    };
+    // 본부를 한 번 그린 뒤 시작(그림이 화면에 나간 다음 차례)
+    let t = 0;
+    const raf = requestAnimationFrame(() => (t = window.setTimeout(step, 0)));
+    return () => {
+      stop = true;
+      cancelAnimationFrame(raf);
+      clearTimeout(t);
+    };
+  }, []);
+
+  // 본부가 뜨고 2초 뒤 다른 화면 파일을 미리 받아 둠
+  useEffect(() => {
+    const t = setTimeout(preloadScreens, 2000);
+    return () => clearTimeout(t);
+  }, []);
+
   // 실시간 시계
   useEffect(() => {
     const t = setInterval(() => {
       setState((s) => {
-        if (!s) return s;
+        if (!s || busyRef.current) return s;
         try {
           return addReports(s, G.catchUp(s, Date.now(), speedRef.current));
         } catch (e) {
@@ -176,7 +251,7 @@ export function App() {
         if (stateRef.current) snap = { s: stateRef.current, t: Date.now() };
         return;
       }
-      if (!snap || !stateRef.current) return;
+      if (!snap || !stateRef.current || busyRef.current) return;
       const ms = Date.now() - snap.t;
       const b = snap.s;
       snap = null;
@@ -193,7 +268,7 @@ export function App() {
   // 자동 저장
   useEffect(() => {
     const save = () => {
-      if (stateRef.current) saveGame(G.catchUp(stateRef.current, Date.now(), speedRef.current));
+      if (stateRef.current && !busyRef.current) saveGame(G.catchUp(stateRef.current, Date.now(), speedRef.current));
     };
     const t = setInterval(save, AUTOSAVE_MS);
     const onHide = () => document.visibilityState === 'hidden' && save();
@@ -220,6 +295,7 @@ export function App() {
 
   if (!state) {
     return (
+      <Suspense fallback={<Loading />}>
       <StartScreen
         onStart={(name, countryId, pick) => {
           let s = applyLegacy(G.newGame(name, countryId, Date.now(), { ...pick, acts: true }), loadHall()); // 11-26 난이도: 새 판은 시험판 자원 지급 없이 적게 시작
@@ -233,13 +309,14 @@ export function App() {
         onImport={doImport}
         onCloud={() => void cloud.sync(true)}
       />
+      </Suspense>
     );
   }
 
   // 버튼으로 바꾼 것은 바로 저장(창을 금방 닫아도 남도록)
   const dropClipNow = () => update(dropClip);
   const update = (f: (s: G.GameState) => G.GameState) => {
-    if (!stateRef.current) return;
+    if (!stateRef.current || busyRef.current) return;
     let next: G.GameState;
     try {
       next = addReports(stateRef.current, checkVictory(f(G.catchUp(stateRef.current, Date.now(), speedRef.current))));
@@ -308,7 +385,7 @@ export function App() {
   if (inPrelude(state)) {
     return (
       <Safe where="성장 과정">
-        <PreludeScreen state={state} apply={update} />
+        <Suspense fallback={<Loading />}><PreludeScreen state={state} apply={update} /></Suspense>
       </Safe>
     );
   }
@@ -322,7 +399,15 @@ export function App() {
       go={go}
       back={back}
       overlay={
-        screen !== 'battle' && (
+        catching ? (
+          <div className="catching" role="status">
+            <div className="catching-box">
+              <b>자리 비운 동안을 계산하는 중이에요</b>
+              <div className="catching-bar"><i ref={barRef} /></div>
+              <span ref={pctRef}>0%</span>
+            </div>
+          </div>
+        ) : screen !== 'battle' && (
           <Safe where="알림 창" small>
             {!!state.strat?.clips?.length && <IcbmVideo state={state} onDone={dropClipNow} />}
             <AideReport state={state} onNext={() => update(dismissReport)} />
@@ -335,6 +420,7 @@ export function App() {
       }
     >
       <Safe key={`${screen}-${visit}`} where={`화면 ${screen}`} onExit={screen === 'home' ? undefined : () => go('home')}>
+      <Suspense fallback={<Loading />}>
       <View
         state={state}
         speed={speed}
@@ -343,6 +429,7 @@ export function App() {
         actions={actions}
         go={go}
       />
+      </Suspense>
       </Safe>
     </Shell>
     </PeopleProvider>
