@@ -1,4 +1,5 @@
 // 11-30 2차 수정안 ②: 국무회의 화면. 결재함 · 진행 중 · 성적표 · 지침.
+import { Ico, SceneBand, dirKey } from './art1130';
 import { HELP_MAX, helpPlan, playById, playForMinistry } from '../game/plays';
 import { PlayRunner } from './plays/PlaysUI';
 import { useState } from 'react';
@@ -76,7 +77,7 @@ function PlanCard({ state, actions, p }: Pick<ScreenProps, 'state' | 'actions'> 
           {m.icon} <b>{m.name}</b> <small className="muted">{p.whoName} {p.role.replace(m.name, '').trim()}</small>
         </span>
         <span className="cn-dir">
-          {DIRS[p.dir].icon} {DIRS[p.dir].name}
+          <Ico k={dirKey(p.dir)} emoji={DIRS[p.dir].icon} cls="ico-in" /> {DIRS[p.dir].name}
         </span>
       </div>
       {p.ask && <p className="small cn-ask">💬 {p.ask}</p>}
@@ -96,7 +97,7 @@ function PlanCard({ state, actions, p }: Pick<ScreenProps, 'state' | 'actions'> 
         <div className="cn-dirs">
           {DIR_IDS.map((d) => (
             <button key={d} className={d === p.dir ? 'on' : ''} onClick={() => (actions.apply((s) => redirectPlan(s, p.id, d)), setDirOpen(false), setDrop([]))}>
-              {DIRS[d].icon} {DIRS[d].name}
+              <Ico k={dirKey(d)} emoji={DIRS[d].icon} cls="ico-in" /> {DIRS[d].name}
             </button>
           ))}
         </div>
@@ -142,6 +143,7 @@ export function CouncilScreen(props: ScreenProps) {
   const day = budgetPerDay(state, state.player.countryId) * 24;
   return (
     <>
+      <SceneBand name="scene-council-room" />
       <AutoSwitch state={state} actions={actions} />
       <MenuTabs
         props={props}
@@ -309,7 +311,7 @@ export function CouncilScreen(props: ScreenProps) {
               {DIR_IDS.map((d: Dir) => (
                 <div key={d} className="cn-pri">
                   <span>
-                    {DIRS[d].icon} <b>{DIRS[d].name}</b> <small className="muted">{DIRS[d].gain}</small>
+                    <Ico k={dirKey(d)} emoji={DIRS[d].icon} cls="ico-in" /> <b>{DIRS[d].name}</b> <small className="muted">{DIRS[d].gain}</small>
                   </span>
                   <span className="cn-pri-ctl">
                     <button aria-label="내리기" onClick={() => actions.apply((s) => bumpPri(s, d, -1))}>−</button>

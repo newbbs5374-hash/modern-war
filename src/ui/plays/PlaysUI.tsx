@@ -1,4 +1,5 @@
 // 11-30 2차 수정안 ⑤: 직접 조작 놀이를 여는 창(직접 하기·맡기기·난이도)과 연습장·오늘의 도전
+import { PLAY_ART, SceneBand } from '../art1130';
 import { useState } from 'react';
 import { DAILY_ALL, DAILY_PASS, DAILY_RUBY, PLAYS, PLAY_DAILY, delegateScore, finishPlay, playById, playLeft, playsOf, starsOf, type PlayId } from '../../game/plays';
 import type { GameState } from '../../game/state';
@@ -31,6 +32,7 @@ export function PlayRunner({ state, id, title, onScore, onClose }: { state: Game
     <Modal title={title ?? d.name} icon={d.icon} onClose={onClose} big>
       {step === 'intro' && (
         <div className="mg-intro">
+          <SceneBand name={`scene-play-${PLAY_ART[id] ?? id}`} />
           <b>
             {d.icon} {d.name} <small className="muted">{d.code} · {d.kind}</small>
           </b>
@@ -90,6 +92,7 @@ export function PlaysHub({ state, applyWith }: { state: GameState; applyWith: Ap
     }) ?? '';
   return (
     <section className="card pl-hub">
+      <SceneBand name="scene-play-daily" />
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'baseline' }}>
         <b>🏅 오늘의 도전 {done}/3</b>
         <small className="muted">

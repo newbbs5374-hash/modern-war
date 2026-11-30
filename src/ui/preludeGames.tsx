@@ -700,6 +700,64 @@ function RallyGame({ lv, onDone }: GameProps) {
   );
 }
 
+// ── 14. 3일 계획 쓰기(6막 장관) ── 한도 안에서 값진 일을 골라 대통령께 올림. 대통령 성향에 안 맞는 큰 건은 돌려보냄
+const PLAN_ITEMS = [
+  { n: '수도권 철도', k: 0 }, { n: '주택 공급', k: 1 }, { n: '신공항', k: 0 }, { n: '도로 정비', k: 1 }, { n: '방공망 보강', k: 2 }, { n: '연구 단지', k: 0 },
+  { n: '의료원 확충', k: 1 }, { n: '항만 확장', k: 0 }, { n: '예비군 장비', k: 2 }, { n: '농어촌 지원', k: 1 }, { n: '반도체 공장', k: 0 }, { n: '국경 감시', k: 2 },
+];
+const PLAN_KIND = ['성장', '안정', '안보'];
+function PlanGame({ lv, onDone }: GameProps) {
+  const g = useMemo(() => {
+    const like = rnd(3);
+    const items = shuffle(PLAN_ITEMS).slice(0, 5 + lv).map((it) => {
+      const cost = (2 + rnd(9)) * 1000;
+      return { ...it, cost, val: Math.round((cost / 1000) * (0.8 + Math.random() * 0.7) * (it.k === like ? 1.4 : 1)) };
+    });
+    const cap = Math.round((items.reduce((a, x) => a + x.cost, 0) * (0.55 - lv * 0.05)) / 1000) * 1000;
+    // 가장 좋은 조합(전부 따져 봄)
+    let best = 1;
+    for (let mask = 0; mask < 1 << items.length; mask++) {
+      let c = 0;
+      let v = 0;
+      items.forEach((x, i) => mask & (1 << i) && ((c += x.cost), (v += x.val)));
+      if (c <= cap && v > best) best = v;
+    }
+    return { like, items, cap, best };
+  }, [lv]);
+  const [on, setOn] = useState<number[]>([]);
+  const cost = on.reduce((a, i) => a + g.items[i].cost, 0);
+  const val = on.reduce((a, i) => a + g.items[i].val, 0);
+  const [msg, setMsg] = useState('');
+  const send = () => {
+    if (cost > g.cap) return setMsg('한도를 넘었어요. 대통령이 돌려보냈어요.');
+    onDone(clamp((val / g.best) * 100));
+  };
+  return (
+    <div className="mg">
+      <p className="small">
+        대통령 성향: <b>{PLAN_KIND[g.like]} 우선</b>. 이 성향의 일은 값을 1.4배로 쳐 줘요. 한도 안에서 효과가 가장 크게 골라 올리세요.
+      </p>
+      {g.items.map((it, i) => (
+        <button key={i} className={`mg-opt wide${on.includes(i) ? ' on' : ''}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }} onClick={() => (setMsg(''), setOn((o) => (o.includes(i) ? o.filter((x) => x !== i) : [...o, i])))}>
+          <span>
+            {on.includes(i) ? '☑' : '☐'} {it.n} <small className="muted">{PLAN_KIND[it.k]}</small>
+          </span>
+          <span>
+            <small>효과 {it.val}</small> · {it.cost.toLocaleString('ko-KR')}
+          </span>
+        </button>
+      ))}
+      <p className="small" style={{ color: cost > g.cap ? '#f87171' : undefined }}>
+        합 {cost.toLocaleString('ko-KR')} / 한도 {g.cap.toLocaleString('ko-KR')} · 효과 {val}
+      </p>
+      {msg && <p className="small result">{msg}</p>}
+      <button className="mg-opt wide" disabled={!on.length} onClick={send}>
+        📝 계획 올리기
+      </button>
+    </div>
+  );
+}
+
 export function MiniGame({ id, lv, onDone: done0 }: { id: MiniId } & GameProps) {
   // 부모가 매초 다시 그려도 게임이 처음부터 돌지 않게 고정된 onDone, 두 번 부르지 않게 막음
   const ref = useRef(done0);
@@ -718,6 +776,8 @@ export function MiniGame({ id, lv, onDone: done0 }: { id: MiniId } & GameProps) 
     return [];
   }, [id]);
   switch (id) {
+    case 'plan':
+      return <PlanGame lv={lv} onDone={onDone} />;
     case 'math':
       return <MathGame lv={lv} onDone={onDone} />;
     case 'stock':

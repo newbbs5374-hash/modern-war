@@ -1,4 +1,5 @@
 // 11-30 2차 수정안 ①: 후반 큰 사업 6개(경제 > 큰 국정 맨 위)
+import { SceneBand } from './art1130';
 import type { GameState } from '../game/state';
 import { LATE_FROM_ACT, LATE_WORKS, canLate, doLate, lateCost, lateCount, lateOf } from '../game/lateWorks';
 import { actOf } from '../game/balance';
@@ -17,6 +18,7 @@ export function LateWorksCard({ state, actions }: { state: GameState; actions: G
         const n = lateCount(state, w.id);
         return (
           <div key={w.id} className={`emg-row${locked ? ' off' : ''}`}>
+            <SceneBand name={`scene-mega-${w.id}`} />
             <div className="emg-head">
               <span>
                 {w.icon} <b>{w.name}</b>

@@ -26,6 +26,8 @@ export const SCENES: Record<string, { name: string; icon: string; bg: string }> 
   victory: { name: '승전 행사', icon: '🏆', bg: 'linear-gradient(135deg,#5f4a1e,#fde047)' },
   rally: { name: '유세 현장', icon: '📣', bg: 'linear-gradient(135deg,#4a1e5f,#d946ef)' },
 };
+/** 파일 이름(확장자 빼고)으로 장면 그림 찾기 */
+export const sceneFile = (name: string): string | null => URLS[name] ?? null;
 export function sceneArt(scene: string, night: boolean): string | null {
   return URLS[`scene-${scene}-${night ? 'night' : 'day'}`] ?? URLS[`scene-${scene}-day`] ?? URLS[`scene-${scene}`] ?? null;
 }
