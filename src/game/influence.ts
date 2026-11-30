@@ -2,6 +2,7 @@
 //  · 700점 이상 + 2등의 1.5배 이상을 10일 지키면 세계 영향력 승리
 //  · 실제 12주가 지나면 "점수 마감": 그때 1등이면 승리, 아니면 순위만 남기고 끝(계속 플레이 가능)
 // AI 나라도 같은 잣대로 셈(문화는 스스로 쌓은 문화, 과학은 기술 성장 단계).
+import { fundInfluence } from './bonds';
 import { FRONT } from '../data/cities';
 import { TECHS } from '../data/civ';
 import { COUNTRIES, countryById } from '../data/world';
@@ -51,6 +52,8 @@ export function infBonusRows(s: GameState, id: string): Array<[string, number]> 
     if (bk) rows.push([bk > 0 ? '☢️ 벼랑끝 위기 승리' : '🏳️ 벼랑끝에서 물러섬', bk]);
     const ek = riskInfluence(s);
     if (ek) rows.push(['📈 경제 위기 없이 30일', ek]);
+    const fi = fundInfluence(s);
+    if (fi) rows.push(['🏛️ 국부 펀드', fi]);
     const rf = refInfluence(s);
     if (rf) rows.push(['🫂 난민 수용', rf]);
   }

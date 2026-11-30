@@ -639,3 +639,20 @@ registerDomRows((s, key) => {
   if (key === 'economy' && k) out.push([`${RISKS[k].icon} ${RISKS[k].name}`, -6]);
   return out;
 });
+
+/** 11-30 긴급 지원 💱 통화 스와프: 모든 위험 압력 −20(경보 한 단계쯤), 외환 보유 조금 회복 */
+export function swapLine(s: GameState): GameState {
+  return withRisk(s, (r) => {
+    for (const k of RISK_IDS) r.p[k] = Math.max(0, r.p[k] - 20);
+    r.fxRes = Math.min(100, r.fxRes + 10);
+    r.log.unshift('💱 통화 스와프를 맺어 경보를 한 단계 내렸어요');
+  });
+}
+
+/** 11-30 돈을 한꺼번에 풀 때(후반 큰 사업·국부 펀드 큰 인출) 위험 압력을 조금 올림 */
+export function addPressure(s: GameState, k: RiskKind, v: number): GameState {
+  if (!s.polity) return s;
+  return withRisk(s, (r) => {
+    r.p[k] = Math.max(0, Math.min(100, r.p[k] + v));
+  });
+}

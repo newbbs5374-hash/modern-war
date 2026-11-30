@@ -81,6 +81,8 @@ import {
   SIZE_BONUS_MAX,
   SIZE_BONUS_PER,
   PLAYER_BUDGET_MULT,
+  COST_GROW_MAX,
+  COST_GROW_SHARE,
   AI_START_TREASURY_MULT,
 } from './balance';
 
@@ -135,6 +137,7 @@ import './recsDiplo'; // 11-28 외교 추천
 import './recsCulture'; // 11-28 문화 추천
 import './recsSociety'; // 11-28 내정 추천
 import { bondTick, type BondState, type FundState } from './bonds';
+import { upkeepMult } from './upkeep';
 import { embassyTick, type EmbassyState } from './embassy';
 import { antiwarTick } from './antiwar';
 import { isleEventTick } from './isleEvents';
@@ -196,6 +199,10 @@ export interface GameState {
   peace?: PeaceState;
   /** 루비·매일 할 일·업적. 없으면 불러올 때·처음 쓸 때 채움 */
   goals?: GoalsState;
+  /** 11-30 후반 큰 사업 */
+  late?: import('./lateWorks').LateState;
+  /** 11-30 긴급 지원(오늘 산 횟수) */
+  emg?: import('./emergency').EmgState;
   /** 돌발 사건 카드 */
   crisis?: CrisisState;
   /** 미리 명령(자리 비운 동안 부관이 지키는 규칙) */
@@ -413,15 +420,15 @@ export const START_DEF_SHARE = 0.5;
 /** 수입 중 국방비로 가는 몫(0~1) */
 export const defShare = (s: GameState) => splitOf(s).def / 100;
 /** 국방비 시간당 */
-export const defPerDay = (s: GameState) => budgetPerDay(s, s.player.countryId) * defShare(s);
+export const defPerDay = (s: GameState) => budgetPerDay(s, s.player.countryId) * defShare(s) * upkeepMult(s);
 /** 나라 예산 시간당(국방비 몫을 뺀 것) */
-export const nationPerDay = (s: GameState) => budgetPerDay(s, s.player.countryId) * (1 - defShare(s));
+export const nationPerDay = (s: GameState) => budgetPerDay(s, s.player.countryId) * (1 - defShare(s)) * upkeepMult(s);
 /** 하루 나라 예산 = 시작 예산 × 지도자 성향 × 가진 도시 비율 */
 /** 11-28 7단계 세계 질서 배율(해협 · 해킹 폭로 · 자원 통제 · 사이버) */
 const worldOrderMult = (s: GameState, id: string) => straitMult(s, id) * opinionMult(s, id) * mineralMult(s, id) * cyberMult(s, id);
 export function budgetPerDay(s: GameState, countryId: string): number {
   const lead = PERSONALITIES[s.world.personalities[countryId]].budget;
-  const ind = countryId === s.player.countryId ? budgetMult(s) * civBudgetMult(s) * ordersBudget(s) * approvalBudgetMult(s) * splitEco(s) * taxBudget(s) * cabBudget(s) * (1 + lawEff(s, 'budget')) * tariffMult(s, countryId) * vassalMult(s, countryId) * hegemonyMult(s, countryId) * campMult(s, countryId) * worldOrderMult(s, countryId) : sanctionMult(s, countryId) * aiGovBudget(s, countryId) * aiStrength(countryId, s.player.countryId) * growBudget(s.world, countryId) * tariffMult(s, countryId) * vassalMult(s, countryId) * hegemonyMult(s, countryId) * campMult(s, countryId) * worldOrderMult(s, countryId);
+  const ind = countryId === s.player.countryId ? budgetMult(s) * civBudgetMult(s) * ordersBudget(s) * approvalBudgetMult(s) * splitEco(s) * taxBudget(s) * cabBudget(s) * (1 + lawEff(s, 'budget')) * tariffMult(s, countryId) * vassalMult(s, countryId) * hegemonyMult(s, countryId) * campMult(s, countryId) * worldOrderMult(s, countryId) * (1 + 0.01 * Math.min(5, s.late?.n.rail ?? 0)) : sanctionMult(s, countryId) * aiGovBudget(s, countryId) * aiStrength(countryId, s.player.countryId) * growBudget(s.world, countryId) * tariffMult(s, countryId) * vassalMult(s, countryId) * hegemonyMult(s, countryId) * campMult(s, countryId) * worldOrderMult(s, countryId);
   const share = incomeShare(s.world, countryId, true);
   const size = countryId === s.player.countryId ? sizeBonus(share) * PLAYER_BUDGET_MULT : 1;
   return countryById(countryId).budget * BUDGET_PER_DAY_PER_POINT * lead * share * size * ind * (BUDGET_BONUS[countryId] ?? 1);
@@ -435,8 +442,12 @@ export const sizeBonus = (share: number) => 1 + Math.min(SIZE_BONUS_MAX, Math.ma
  */
 export function priceBase(s: GameState): number {
   const share = incomeShare(s.world, s.player.countryId, true);
-  return budgetPerDay(s, s.player.countryId) / (Math.max(1, share) * sizeBonus(share) * PLAYER_BUDGET_MULT);
+  const grown = Math.max(1, share) * sizeBonus(share);
+  // 11-30: 커진 몫의 20%는 비용에도 반영(나라가 3배면 수입은 약 4.2배, 비용은 1.4배)
+  return (budgetPerDay(s, s.player.countryId) / (grown * PLAYER_BUDGET_MULT)) * costGrow(grown);
 }
+/** 나라가 커진 만큼 내정 비용이 따라가는 배수 */
+export const costGrow = (grown: number) => Math.min(COST_GROW_MAX, 1 + COST_GROW_SHARE * (Math.max(1, grown) - 1));
 /** 하루 모병 = 군사력 × 나라 보너스 × 가진 도시 비율 */
 export function troopsPerDay(s: GameState, countryId: string): number {
   return (
@@ -505,8 +516,10 @@ function accrue0(s: GameState, ms: number): GameState {
   const nations: Record<string, NationState> = {};
   const me = s.player.countryId;
   const share = defShare(s);
+  const keep = upkeepMult(s);
   for (const [id, n] of Object.entries(s.nations)) {
-    const inc = budgetPerDay(s, id) * days;
+    // 11-30 내 나라는 유지비(부대·시설·점령지 행정)를 뺀 순수입이 쌓임
+    const inc = budgetPerDay(s, id) * days * (id === me ? keep : 1);
     nations[id] = {
       ...(id === me ? { def: (n.def ?? 0) + inc * share } : {}),
       treasury: n.treasury + (id === me ? inc * (1 - share) : inc),

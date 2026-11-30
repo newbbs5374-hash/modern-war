@@ -251,3 +251,24 @@ export const CAMPAIGN_STREAK_MAX = 3;
 export const CAMPAIGN_CUT_DIFF = 0.15;
 /** 수도를 차지해 전역을 끝내면 받는 것 */
 export const CAMPAIGN_REWARD = { ruby: 30, boosts: 3 };
+
+/** 11-30 2차 수정안 ① 유지비(수입에서 빠지는 비율). game/upkeep.ts */
+export const UPKEEP = {
+  /** 부대: 본토만 있을 때 */
+  unitsBase: 0.01,
+  /** 부대: 나라가 다 컸을 때 */
+  unitsMax: 0.06,
+  /** 가진 도시 몫이 2의 이만큼 제곱(32배)이면 부대 유지비가 가득 */
+  unitsFullAt: 5,
+  facBase: 0.01,
+  facMax: 0.04,
+  /** 군정 도시 세금 가운데 행정비 */
+  military: 0.1,
+  /** 민정 도시 */
+  civil: 0.05,
+  /** 유지비 합 한도 */
+  max: 0.2,
+};
+/** 11-30 내정 비용이 나라 크기를 조금 따라감: 본토보다 커진 몫의 이만큼만 비용에 넣음(최대 COST_GROW_MAX배) */
+export const COST_GROW_SHARE = 0.2;
+export const COST_GROW_MAX = 5;

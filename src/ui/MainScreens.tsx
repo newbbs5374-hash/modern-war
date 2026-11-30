@@ -2,6 +2,7 @@ import { MINISTRIES } from '../data/cabinet';
 import { overheat } from '../game/econ';
 import { artTabs } from './tabArt';
 import { BigDomPanel } from './BigDomUI';
+import { LateWorksCard } from './LateWorksUI';
 import { bigBadge } from '../game/bigdom';
 import { MeetBook, meetBadge } from './MeetUI';
 import { Safe } from './Safe';
@@ -315,6 +316,7 @@ export function EconomyScreen(props: ScreenProps) {
             <b>🚨 경제 위기 극복</b>
             <small className="muted">경보 단계·회복 조치 28개·💰 긴급 재정 투입·비상경제회의 →</small>
           </button>
+          <LateWorksCard state={props.state} actions={props.actions} />
           <BigDomPanel state={props.state} actions={props.actions} field="economy" />
         </>
       )}

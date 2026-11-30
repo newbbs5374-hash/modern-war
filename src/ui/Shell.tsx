@@ -162,6 +162,19 @@ export function Shell({ state, screen, speed, go, back, children, overlay }: Pro
                 <strong>{fmt(amount(c.id))}</strong>
               </div>
             ))}
+            <button
+              className="bubble-more"
+              onClick={() => {
+                try {
+                  sessionStorage.setItem('tab:shop', 'emg');
+                } catch {
+                  /* 무시 */
+                }
+                go('shop');
+              }}
+            >
+              🚨 예산·병력이 급해요 (긴급 지원)
+            </button>
             <button className="bubble-more" onClick={() => setPresOpen(true)}>
               📊 국정 현황 자세히
             </button>

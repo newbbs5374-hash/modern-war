@@ -35,7 +35,8 @@ export const takenText = (taken: Record<string, number>) =>
 export function loseUnits(s: GameState, dead: Record<string, number> | undefined): { state: GameState; text: string } {
   const { units, taken } = subtractDead(s.economy.army, dead);
   if (!Object.keys(taken).length) return { state: s, text: '' };
-  return { state: { ...s, economy: { ...s.economy, army: units } }, text: `🪦 잃은 부대: ${takenText(taken)}` };
+  // 11-30 긴급 수리(긴급 지원)용: 방금 잃은 부대를 6시간 동안 기억
+  return { state: { ...s, economy: { ...s.economy, army: units, lastLoss: { units: taken, atMs: s.worldMs } } }, text: `🪦 잃은 부대: ${takenText(taken)}` };
 }
 
 /** 3D 전투에 낼 수 있는 부대(바탕 병과 이름별 합). 특화 유닛은 바탕 병과로 셈 */

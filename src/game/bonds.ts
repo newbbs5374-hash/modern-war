@@ -2,6 +2,8 @@
 // 한 번에 시간당 예산 × BOND_HOURS만큼, 빚 합계는 그 3배까지. 갚을 돈이 모자라면 신용 하락(이자 ↑).
 import { budgetPerDay, defShare, type GameState } from './state';
 import { contractMoneyPerHour } from './economy';
+import { upkeepMult } from './upkeep';
+import { addPressure } from './econRisk';
 
 const H = 3600e3;
 /** 한 번에 빌리는 양 = 시간당 나라 예산 × 이만큼 */
@@ -30,7 +32,7 @@ export interface BondState {
 }
 export const bondsOf = (s: GameState): BondState => s.bonds ?? { list: [], next: 1, missed: 0, lastMs: s.worldMs };
 /** 나라 예산 시간당(국방 몫 빼고, 계약 포함) */
-export const treasuryPerHour = (s: GameState) => budgetPerDay(s, s.player.countryId) * (1 - defShare(s)) + contractMoneyPerHour(s);
+export const treasuryPerHour = (s: GameState) => budgetPerDay(s, s.player.countryId) * (1 - defShare(s)) * upkeepMult(s) + contractMoneyPerHour(s);
 export const bondDebt = (s: GameState) => bondsOf(s).list.reduce((a, b) => a + b.left, 0);
 export const bondPayPerHour = (s: GameState) => bondsOf(s).list.reduce((a, b) => a + b.perHour, 0);
 export const bondRate = (s: GameState) => BOND_RATE + 0.04 * Math.floor(Math.min(5, bondsOf(s).missed));
@@ -105,9 +107,18 @@ export function invest(s: GameState): GameState {
   const f = fundOf(s);
   return { ...s, fund: { units: f.units + amt / stockIdx(s), cost: f.cost + amt }, nations: { ...s.nations, [me]: { ...s.nations[me], treasury: s.nations[me].treasury - amt } } };
 }
+/** 11-30 국부 펀드가 클수록 경제 영향력(덤) 점수: 하루 수입 10일치면 +30 */
+export const FUND_INF_MAX = 30;
+export const FUND_INF_DAYS = 10;
+export function fundInfluence(s: GameState): number {
+  const day = Math.max(1, budgetPerDay(s, s.player.countryId)) * 24;
+  return Math.min(FUND_INF_MAX, Math.floor((fundValue(s) / (day * FUND_INF_DAYS)) * FUND_INF_MAX));
+}
 export function withdrawFund(s: GameState): GameState {
   const v = fundValue(s);
   if (v <= 0) return s;
   const me = s.player.countryId;
+  // 11-30 하루 수입 3일치 넘게 한꺼번에 꺼내면 물가 압력 +4
+  if (v > Math.max(1, budgetPerDay(s, me)) * 72) s = addPressure(s, 'cpi', 4);
   return { ...s, fund: { units: 0, cost: 0 }, nations: { ...s.nations, [me]: { ...s.nations[me], treasury: s.nations[me].treasury + Math.round(v * (1 - FUND_FEE)) } } };
 }

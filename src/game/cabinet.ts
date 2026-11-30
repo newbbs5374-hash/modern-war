@@ -798,6 +798,36 @@ export function refreshPool(s: GameState, want: PoolWant = {}): GameState {
     cabLog(c, `💎 ${GRADES[grade].icon}${grade} ${p.name}을(를) 모셔 왔어요${pity ? `(${SCOUT_PITY}번째 확정)` : ''}.`);
   });
 }
+/** 비어 있는 장관 자리(없으면 null) */
+export function vacantMinistry(s: GameState): (typeof MINISTRIES)[number] | null {
+  const c = cabinetOf(s);
+  const taken = new Set(c.people.filter((p) => p.seat?.kind === 'min').map((p) => p.seat!.id));
+  return MINISTRIES.find((m) => !taken.has(m.id)) ?? null;
+}
+/** 11-30 긴급 지원 🧳 헤드헌팅: 빈 장관 자리에 맞는 분야의 🔵 우수 이상 후보 3명(한 명은 🟣 영웅 30%) */
+export function headhunt(s: GameState): GameState {
+  const m = vacantMinistry(s);
+  if (!m) return s;
+  return withCab(s, (c, ns) => {
+    const rng = new Rng(c.seed ^ 0x4ead);
+    const me = ns.player.countryId;
+    const taken = takenNames(c, ns);
+    const names: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const grade: Grade = i === 0 && rng.chance(0.3) ? '영웅' : '우수';
+      const p = genPerson(c, rng, { country: me, group: '인재', age: POOL_AGE, grade }, ns.worldMs, taken);
+      p.spec = m.spec[i % Math.max(1, m.spec.length)] ?? p.spec;
+      p.known = true;
+      p.career = [`🧳 헤드헌팅으로 ${m.name} 후보에 올라옴`];
+      c.people.push(p);
+      names.push(p.name);
+    }
+    trimPool(c);
+    c.seed = (c.seed + rng.seed) >>> 0;
+    giveFaces(c);
+    cabLog(c, `🧳 헤드헌팅: ${m.name} 후보 ${names.join(' · ')}`);
+  });
+}
 /** 명단이 12칸을 넘으면 오래된 사람부터 떠남(초빙한 사람은 맨 뒤) */
 export function trimPool(c: CabinetState) {
   const pool = c.people.filter((p) => p.group === '인재');

@@ -1864,3 +1864,19 @@ html[data-map-still] .hl-wx i { animation: none !important; }
 .catching-box { width: 78%; max-width: 320px; padding: 16px; border-radius: 14px; background: rgba(20, 30, 44, 0.96); border: 1px solid rgba(255, 255, 255, 0.14); color: #fff; text-align: center; font-size: 14px; display: grid; gap: 10px; }
 .catching-bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
 .catching-bar i { display: block; height: 100%; background: #f5a623; transition: width 0.15s; }
+
+/* 11-30 긴급 지원 */
+.emg-row { padding: 10px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); display: grid; gap: 6px; }
+.emg-row:first-of-type { border-top: 0; }
+.emg-row.off { opacity: 0.5; }
+.emg-row.hot { background: rgba(245, 166, 35, 0.08); margin: 0 -8px; padding: 10px 8px; border-radius: 10px; border-top-color: transparent; }
+.emg-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.emg-head small { text-align: right; flex-shrink: 0; max-width: 46%; }
+.emg-note { font-style: normal; font-size: 11px; margin-left: 6px; padding: 1px 6px; border-radius: 8px; background: rgba(245, 166, 35, 0.22); color: #ffd58a; }
+.emg-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.emg-tiers button { display: grid; gap: 2px; padding: 8px 4px; font-size: 12px; }
+.emg-tiers button b { font-size: 13px; overflow-wrap: anywhere; }
+.emg-one { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.emg-one small { flex: 1; min-width: 0; }
+.emg-one button { flex-shrink: 0; }
+.emg-free { display: grid; gap: 6px; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
