@@ -2078,3 +2078,8 @@ html[data-map-still] .hl-wx i { animation: none !important; }
 .story-row small { font-size: 11px; opacity: .85; }
 .story-pick { grid-template-columns: minmax(0, 1fr) !important; }
 .ending-art { width: 100%; aspect-ratio: 16 / 8; object-fit: cover; border-radius: 10px; display: block; margin-bottom: 8px; }
+
+/* 11-30 받은 3D 모형 그림 */
+.u3d { display: block; height: auto; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); pointer-events: none; }
+.u3d-row { display: inline-flex; align-items: center; gap: 4px; }
+.mg-stage .mg-at .u3d { margin: auto; }

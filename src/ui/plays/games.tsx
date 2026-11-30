@@ -2,6 +2,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPE } from 'react';
 import type { PlayId } from '../../game/plays';
 
+// 11-30 대장이 받은 3D 모형(Sketchfab CC BY)을 위·옆에서 찍은 그림. 만든 사람은 설정 화면 맨 아래
+const U3D = import.meta.glob('../../assets/units3d/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export const u3d = (k: string): string | undefined => U3D[`../../assets/units3d/${k}.webp`];
+/** 3D 모형 그림(없으면 글자 그림) */
+const Spr = ({ k, w, e, rot = 0 }: { k: string; w: number; e: string; rot?: number }) => {
+  const url = u3d(k);
+  return url ? <img className="u3d" src={url} alt="" draggable={false} style={{ width: w, transform: rot ? `rotate(${rot}deg)` : undefined }} /> : <>{e}</>;
+};
+
 export interface GameProps {
   lv: number;
   onDone: (score: number) => void;
@@ -62,10 +71,11 @@ const P = ({ x, y, s = 20, children, o = 1 }: { x: number; y: number; s?: number
 /* ── B1 미사일 요격전 ── */
 function Intercept({ lv, onDone }: GameProps) {
   const total = 14 + lv * 5;
-  const g = useRef({ list: [] as { id: number; x: number; y: number; vx: number; vy: number; fast: boolean }[], spawned: 0, next: 0.5, shot: 0, hit: 0, boom: [] as { x: number; y: number; t: number }[], done: false });
+  const g = useRef({ list: [] as { id: number; x: number; y: number; vx: number; vy: number; fast: boolean }[], spawned: 0, next: 0.5, shot: 0, hit: 0, boom: [] as { x: number; y: number; t: number }[], done: false, t: 0 });
   useLoop((dt, t) => {
     const s = g.current;
     if (s.done) return;
+    s.t = t;
     if (s.spawned < total && t >= s.next) {
       const fast = lv >= 1 && Math.random() < 0.25;
       const x = rf(8, 92);
@@ -107,8 +117,10 @@ function Intercept({ lv, onDone }: GameProps) {
         {[20, 50, 80].map((x) => (
           <P key={x} x={x} y={92} s={26}>🏙️</P>
         ))}
+        <P x={6} y={93} s={20}><Spr k="radar" w={30} e="📡" /></P>
+        <P x={((s.t * 14) % 150) - 25} y={48} s={20} o={0.85}><Spr k="f2" w={34} e="✈️" rot={90} /></P>
         {s.list.map((m) => (
-          <P key={m.id} x={m.x} y={m.y} s={m.fast ? 16 : 22}>{m.fast ? '🛸' : '🚀'}</P>
+          <P key={m.id} x={m.x} y={m.y} s={m.fast ? 16 : 22}>{m.fast ? <Spr k="su35" w={30} e="🛸" rot={180} /> : '🚀'}</P>
         ))}
         {s.boom.map((b, i) => (
           <P key={i} x={b.x} y={b.y} s={24} o={b.t * 2.5}>💥</P>
@@ -159,7 +171,7 @@ function Fpv({ lv, onDone }: GameProps) {
             </span>
           ))}
         {s.list.every((o) => o.y > 40) && <P x={50} y={10} s={30}>🎯</P>}
-        <P x={s.x} y={86} s={26}>🛸</P>
+        <P x={s.x} y={86} s={26}><Spr k="fpv" w={40} e="🛸" /></P>
         <span className="mg-tip">좌우로 끌어 빈틈으로 지나가세요</span>
       </div>
     </>
@@ -216,6 +228,12 @@ function Sonar({ lv, onDone }: GameProps) {
             );
           })}
         </div>
+        <P x={90} y={7} s={20} o={0.9}><Spr k="cargo" w={16} e="🚢" rot={90} /></P>
+        {pings.length > 0 && (
+          <P x={((pings[pings.length - 1].x + 0.5) / n) * 100} y={((pings[pings.length - 1].y + 0.5) / n) * 100 - 7} s={20}>
+            <Spr k="heli" w={30} e="🚁" />
+          </P>
+        )}
       </div>
       <div className="seg pl-seg">
         <button className={mode === 'ping' ? 'on' : ''} onClick={() => setMode('ping')}>📡 핑(거리 보기)</button>
@@ -293,10 +311,10 @@ function Front({ lv, onDone }: GameProps) {
 
 /* ── B11 도시 방어 ── */
 const FOES = [
-  { e: '✈️', n: '공습', by: 0 },
-  { e: '🚜', n: '전차', by: 1 },
-  { e: '🪖', n: '보병', by: 2 },
-  { e: '🛸', n: '드론', by: 3 },
+  { e: '✈️', n: '공습', by: 0, k: 'su35' },
+  { e: '🚜', n: '전차', by: 1, k: undefined as string | undefined },
+  { e: '🪖', n: '보병', by: 2, k: undefined as string | undefined },
+  { e: '🛸', n: '드론', by: 3, k: 'fpv' },
 ];
 const UNITS = ['🚀 방공', '🎯 대전차', '🔫 기관총', '📡 전파 방해'];
 function CityDef({ lv, onDone }: GameProps) {
@@ -346,7 +364,7 @@ function CityDef({ lv, onDone }: GameProps) {
       <div className="pl-lanes" style={{ gridTemplateColumns: `repeat(${lanes},minmax(0,1fr))` }}>
         {foe.map((f, i) => (
           <button key={i} className={`pl-lane${show ? (show[i] ? ' ok' : ' bad') : ''}`} onClick={() => place(i)}>
-            <span className="pl-foe">{lv >= 1 && i === w % lanes && !show ? '❓' : FOES[f].e}</span>
+            <span className="pl-foe">{lv >= 1 && i === w % lanes && !show ? '❓' : FOES[f].k ? <Spr k={FOES[f].k!} w={34} e={FOES[f].e} rot={180} /> : FOES[f].e}</span>
             <small>{lv >= 1 && i === w % lanes && !show ? '정찰 안 됨' : FOES[f].n}</small>
             <span className="pl-arrow">▼</span>
             <b>{put[i] != null ? UNITS[put[i]!] : '빈 길목'}</b>
@@ -452,6 +470,7 @@ function Para({ lv, onDone }: GameProps) {
       <div className="mg-stage pl-sky" style={{ aspectRatio: '3/4' }} onPointerDown={steer} onPointerMove={(e) => e.buttons && steer(e)} onPointerUp={() => (s.steer = 0)} onPointerLeave={() => (s.steer = 0)}>
         <i className="pl-zone" style={{ left: `${s.target - 7}%`, width: '14%' }} />
         <P x={s.target} y={93} s={18}>🎯</P>
+        {s.y < 40 && <P x={s.x + (s.y - 4) * 2.2} y={6} s={30} o={1 - s.y / 40}><Spr k="c130" w={84} e="✈️" rot={90} /></P>}
         <P x={s.x} y={s.y} s={30}>🪂</P>
         <span className="mg-tip">화면 왼쪽·오른쪽을 누르고 있으면 그쪽으로 가요</span>
       </div>
@@ -645,7 +664,7 @@ function Disaster({ lv, onDone }: GameProps) {
       <div className="pl-units">
         {CREWS.map((u, i) => (
           <button key={i} disabled={s.cd[i] > 0 || s.sel < 0} onClick={() => send(i)}>
-            {u}
+            {i === 0 && u3d('heli') ? <span className="u3d-row"><Spr k="heli" w={26} e="🚁" />{u.slice(u.indexOf(' ') + 1)}</span> : i === 2 ? u : i === 1 && u3d('lcvp') ? <span className="u3d-row"><Spr k="lcvp" w={34} e="🚤" />{u.slice(u.indexOf(' ') + 1)}</span> : u}
             <small>{CALLS[i].e} {CALLS[i].n}{s.cd[i] > 0 ? ` · ${s.cd[i].toFixed(1)}초` : ''}</small>
           </button>
         ))}

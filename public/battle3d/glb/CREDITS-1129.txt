@@ -11,3 +11,13 @@ Marine.glb · Modern tactical soldier · ItsKrish7 · CC-BY-4.0
 Mlay.glb · M21 Patrol Boat · gogiart · CC-BY-4.0 · https://sketchfab.com/3d-models/m21-patrol-boat-598d3938b4214f2e9f385c29b3a3744a
 EBoat.glb · CB-90 Fast Class Assault Craft · DIGITAL01 · CC-BY-4.0 · https://sketchfab.com/3d-models/cb-90-fast-class-assault-craft-1a674c118767487a8d0f63063be9d87c
 Tech.glb · Pick-up Truck Improvised Fighting Vehicle · Mateusz Woliński · Sketchfab Standard · https://sketchfab.com/3d-models/pick-up-truck-improvised-fighting-vehicle-bc5604e0a7b341909de1077d0b3bc176
+
+11-30 직접 조작 놀이 그림(src/assets/units3d, 모형을 위·옆에서 찍은 그림)
+fpv.webp · FPV Drone · Jeyhun1985 · CC-BY-4.0 · https://sketchfab.com/3d-models/fpv-drone-0294037f390a4351926c11caf3e5c43e
+f2.webp · JASDF F-2A Low Poly model · Yi Tsung Lee · CC-BY-4.0 · https://sketchfab.com/3d-models/jasdf-f-2a-low-poly-model-e91124b750b74223bd5cb18d03a254cb
+su35.webp · Sukhoi Su-35 Flanker-E · andertan · CC-BY-4.0 · https://sketchfab.com/3d-models/sukhoi-su-35-flanker-e-35-c98cf9b3b3e04017a04732798a31888a
+c130.webp · C-130J · Oyan3D · CC-BY-4.0 · https://sketchfab.com/3d-models/c-130j-0ec8ffc5fa684077b3238a8c1dc77927
+lcvp.webp · LCVP Higgins boat (1945) · RedC130 · CC-BY-4.0 · https://sketchfab.com/3d-models/lcvp-higgins-boat-1945-92b2ec48991545f7baea8b0954489be8
+heli.webp · SH-60B Seahawk Helicopter · Muhamad Mirza Arrafi · CC-BY-4.0 · https://sketchfab.com/3d-models/sh-60b-seahawk-helicopter-558373489bc145e292342efbe4b982ed
+radar.webp · Renault TRM Radar Truck · Muhamad Mirza Arrafi · CC-BY-4.0 · https://sketchfab.com/3d-models/renault-trm-radar-truck-1ad95e5724624a3bba7d36a686817efc
+cargo.webp · Low Poly Cargo Ship · Javier_Fernandez · CC-BY-4.0 · https://sketchfab.com/3d-models/low-poly-cargo-ship-4c22cbaf01c1427f8ab60b3a07b1b32c

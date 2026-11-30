@@ -246,6 +246,9 @@ export function SettingsScreen({ state, speed, actions }: ScreenProps) {
       <p className="set-foot small muted">
         지도 자료: 위성 사진 ESA WorldCover 2021 (Sentinel-2, CC BY 4.0) · NASA Blue/Black Marble · 높이·수심 Mapzen Terrarium · 국경·도로 Natural Earth
       </p>
+      <p className="set-foot small muted">
+        3D 모형(Sketchfab, CC BY 4.0): FPV Drone · Jeyhun1985 / JASDF F-2A · Yi Tsung Lee / Su-35 · andertan / C-130J · Oyan3D / LCVP Higgins boat · RedC130 / SH-60B Seahawk · Renault TRM Radar Truck · Muhamad Mirza Arrafi / Low Poly Cargo Ship · Javier_Fernandez 외(battle3d/README.md)
+      </p>
 
       {pop === 'look' && (
         <Modal title="내 얼굴 바꾸기" icon="🙂" onClose={close}>
