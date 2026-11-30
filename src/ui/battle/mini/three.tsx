@@ -38,6 +38,7 @@ export function use3D<W>(opt: { cam: [number, number, number]; look: [number, nu
 
 export function Box3D(props: { r: React.RefObject<HTMLDivElement>; ready: boolean; fail: boolean; ratio?: number; children?: React.ReactNode; onPointerDown?: (e: React.PointerEvent) => void; onPointerMove?: (e: React.PointerEvent) => void; onPointerUp?: (e: React.PointerEvent) => void }) {
   return (
+    <>
     <div
       ref={props.r}
       className="mg-stage mg-3d"
@@ -49,8 +50,10 @@ export function Box3D(props: { r: React.RefObject<HTMLDivElement>; ready: boolea
     >
       {!props.ready && <div className="mg-center">{props.fail ? '3D를 열 수 없어요' : '3D 훈련장 준비 중…'}</div>}
       {props.children}
-      <p className="mg-credit">모형: Quaternius (CC0) · “Jet” by jeremy, Poly Pizza (CC-BY 3.0) · K2 jjj0605 · K9·AH-64 Muhamad Mirza Arrafi, Sketchfab (CC-BY 4.0)</p>
     </div>
+    {/* 11-30: 출처 글이 3D 화면 위쪽 계기판·체력 막대를 가려서 화면 아래로 옮김 */}
+    <p className="mg-credit">모형: Quaternius (CC0) · “Jet” by jeremy, Poly Pizza (CC-BY 3.0) · K2 jjj0605 · K9·AH-64 Muhamad Mirza Arrafi, Sketchfab (CC-BY 4.0)</p>
+    </>
   );
 }
 

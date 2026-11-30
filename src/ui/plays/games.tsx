@@ -214,7 +214,7 @@ function Sonar({ lv, onDone }: GameProps) {
     <>
       <Hud items={[`핑 ${maxPing - pings.length}번`, `폭뢰 ${2 - bombs.length}발`]} />
       <div className="mg-stage pl-sea" style={{ aspectRatio: '1/1' }}>
-        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${n},1fr)`, gridTemplateRows: `repeat(${n},1fr)` }}>
+        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${n}, minmax(0, 1fr))` }}>
           {Array.from({ length: n * n }, (_, i) => {
             const x = i % n;
             const y = Math.floor(i / n);
@@ -288,7 +288,7 @@ function Front({ lv, onDone }: GameProps) {
     <>
       <Hud items={[`포위 ${covered}/${map.ring.size}`, `남은 길 ${Math.max(0, map.budget + 1 - path.length)}칸`]} />
       <div className="mg-stage pl-ground" style={{ aspectRatio: `${W}/${H}` }} onPointerDown={(e) => ((drawing.current = true), over(e))} onPointerMove={over} onPointerUp={() => (drawing.current = false)} onPointerLeave={() => (drawing.current = false)}>
-        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${W},1fr)`, gridTemplateRows: `repeat(${H},1fr)` }}>
+        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${W}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${H}, minmax(0, 1fr))` }}>
           {Array.from({ length: W * H }, (_, i) => {
             const c = `${i % W},${Math.floor(i / W)}`;
             const on = path.includes(c);
@@ -590,7 +590,7 @@ function Budget({ lv, onDone }: GameProps) {
     <>
       <Hud items={[`채움 ${filled}/${free}`, `${Math.round(score)}점`]} left={left} secs={secs} />
       <div className="mg-stage" style={{ aspectRatio: '1/1' }}>
-        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${N},1fr)`, gridTemplateRows: `repeat(${N},1fr)` }}>
+        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${N}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${N}, minmax(0, 1fr))` }}>
           {grid.map((c, i) => (
             <button key={i} className={`mg-cell${c === -1 ? ' wall' : c != null ? ' path' : fits(grid, cur, i % N, Math.floor(i / N)) ? ' near' : ''}`} onClick={() => put(i % N, Math.floor(i / N))}>
               {c === -1 ? '🔒' : c != null ? DEPT[c] : ''}

@@ -60,7 +60,7 @@ export function LeadLine({ level, seed, report, finish }: MiniProps) {
     <>
       <Hud items={[['막음', st.kills], ['뚫림', st.broke], ['남은 적', foes.filter((f) => !f.state).length]]} />
       <Stage ratio={0.9} className="mg-field">
-        <div className="mg-lanes" style={{ gridTemplateColumns: `repeat(${LANES}, 1fr)` }}>
+        <div className="mg-lanes" style={{ gridTemplateColumns: `repeat(${LANES}, minmax(0, 1fr))` }}>
           {Array.from({ length: LANES }, (_, l) => (
             <button key={l} className="mg-lanebtn" onClick={() => (st.squads[st.sel].to = l)} />
           ))}

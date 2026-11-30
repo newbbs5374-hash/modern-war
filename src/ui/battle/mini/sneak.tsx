@@ -130,7 +130,7 @@ export function SneakPath({ level, seed, report, finish }: MiniProps) {
     <>
       <Hud items={[['지도', `${mapNo + 1}/${MAPS}`], ['들킴', caught]]} />
       <Stage ratio={PC / PR} className={flash > 0 ? 'mg-alarm' : ''}>
-        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${PC}, 1fr)` }}>
+        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${PC}, minmax(0, 1fr))` }}>
           {m.wall.map((w, i) => {
             const c = i % PC;
             const r = Math.floor(i / PC);

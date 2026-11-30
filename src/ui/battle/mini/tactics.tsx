@@ -63,7 +63,7 @@ export function TacPuzzle({ level, seed, report, finish }: MiniProps) {
     <>
       <Hud items={[['판', `${no + 1}/${N}`], ['남은 수', Math.max(0, p.moves - used)], ['남은 적', enemies.length]]} />
       <Stage ratio={p.cols / p.rows}>
-        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${p.cols}, 1fr)` }}>
+        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${p.cols}, minmax(0, 1fr))` }}>
           {p.wall.map((w, i) => {
             const u = units.indexOf(i);
             const from = units[sel];
@@ -165,7 +165,7 @@ export function TacCover({ level, seed, report, finish }: MiniProps) {
     <>
       <Hud items={[['판', `${no + 1}/${N}`], ['놓은 병사', `${placed.length}/3`]]} />
       <Stage ratio={CC / CR}>
-        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${CC}, 1fr)` }}>
+        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${CC}, minmax(0, 1fr))` }}>
           {m.wall.map((w, i) => {
             const f = m.foes.find((x) => x.r * CC + x.c === i);
             const p = placed.includes(i);
@@ -274,7 +274,7 @@ export function TacRoute({ level, seed, report, finish }: MiniProps) {
         onPointerMove={(e) => drawing.current && extend(cellAt(e))}
         onPointerUp={() => (drawing.current = false)}
       >
-        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${RC}, 1fr)` }}>
+        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${RC}, minmax(0, 1fr))` }}>
           {m.mine.map((mi, i) => (
             <div key={i} className={`mg-cell ${path.includes(i) ? 'path' : ''} ${done && danger(m, i) ? 'fire' : ''}`}>
               {m.bunker.includes(i) ? '🏰' : i === m.goal ? '🚩' : i === m.start ? '🪖' : mi ? '💣' : ''}
