@@ -207,6 +207,8 @@ export interface GameState {
   style?: import('./playStyle').StyleState;
   /** 11-30 인물 등용 8가지(지정 탐색·청문회 문답·개각·빼가기·장관 사건·유산) */
   hiring?: HiringState;
+  /** 11-30 직접 조작 콘텐츠(연습장·오늘의 도전) */
+  plays?: import('./plays').PlaysState;
   /** 11-30 판 크기(새 판에서 고른 것, 이름표용). 없으면 전 세계 판 */
   board?: BoardPick;
   /** 11-30 국무회의(장관 계획·결재·위임) */

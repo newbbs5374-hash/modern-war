@@ -1,5 +1,6 @@
 // 11-27 4장 구조: 본부 '주요 임무' 맨 위 막 카드 + 막 설명 창(조건 진행·다음 장).
-import { canNet, canStrike, interceptRate, netCost, raidOf, raiseNet, strikeChance, strikeFirst } from '../game/missileWar';
+import { RAID_MANUAL, canNet, canStrike, interceptRate, manualRaid, netCost, raidOf, raiseNet, strikeChance, strikeFirst } from '../game/missileWar';
+import { PlayRunner } from './plays/PlaysUI';
 import { useState } from 'react';
 import { act as secAct, canAct as canSec, secOf, sweepChance, talkChance as secTalkChance, talkCost as secTalkCost } from '../game/security';
 import { logOf, medals, winRate } from '../game/battleLog';
@@ -181,6 +182,7 @@ export function CounterCards({ state, go }: { state: GameState; go: (s: Screen) 
 export function RaidCards({ state, apply, applyWith }: { state: GameState; apply: (f: (s: GameState) => GameState) => void; applyWith: <T>(f: (s: GameState) => { state: GameState; out: T }) => T | undefined }) {
   const [open, setOpen] = useState<number | null>(null);
   const [msg, setMsg] = useState('');
+  const [play, setPlay] = useState<number | null>(null);
   const list = raidOf(state).list;
   const r = list.find((x) => x.id === open) ?? null;
   if (!list.length && !msg) return null;
@@ -205,7 +207,7 @@ export function RaidCards({ state, apply, applyWith }: { state: GameState; apply
           {r ? (
             <>
               <p className="act-sub">
-                {countryById(r.from).name}이(가) {cityById(r.city).name}(으)로 미사일·드론 <b>{r.n}발</b>을 쏘려 해요. 떨어지기까지 <b>{leftText(r.dueMs - state.worldMs)}</b>. 지금 요격률 {Math.round(interceptRate(state, r.net) * 100)}%.
+                {countryById(r.from).name}이(가) {cityById(r.city).name}(으)로 미사일·드론 <b>{r.n}발</b>을 쏘려 해요. 떨어지기까지 <b>{leftText(r.dueMs - state.worldMs)}</b>. 지금 요격률 {Math.round(Math.min(0.97, interceptRate(state, r.net) + (r.manual ?? 0)) * 100)}%.
               </p>
               <div className="counter-pick">
                 <button className="primary" disabled={!!canNet(state, r.id)} onClick={() => apply((s) => raiseNet(s, r.id))}>
@@ -216,12 +218,28 @@ export function RaidCards({ state, apply, applyWith }: { state: GameState; apply
                   <b>🎯 발사대 선제 타격</b>
                   <small>{canStrike(state, r.id) ?? `성공 ${Math.round(strikeChance(state) * 100)}% · 성공하면 공습 취소`}</small>
                 </button>
+                <button disabled={r.manual != null} onClick={() => setPlay(r.id)}>
+                  <b>🎮 직접 요격</b>
+                  <small>{r.manual != null ? `요격률 +${Math.round(r.manual * 100)}%p 얹음` : `미사일 요격전 · 점수만큼 요격률 최대 +${Math.round(RAID_MANUAL * 100)}%p (맡길 수도 있어요)`}</small>
+                </button>
               </div>
               <p className="act-sub">맞은 발마다 그 도시 민심과 방어도가 깎이고 복구비가 나가요. 방공 부대가 많을수록 요격률이, 미사일·공군 부대가 많을수록 선제 타격 성공률이 올라요.</p>
             </>
           ) : null}
           {msg && <p className="small sch-msg">{msg}</p>}
         </Modal>
+      )}
+      {play != null && (
+        <PlayRunner
+          state={state}
+          id="intercept"
+          title="미사일 직접 요격"
+          onScore={(sc) => {
+            apply((s) => manualRaid(s, play, sc));
+            return `이 공습의 요격률에 +${Math.round((RAID_MANUAL * sc) / 100 * 100)}%p를 얹었어요.`;
+          }}
+          onClose={() => setPlay(null)}
+        />
       )}
     </>
   );
