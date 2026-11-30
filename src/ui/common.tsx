@@ -94,7 +94,7 @@ export function CountryInfo({ id, state }: { id: string; state: GameState }) {
           {BLOCS[c.bloc].name} · {c.difficulty}
         </span>
       </div>
-      {!isAlive(w, id) && <p className="small warn">도시를 모두 잃었어요. 반란이 일어나면 되살아나요.</p>}
+      {w.out?.[id] ? <p className="small muted">🌫️ 관망국: 이 판에는 함께하지 않는 나라예요. 전쟁·외교·무역 상대가 아니에요.</p> : !isAlive(w, id) && <p className="small warn">도시를 모두 잃었어요. 반란이 일어나면 되살아나요.</p>}
       <p className="small leader-line">
         <PersonFace who={{ kind: 'leader', country: id }} keys={[`leader-${id}`]} fallback={<Flag id={id} />} className="leader-mini" />
         <span>지도자: {leaderText(state, id)}</span>

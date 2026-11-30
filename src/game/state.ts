@@ -51,6 +51,7 @@ import { splitEco, splitTroop, taxBudget, TAX_INFO, taxOf, splitOf, type PolicyS
 import { cabBudget, cabTroop, newCabinet, addBuddy, type CabinetState } from './cabinet';
 import { cabinetTick } from './cabinetOps';
 import { hiringTick, type HiringState } from './hiring';
+import { boardOut, type BoardPick } from './board';
 import { talentTick } from './talent';
 import { bigTick } from './bigdom';
 import { propTick, type PropState } from './proposals';
@@ -206,6 +207,8 @@ export interface GameState {
   style?: import('./playStyle').StyleState;
   /** 11-30 인물 등용 8가지(지정 탐색·청문회 문답·개각·빼가기·장관 사건·유산) */
   hiring?: HiringState;
+  /** 11-30 판 크기(새 판에서 고른 것, 이름표용). 없으면 전 세계 판 */
+  board?: BoardPick;
   /** 11-30 국무회의(장관 계획·결재·위임) */
   council?: import('./council').CouncilState;
   /** 11-30 후반 큰 사업 */
@@ -361,6 +364,8 @@ export interface NewGameOptions {
   look?: LeaderLook;
   /** 11-27 4막 구조로 시작(게임 화면에서 새 판을 만들 때 켬). 끄면 막 제한 없음 */
   acts?: boolean;
+  /** 11-30 판 크기 고르기(game/board.ts). 없으면 전 세계 판 */
+  board?: BoardPick;
 }
 
 export function newGame(name: string, countryId: string, now: number, opt: NewGameOptions = {}): GameState {
@@ -380,7 +385,7 @@ export function newGame(name: string, countryId: string, now: number, opt: NewGa
       nations[c.id] = { ...nations[c.id], def: nations[c.id].treasury * START_DEF_SHARE };
     }
   }
-  const world = newWorld(opt.seed ?? (now ^ 0x5eed) >>> 0, !!opt.randomLeaders, AI_TICK_MS);
+  const world = newWorld(opt.seed ?? (now ^ 0x5eed) >>> 0, !!opt.randomLeaders, AI_TICK_MS, boardOut(countryId, opt.board));
   if (opt.realWorld) applyNowConflicts(world, countryId);
   if (opt.acts) {
     world.act = 1;
@@ -406,6 +411,7 @@ export function newGame(name: string, countryId: string, now: number, opt: NewGa
   s.cabinet = newCabinet(s);
   // 11-30 국무회의: 새 판은 자동 내정을 켠 채로 시작(대장 결정). 시험·모의 실험은 opt.council을 안 줘서 예전과 같음
   if (opt.council) s.council = newCouncil(world.seed, 0);
+  if (opt.board && opt.board.kind !== 'world') s.board = opt.board;
   ensureRivalRoster(s, true); // 11/26 정적 12명: 그 나라 이름·얼굴
   if (opt.realWorld) {
     // 시작부터 국제 제재를 받는 나라(러시아): 나라 예산 −20%
@@ -531,6 +537,11 @@ function accrue0(s: GameState, ms: number): GameState {
   const share = defShare(s);
   const keep = upkeepMult(s);
   for (const [id, n] of Object.entries(s.nations)) {
+    // 11-30 판 크기: 관망국은 계산하지 않음
+    if (s.world.out?.[id]) {
+      nations[id] = n;
+      continue;
+    }
     // 11-30 내 나라는 유지비(부대·시설·점령지 행정)를 뺀 순수입이 쌓임
     const inc = budgetPerDay(s, id) * days * (id === me ? keep : 1);
     nations[id] = {

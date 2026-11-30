@@ -581,7 +581,7 @@ export function CodexScreen({ state }: ScreenProps) {
             key={c.id}
             icon={FLAG[c.id]}
             label={c.name}
-            sub={isAlive(state.world, c.id) ? c.difficulty : '도시 없음'}
+            sub={state.world.out?.[c.id] ? '관망국' : isAlive(state.world, c.id) ? c.difficulty : '도시 없음'}
             locked={!isAlive(state.world, c.id)}
             onClick={() => setSel(c.id)}
           >

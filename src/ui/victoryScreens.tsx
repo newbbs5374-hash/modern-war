@@ -193,7 +193,11 @@ export function HallList({ list = loadHall() }: { list?: HallEntry[] }) {
             🏆 <b>{h.country}</b> {h.name} · {h.kind}
             {h.kept ? <span className="muted"> (계속 플레이)</span> : null}
           </span>
-          <span className="muted">{h.day}일째 · 도시 {h.cities}</span>
+          <span className="muted">
+            {h.day}일째 · 도시 {h.cities}
+            {h.board ? ` · ${h.board.startsWith('전 세계') ? '🌐 전 세계 판' : h.board}` : ''}
+            {h.pace && h.pace !== 1 ? ` · ${h.pace > 1 ? '⏩ 빠름' : '🐢 느긋'}` : ''}
+          </span>
         </div>
       ))}
     </div>

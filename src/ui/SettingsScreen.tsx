@@ -27,6 +27,7 @@ import { useMapMotion } from './mapMotion';
 import { useIcbmVideo } from './IcbmVideo';
 import { CloudCard } from './CloudUI';
 import { ErrorLog } from './Safe';
+import { boardLabel } from '../game/board';
 import { HAND_KEYS, HANDS, MOODS, PACES, STYLE_IDS, STYLES, applyStyle, setHand, setMood, setPace, styleOf, type Hand, type Mood } from '../game/playStyle';
 
 type Pop = null | 'code' | 'time' | 'ops' | 'art' | 'reset' | 'look';
@@ -106,6 +107,7 @@ export function SettingsScreen({ state, speed, actions }: ScreenProps) {
       </Card>
 
       <Card icon="🎚️" title="플레이 손잡이" right={<small className="muted">{st.id === 'custom' ? '직접 맞춤' : `${STYLES[st.id].icon} ${STYLES[st.id].name}`}</small>} help="어디까지 맡기고 어디를 직접 할지, 판이 얼마나 빨리 가고 얼마나 거친지를 정해요. 성향 4가지는 이 손잡이를 미리 맞춰 둔 것이고 언제든 바꿀 수 있어요. 판 속도는 연구·건설·생산·수입이 쌓이는 빠르기를 한꺼번에 바꿔요.">
+        <small className="muted">🗺️ 이번 판: {boardLabel(state.player.countryId, state.board)} (판 크기는 새 판에서만 바꿀 수 있어요)</small>
         <div className="seg style-presets">
           {STYLE_IDS.map((id) => (
             <button key={id} className={st.id === id ? 'on' : ''} title={STYLES[id].text} onClick={() => actions.apply((s) => applyStyle(s, id))}>

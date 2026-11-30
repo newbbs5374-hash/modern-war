@@ -1981,3 +1981,20 @@ html[data-map-still] .hl-wx i { animation: none !important; }
 .hq-week { display: grid; gap: 4px; margin-bottom: 8px; }
 .hq-week > div { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
 .hq-week small { flex: 1; }
+
+/* 11-30 판 크기 고르기 */
+.board-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
+.board-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px; text-align: left; border-radius: 12px; min-width: 0; }
+.board-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.board-tile .bt-ico { font-size: 22px; line-height: 1.1; }
+.board-tile .bt-n { position: absolute; top: 10px; right: 10px; font-style: normal; font-size: 12px; color: var(--gold, #ffc65c); }
+.board-tile small { font-size: 11.5px; line-height: 1.35; white-space: normal; }
+.board-tile.on { border-color: var(--amber, #ffb020); box-shadow: 0 0 0 1px var(--amber, #ffb020) inset, 0 0 12px rgba(255, 176, 32, 0.25); }
+.board-detail { display: grid; gap: 8px; }
+.board-opt { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.board-opt input { width: 18px; height: 18px; }
+.board-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.board-chips button { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 2px 8px; font-size: 12px; border-radius: 999px; opacity: 0.45; }
+.board-chips button.on { opacity: 1; border-color: var(--hud, #3fb8c9); }
+.board-chips button.fixed { border-style: dashed; }
+.board-chips button:disabled { cursor: default; }

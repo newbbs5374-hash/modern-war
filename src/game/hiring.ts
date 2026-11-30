@@ -441,7 +441,7 @@ export function hiringTick(s: GameState, tickMs: number): GameState {
       const weak = c.people.filter((p) => p.seat?.kind === 'min' && p.loyalty < OFFER_LOYALTY && p.trait !== '충직' && !p.buddy);
       if (weak.length && rng.chance(0.02 * (tickMs / H) * weak.length)) {
         const p = rng.pick(weak);
-        const from = rng.pick(COUNTRIES.filter((x) => x.id !== ns.player.countryId)).id;
+        const from = rng.pick(COUNTRIES.filter((x) => x.id !== ns.player.countryId && !ns.world.out?.[x.id])).id;
         h.offers.push({ pid: p.id, from, endMs: ns.worldMs + OFFER_MS });
         notes.push(`🧲 ${COUNTRIES.find((x) => x.id === from)!.name}이(가) ${p.name} 장관을 데려가려 해요. 12시간 안에 붙잡으세요(봉급 인상·면담).`);
         if (delegate) auto.push(() => (x) => (treasury(x) * 0.2 >= raiseCost(p) ? keepRaise(x, p.id) : keepTalk(x, p.id)));

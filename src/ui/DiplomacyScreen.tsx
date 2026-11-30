@@ -251,7 +251,8 @@ const kShort = (v: number) => (v >= 999_500 ? `${(v / 1_000_000).toFixed(1)}M` :
 function NationsPanel({ state, onPick }: ScreenProps & { onPick: (id: string) => void }) {
   const me = state.player.countryId;
   const [byThreat, setByThreat] = useState(true);
-  const list = byThreat ? [...COUNTRIES].sort((a, b) => threatOf(state, b.id) - threatOf(state, a.id)) : COUNTRIES;
+  const inBoard = COUNTRIES.filter((c) => !state.world.out?.[c.id]); // 11-30 관망국은 목록에서 뺌
+  const list = byThreat ? [...inBoard].sort((a, b) => threatOf(state, b.id) - threatOf(state, a.id)) : inBoard;
   return (
     <>
     <div className="row" style={{ gap: 6, margin: '0 0 6px' }}>
@@ -307,7 +308,7 @@ const REL_ICON: Record<Relation, string> = { 연합: '🤝', 중립: '🏳️', 
 function RelationsPanel({ state, onPick }: ScreenProps & { onPick: (id: string) => void }) {
   const me = state.player.countryId;
   const w = state.world;
-  const others = COUNTRIES.filter((c) => c.id !== me);
+  const others = COUNTRIES.filter((c) => c.id !== me && !w.out?.[c.id]);
   const R = 118;
   const cx = 160;
   const cy = 140;

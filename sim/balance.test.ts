@@ -296,7 +296,7 @@ function mkBot(seed: number) {
 test('밸런스 모의 실험', () => {
   const all: unknown[] = [];
   for (const country of env('C', 'kr').split(',')) for (const seed of env('SEEDS', '11').split(',').map(Number)) {
-    let s = newGame('sim', country, 0, { seed, realWorld: true, acts: env('ACTS', '0') === '1' });
+    let s = newGame('sim', country, 0, { seed, realWorld: true, acts: env('ACTS', '0') === '1', ...(process.env.BOARD ? { board: JSON.parse(process.env.BOARD) } : {}) });
     const bot = mkBot(seed);
     const rows: unknown[] = [];
     const me = country;

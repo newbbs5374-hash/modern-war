@@ -1,4 +1,5 @@
 // 승리 조건과 명예의 전당. 지도자가 된 뒤 아래 중 하나를 이루면 승리 팝업이 뜸.
+import { boardLabel } from './board';
 import type { LegacyHero } from './peopleGrow';
 //  팝업에서 '승리 선언(새 나라로)' 또는 '계속 플레이'(기록만 남기고 판을 이어 감, 11-25)를 고름.
 //  ① 연합 승리: 내 나라 + 연합국이 세계 도시 76% 이상
@@ -11,7 +12,7 @@ import { COUNTRIES, countryById } from '../data/world';
 import { lordOf } from './surrender';
 import { RANKS } from '../data/ranks';
 import type { GameState } from './state';
-import { relationOf } from './world';
+import { playFront, playNations, relationOf, type WorldState } from './world';
 import { peaceTick } from './peace';
 import { cultureWinTick } from './culture';
 import { megaDoneAll } from './megaPlan';
@@ -34,6 +35,9 @@ export interface Ending {
   cities: number;
   captured: string[];
   generals: string[];
+  /** 11-30 판 크기 이름(예: "아시아 판 11개국")과 판 속도. 옛 기록은 없음(전 세계 판·보통) */
+  board?: string;
+  pace?: number;
 }
 
 /** 승리 조건을 지킨 시간(ms). 조건을 못 채우면 null */
@@ -41,10 +45,13 @@ export const holdLeft = (s: GameState) => (s.officer.winSinceMs == null ? null :
 
 /** 강대국: 나를 뺀 나라 중 군사력이 가장 센 셋(11-27 정복 승리 조건) */
 export const CAPITALS_NEED = 3;
-export function greatPowers(me: string): string[] {
-  return COUNTRIES.filter((c) => c.id !== me)
+/** 11-30 판 크기: 함께하는 나라 가운데서만 고름. 8개국 아래 판은 두 나라 */
+export const capitalsNeed = (w?: Pick<WorldState, 'out'>) => (w && playNations(w).length < 8 ? 2 : CAPITALS_NEED);
+export function greatPowers(me: string, w?: Pick<WorldState, 'out'>): string[] {
+  return (w ? playNations(w) : COUNTRIES)
+    .filter((c) => c.id !== me)
     .sort((a, b) => b.military - a.military)
-    .slice(0, CAPITALS_NEED)
+    .slice(0, capitalsNeed(w))
     .map((c) => c.id);
 }
 
@@ -55,11 +62,13 @@ export function victoryProgress(s: GameState) {
   const mine = FRONT.filter((c) => owner[c.id] === me);
   const allied = FRONT.filter((c) => owner[c.id] === me || relationOf(s.world, me, owner[c.id]) === '연합').length;
   // 11-27: 정복 승리는 강대국 수도 3곳도 쥐어야 함(내 것이거나 내 속국 것). 장 기록이 없는 옛 저장은 조건 없음
-  const caps = greatPowers(me).map((id) => {
+  const caps = greatPowers(me, s.world).map((id) => {
     const o = owner[`${id}-0`];
     return { id, name: countryById(id).name, city: countryById(id).cities[0], held: o === me || lordOf(s, o) === me };
   });
-  const capsNeed = s.world.act == null ? 0 : CAPITALS_NEED;
+  const capsNeed = s.world.act == null ? 0 : capitalsNeed(s.world);
+  // 11-30 판 크기: 승리 조건의 분모는 이 판의 거점만
+  const total = playFront(s.world).length;
   return {
     caps,
     capsNeed,
@@ -67,9 +76,9 @@ export function victoryProgress(s: GameState) {
     capsOk: caps.filter((c) => c.held).length >= capsNeed,
     mine: mine.length,
     allied,
-    total: FRONT.length,
-    needAllied: Math.ceil(FRONT.length * ALLIED_SHARE),
-    needAlone: Math.ceil(FRONT.length * ALONE_SHARE),
+    total,
+    needAllied: Math.ceil(total * ALLIED_SHARE),
+    needAlone: Math.ceil(total * ALONE_SHARE),
     captured: mine.filter((c) => c.home !== me).map((c) => c.name),
   };
 }
@@ -144,6 +153,8 @@ function finish(s: GameState, kind: Ending['kind'], p: ReturnType<typeof victory
     cities: p.mine,
     captured: p.captured,
     generals: s.officer.generals.map((g) => g.name),
+    board: boardLabel(s.player.countryId, s.board),
+    ...(s.style && s.style.pace !== 1 ? { pace: s.style.pace } : {}),
   };
   const ev = { t: s.worldMs, kind: '점령' as const, text: kind === '세계 영향력 승리' ? `🌐 세계 영향력 승리! ${ending.country}이(가) 세계를 이끄는 나라가 됐어요.` : kind === '점수 마감' ? `⏱️ 12주 점수 마감! ${ending.country}의 세계 영향력 순위가 정해졌어요.` : kind === '평화 승리' ? `🕊️ 평화 승리! ${ending.country}이(가) 세계에 평화를 가져왔어요.` : kind === '문화 승리' ? `🎨 문화 승리! ${ending.country}의 문화가 세계를 사로잡았어요.` : kind === '과학 승리' ? `🔬 과학 승리! ${ending.country}이(가) 인류의 내일을 열었어요.` : `🏆 ${kind}! ${ending.country}이(가) 전쟁을 끝냈어요.`, mine: true };
   return { ...s, ending, world: { ...s.world, events: [ev, ...s.world.events] } };

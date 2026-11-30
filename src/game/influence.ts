@@ -12,7 +12,7 @@ import { favorOf } from './civ';
 import { faithLv, faithTotal } from './faith';
 import { budgetPerDay, type GameState } from './state';
 import { lordOf, vassalsOf } from './surrender';
-import { isAlive, relationOf } from './world';
+import { isAlive, playFront, relationOf } from './world';
 import { isCampLeader } from './camps';
 import { raceInfluence } from './techRace';
 import { secretInfluence } from './secretGoals';
@@ -79,13 +79,16 @@ export function influenceAll(s: GameState): Record<string, InfScore> {
   const sum = (r: Record<string, number>) => Math.max(1, Object.values(r).reduce((a, v) => a + v, 0));
   const sp = sum(power), sb = sum(budget), sc = sum(cul);
   const out: Record<string, InfScore> = {};
+  // 11-30 판 크기: 분모는 이 판의 거점, 연합 목표는 함께하는 나라 수에 맞춤(전 세계 판은 8곳 그대로)
+  const nFront = playFront(s.world).length;
+  const allyGoal = Math.max(2, Math.min(8, Math.round((ids.length - 1) * 0.23)));
   for (const id of ids) {
-    const mil = 250 * Math.min(1, (0.5 * (power[id] / sp) + 0.5 * (cities[id] / FRONT.length)) / 0.3);
+    const mil = 250 * Math.min(1, (0.5 * (power[id] / sp) + 0.5 * (cities[id] / nFront)) / 0.3);
     const eco = 200 * Math.min(1, budget[id] / sb / 0.25);
     const allies = ids.filter((x) => x !== id && relationOf(s.world, id, x) === '연합').length;
     const vas = vassalsOf(s, id).length;
     const favor = id === me ? ids.filter((x) => x !== me && favorOf(s, x) >= 30).length / Math.max(1, ids.length - 1) : 0.15;
-    const dip = 200 * Math.min(1, Math.min(1, allies / 8) * 0.45 + Math.min(1, vas / 4) * 0.3 + favor * 0.25 + (id === me ? faithLv(s, 'shrine') * 0.02 : 0)) * (lordOf(s, id) ? 0.5 : 1);
+    const dip = 200 * Math.min(1, Math.min(1, allies / allyGoal) * 0.45 + Math.min(1, vas / 4) * 0.3 + favor * 0.25 + (id === me ? faithLv(s, 'shrine') * 0.02 : 0)) * (lordOf(s, id) ? 0.5 : 1);
     const culV = 200 * Math.min(1, cul[id] / sc / 0.2) + (id === me ? faithTotal(s) * 4 + faithLv(s, 'shrine') * 2 : 0);
     const sciV = id === me ? (s.civ?.done ?? []).length / Math.max(1, TECHS.length) : Math.min(1, (s.world.grow?.[id]?.lv.tech ?? 0) / GROW_MAX * 0.8 + countryById(id).economy / 500);
     const v: Record<InfBranch, number> = { mil, eco, dip, cul: Math.min(200, culV), sci: 150 * Math.min(1, sciV) };

@@ -12,6 +12,8 @@ import { conflictsOf, otherSide, NOW_CONFLICTS } from '../data/conflicts';
 import { LEADER_LOOKS, lookName, playerKeys, type LeaderLook } from '../data/looks';
 import { Face } from './Portrait';
 import { CloudStartCard } from './CloudUI';
+import { BoardPickUI } from './BoardPickUI';
+import type { BoardPick } from '../game/board';
 import { HAND_KEYS, HANDS, MOODS, PACES, STYLE_IDS, STYLES, type Mood, type Pace, type StyleId } from '../game/playStyle';
 import { legacyOf, setUnlockAll, unlockAllOn, unlockedNations, UNLOCK_PER_WIN } from '../game/unlock';
 
@@ -26,6 +28,8 @@ export interface StartPick {
   style?: StyleId;
   pace?: Pace;
   mood?: Mood;
+  /** 11-30 판 크기 */
+  board?: BoardPick;
 }
 
 interface Props {
@@ -45,7 +49,8 @@ export function StartScreen({ onStart, onImport, onCloud }: Props) {
   const [randomLeaders, setRandomLeaders] = useState(false);
 
   const [open, setOpen] = useState<string | null>(null);
-  const [step, setStep] = useState<'country' | 'face' | 'origin' | 'style'>('country');
+  const [step, setStep] = useState<'country' | 'face' | 'origin' | 'style' | 'board'>('country');
+  const [board, setBoard] = useState<BoardPick>({ kind: 'world' });
   const [prelude, setPrelude] = useState(false);
   const [style, setStyle] = useState<StyleId>('balanced');
   const [pace, setPace] = useState<Pace>(STYLES.balanced.set.pace);
@@ -56,6 +61,22 @@ export function StartScreen({ onStart, onImport, onCloud }: Props) {
   const hall = loadHall();
   const unlocked = unlockedNations(hall, allOpen);
   const legacy = legacyOf(hall);
+
+  if (step === 'board' && pick) {
+    return (
+      <div className="start start-compact">
+        <h1>판 크기 고르기</h1>
+        <p className="muted small start-intro">함께 플레이할 나라를 골라요. 나라가 적을수록 가볍고 빨리 끝나요.</p>
+        <BoardPickUI me={pick} pick={board} onPick={setBoard} />
+        <div className="row" style={{ gap: 6, marginTop: 8 }}>
+          <button onClick={() => setStep('style')}>← 성향</button>
+          <button className="primary big" style={{ flex: 1 }} onClick={() => onStart(name.trim(), pick, { randomLeaders, origin, look, realWorld, prelude, style, pace, mood, board })}>
+            {prelude ? '🌱 성장 과정 시작' : '취임하기'}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (step === 'style' && pick) {
     const st = STYLES[style];
@@ -127,8 +148,8 @@ export function StartScreen({ onStart, onImport, onCloud }: Props) {
         </section>
         <div className="row" style={{ gap: 6, marginTop: 8 }}>
           <button onClick={() => setStep('origin')}>← 출신</button>
-          <button className="primary big" style={{ flex: 1 }} onClick={() => onStart(name.trim(), pick, { randomLeaders, origin, look, realWorld, prelude, style, pace, mood })}>
-            {prelude ? '🌱 성장 과정 시작' : '취임하기'}
+          <button className="primary big" style={{ flex: 1 }} onClick={() => setStep('board')}>
+            다음: 판 크기 고르기 ▸
           </button>
         </div>
       </div>
