@@ -1665,3 +1665,16 @@ select.wide, button.wide { width: 100%; }
 .risk-fund-row button { display: flex; flex-direction: column; align-items: center; padding: 5px 2px; min-width: 0; }
 .risk-fund-row button small { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .big-risk-link { display: flex; flex-direction: column; align-items: flex-start; text-align: left; margin-bottom: 8px; }
+
+/* 11-30 ⑥ 성장 7막 */
+.pre-acts { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.pre-pick.pre-pick3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pre-mis { display: flex; gap: 4px; padding: 0; align-items: stretch; }
+.pre-mis-main { flex: 1; display: grid; grid-template-columns: 36px minmax(0, 1fr) 52px; gap: 6px; align-items: center; text-align: left; padding: 6px; min-width: 0; }
+.pre-mis.done .pre-mis-main { border-color: var(--primary); }
+.pre-mis.big .pre-mis-main { border-color: var(--amber); background: rgba(255,176,32,.08); }
+.pre-mis-del { flex: 0 0 62px; font-size: 11px; padding: 2px; }
+.pre-count { display: flex; flex-direction: column; gap: 8px; }
+.pre-count-bar { height: 22px; border-radius: 11px; background: #7f1d1d; overflow: hidden; }
+.pre-count-bar i { display: block; height: 100%; background: var(--primary); transition: width .1s linear; }
+.mg-opt.on { border-color: var(--amber); background: rgba(255,176,32,.14); }

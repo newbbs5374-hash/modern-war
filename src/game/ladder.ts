@@ -4,6 +4,7 @@
 //  · 동원하는 24시간 동안 상대는 7가지 준비(동원령·국경 요새화·동맹 호출·보복 관세·사이버 선제공격·여론전·예비 비축)를 함
 //  · AI도 나와 긴장이 아주 높으면 24시간 총동원을 걸고 선전포고함(준비가 보임)
 //  · 전쟁 비용·피로: 전쟁 중인 나라마다 하루 나라 예산이 들고, 오래 끌수록 지지도가 깎임
+import { originEff } from './origin';
 import { FRONT, cityById } from '../data/cities';
 import { isArchRival } from '../data/archRivals';
 import { PERSONALITIES } from '../data/leaders';
@@ -206,9 +207,9 @@ export function doStep(s: GameState, foe: string, step: StepId): { state: GameSt
       text += ` ${nm(foe)}가 보복 미사일을 쐈어요${hit ? `(${hit.name} 방어도 −8)` : ''}.`;
     }
   }
-  ns = withLadder(ns, (L) => ({ ...L, cb: { ...L.cb, [foe]: Math.min(CB_MINE_MAX, (L.cb[foe] ?? 0) + st.cb) }, last: { ...L.last, [foe]: { ms: s.worldMs, lv: st.lv } } }));
+  ns = withLadder(ns, (L) => ({ ...L, cb: { ...L.cb, [foe]: Math.min(CB_MINE_MAX, (L.cb[foe] ?? 0) + Math.round(st.cb * (1 + originEff(s, 'claim')))) }, last: { ...L.last, [foe]: { ms: s.worldMs, lv: st.lv } } }));
   ns = { ...ns, world: { ...ns.world, events: [{ t: s.worldMs, kind: '외교', text: `${st.icon} ${text}`, mine: true }, ...ns.world.events] } };
-  return { state: ns, text: `${text}${cost ? ` (나라 예산 −${cost.toLocaleString('ko-KR')})` : ''} · 명분 +${st.cb}` };
+  return { state: ns, text: `${text}${cost ? ` (나라 예산 −${cost.toLocaleString('ko-KR')})` : ''} · 명분 +${Math.round(st.cb * (1 + originEff(s, 'claim')))}` };
 }
 
 function withLadder(s: GameState, f: (L: LadderState) => LadderState): GameState {

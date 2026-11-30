@@ -347,11 +347,11 @@ export function giveFaces(c: CabinetState) {
 const POOL_AGE: [number, number] = [46, 68];
 
 /** 인재 명단 후보 한 명(나라 사람 90%, 다른 나라에서 온 사람 10%) */
-export function poolPerson(c: CabinetState, rng: Rng, me: string, worldMs: number, taken: Set<string>): Person {
+export function poolPerson(c: CabinetState, rng: Rng, me: string, worldMs: number, taken: Set<string>, good = 0): Person {
   const country = rng.chance(0.1) ? rng.pick(COUNTRIES.filter((x) => x.id !== me)).id : me;
   // 11-29: 전설 2% · 영웅 6%(인재를 "많이"가 아니라 "귀하게")
   const r = rng.next();
-  const grade: Grade | undefined = r < 0.02 ? '전설' : r < 0.08 ? '영웅' : undefined;
+  const grade: Grade | undefined = r < 0.02 ? '전설' : r < 0.08 ? '영웅' : good && r < 0.08 + good ? '우수' : undefined;
   return genPerson(c, rng, { country, group: '인재', age: POOL_AGE, grade }, worldMs, taken);
 }
 
@@ -433,7 +433,7 @@ export function ministryPower(s: GameState, id: MinistryId): number {
   const v = viceOf(c, id);
   // 11-30 개각·휴가로 쉬는 장관은 일하지 않음 · 장관과 차관 궁합 · 명장관의 유산(영구 +3%)
   const mOn = m && (m.readyMs ?? 0) <= s.worldMs ? m : null;
-  return ((mOn ? personPower(mOn, id, c) : 0) + (v ? personPower(v, id, c) * VICE_POWER : 0)) * duoMult(m, v) * (s.hiring?.legacy?.[id] ? 1.03 : 1) * (1 + postEff(s, 'minPower')) * minLvPower(minLevel(c, id));
+  return ((mOn ? personPower(mOn, id, c) : 0) + (v ? personPower(v, id, c) * VICE_POWER : 0)) * duoMult(m, v) * (s.hiring?.legacy?.[id] ? 1.03 : 1) * (s.prelude?.done && !s.prelude.skipped && s.prelude.ministry === id ? 1 + 0.05 * (s.prelude.share ?? 1) : 1) * (1 + postEff(s, 'minPower')) * minLvPower(minLevel(c, id));
 }
 /** 11-30 장관과 차관 궁합: 친한 사이 ×1.1 · 앙숙 ×0.85 */
 export const duoMult = (m: Person | null, v: Person | null) => (!m || !v ? 1 : m.pals.includes(v.id) || v.pals.includes(m.id) ? 1.1 : m.foes.includes(v.id) || v.foes.includes(m.id) ? 0.85 : 1);
@@ -853,12 +853,13 @@ export function migratePool(c: CabinetState, worldMs: number): void {
 }
 
 /** 지도자 출신의 옛 동료(새 게임 시작 때 한 명 합류) */
-export function addBuddy(s: GameState, origin: PersonOrigin, spec: SpecId | null): GameState {
+export function addBuddy(s: GameState, origin: PersonOrigin, spec: SpecId | null, name?: string, loyalty = 80): GameState {
   return withCab(s, (c, ns) => {
     const rng = new Rng(c.seed ^ 0x5bd1);
     const p = genPerson(c, rng, { country: ns.player.countryId, group: '내각', origin, grade: '우수', age: [48, 62] }, ns.worldMs, takenNames(c, ns));
     if (spec) p.spec = spec;
-    p.loyalty = 80;
+    if (name && !takenNames(c, ns).has(name)) p.name = name;
+    p.loyalty = Math.max(60, loyalty);
     p.known = true;
     p.buddy = true;
     if (p.hidden === '비리 전력' || p.hidden === '이중 첩자 의혹') p.hidden = null;

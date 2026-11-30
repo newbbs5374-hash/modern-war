@@ -1,9 +1,11 @@
 // 출신 전용 콘텐츠(11-23 기획 5-3): 출신마다 돌발 사건 2개 · 부관 대사 3줄. 전용 업적은 goals.ts(ORIGIN_ACH).
 import type { CrisisDef } from '../game/crisis';
 import type { OriginId } from '../game/origin';
+import { ORIGIN_CRISES_2, ORIGIN_LINES_2 } from './originContent2';
 
 /** 부관이 대화할 때 가끔 하는 출신 이야기 */
-export const ORIGIN_LINES: Record<OriginId, string[]> = {
+export const ORIGIN_LINES = {
+  ...ORIGIN_LINES_2,
   econ: ['"경제관료 출신답게 숫자부터 보시네요. 예산서는 제가 정리해 뒀습니다."', '"기재부 시절 동료들이 지도자님 칭찬을 하더군요."', '"이번 분기 성장률, 지도자님 예상이 딱 맞았어요."'],
   general: ['"장군님 출신답게 작전 지도를 먼저 펴시네요."', '"옛 부하들이 아직도 지도자님을 \'사령관님\'이라 불러요."', '"전선 보고는 짧게 올리겠습니다. 장군님 스타일대로요."'],
   scientist: ['"연구소 사람들이 지도자님 논문을 아직도 돌려 본대요."', '"실험처럼 정책도 한 번 더 확인하시는 모습, 믿음이 갑니다."', '"과학자 출신 대통령이라 젊은 연구원들이 많이 지원했어요."'],
@@ -20,10 +22,11 @@ export const ORIGIN_LINES: Record<OriginId, string[]> = {
   admiral: ['"바다 날씨부터 챙기시는 건 제독 출신이라 그런가 봐요."', '"해군 장병들이 지도자님 방문을 기다려요."', '"함대 배치도는 지도자님 책상에 늘 펴져 있네요."'],
   commoner: ['"시장 상인들이 지도자님은 자기네 편이래요."', '"검소한 도시락, 오늘도 드셨어요? 기자들이 좋아하더라고요."', '"평범한 집 출신 대통령이라 젊은이들이 희망을 얻었대요."'],
   religious: ['"기도 모임에서 지도자님 이름이 자주 나와요."', '"다른 나라 종교 지도자들도 지도자님을 존중해요."', '"화해를 먼저 말씀하시는 모습, 많이 감동받았습니다."'],
-};
+} as Record<OriginId, string[]>;
 
 /** 출신 전용 돌발 사건(그 출신 지도자일 때만 나옴) */
 export const ORIGIN_CRISES: Array<CrisisDef & { origin: OriginId }> = [
+  ...ORIGIN_CRISES_2,
   { id: 'o-econ-1', origin: 'econ', icon: '📉', title: '옛 부처 후배의 SOS', text: '기재부 후배가 "금리 발표 전에 꼭 조언해 달라"고 연락했어요.', auto: 0, options: [
     { label: '공식 회의로 조언해요', fx: [{ k: 'trust', v: 4 }, { k: 'money', v: 800 }], say: '시장이 차분히 받아들였습니다.' },
     { label: '조용히 귀띔해요', fx: [{ k: 'money', v: 2000 }, { k: 'trust', v: -6 }], say: '돈은 벌었지만 말이 새어 나갈까 걱정입니다.' } ] },

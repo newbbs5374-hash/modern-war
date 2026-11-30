@@ -1602,7 +1602,7 @@ export function civResMult(s: GameState): number {
 export function civBuildSpeed(s: GameState, unit: string): number {
   const dom = domOf(unit);
   const ce = cityEffTotal(s);
-  return Math.max(0.5, 1 + effDom(s, 'build', dom) + districtBuild(s, dom) + (dom === '해' ? ce.navy : dom === '공' ? ce.air : ce.army) + instSum(s.world, s.player.countryId, dom === '해' ? 'navy' : dom === '공' ? 'air' : 'army') + originEff(s, 'build') + (dom === '해' ? originEff(s, 'buildNavy') : 0)) * (chaos(s) ? 1 - GOV_CHAOS : 1) * splitBuild(s) * cabBuild(s) * (1 + lawEff(s, 'build'));
+  return Math.max(0.5, 1 + effDom(s, 'build', dom) + districtBuild(s, dom) + (dom === '해' ? ce.navy : dom === '공' ? ce.air : ce.army) + instSum(s.world, s.player.countryId, dom === '해' ? 'navy' : dom === '공' ? 'air' : 'army') + originEff(s, 'build') + (dom === '해' ? originEff(s, 'buildNavy') : dom === '공' ? originEff(s, 'buildAir') : 0)) * (chaos(s) ? 1 - GOV_CHAOS : 1) * splitBuild(s) * cabBuild(s) * (1 + lawEff(s, 'build'));
 }
 export function civPowerMult(s: GameState, unit: string): number {
   const ce = cityEffTotal(s);

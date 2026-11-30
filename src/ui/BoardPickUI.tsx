@@ -1,4 +1,5 @@
 // 11-30 2차 수정안 ④: 새 판 시작 · 판 크기 고르기(대륙 판 · 강대국 판 · 두 대륙 판 · 전 세계 판 · 직접 고르기)
+import { Ico, boardKey } from './art1130';
 import { COUNTRIES } from '../data/world';
 import { CITIES } from '../data/cities';
 import { BOARDS, BOARD_GROUPS, BOARD_KINDS, BOARD_MIN, boardGroupOf, boardLocked, boardNations, groupName, outsidePowers, type BoardPick } from '../game/board';
@@ -30,7 +31,7 @@ export function BoardPickUI({ me, pick, onPick }: { me: string; pick: BoardPick;
           const n = boardNations(me, k === pick.kind ? pick : { kind: k, ids: k === 'custom' ? ids : undefined }).length;
           return (
             <button key={k} className={`board-tile ${pick.kind === k ? 'on' : ''}`} onClick={() => onPick(k === 'custom' ? { kind: 'custom', ids } : { kind: k, outside: pick.outside, second: pick.second })}>
-              <span className="bt-ico">{b.icon}</span>
+              <span className="bt-ico"><Ico k={boardKey(k)} emoji={b.icon} cls="ico-big" /></span>
               <b>{k === 'region' ? `${groupName(g)} 판` : b.name}</b>
               <i className="bt-n">{k === 'custom' && pick.kind !== 'custom' ? `${BOARD_MIN}~${COUNTRIES.length}` : n}개국</i>
               <small>{b.text}</small>

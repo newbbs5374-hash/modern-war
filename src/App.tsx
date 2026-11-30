@@ -27,6 +27,8 @@ const PreludeScreen = lazy(() => import('./ui/PreludeScreen').then((m) => ({ def
 /** 화면 파일을 받는 동안 잠깐 보이는 자리 */
 const Loading = () => <div className="screen-loading">불러오는 중…</div>;
 import { inPrelude, startPrelude } from './game/prelude';
+import { familyOf } from './game/origin';
+import { preludeVeteran } from './ui/preludeVeteran';
 import { startStyle } from './game/playStyle';
 import { HiringQuiz } from './ui/HiringUI';
 
@@ -302,7 +304,7 @@ export function App() {
         onStart={(name, countryId, pick) => {
           let s = applyLegacy(G.newGame(name, countryId, Date.now(), { ...pick, acts: true, council: true }), loadHall()); // 11-26 난이도: 새 판은 시험판 자원 지급 없이 적게 시작
           if (pick.style) s = startStyle(s, pick.style, pick.pace, pick.mood); // 11-30 플레이 성향
-          if (pick.prelude) s = startPrelude(s, Date.now()); // 11-29 성장 5막부터
+          if (pick.prelude) s = startPrelude(s, Date.now(), pick.prelude, preludeVeteran(familyOf(pick.origin))); // 11-30 성장 7막(전부 하기 · 요약 진행)
           saveGame(s);
           stateRef.current = s;
           setState(s);

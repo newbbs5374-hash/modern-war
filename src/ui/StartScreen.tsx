@@ -1,12 +1,14 @@
+import { Ico, jobKey, styleKey } from './art1130';
 import { useState } from 'react';
 import { NationTraits } from './NationUI';
 import { BLOCS, COUNTRIES } from '../data/world';
 import { HallList } from './victoryScreens';
 import { loadHall } from '../game/victory';
 import { Flag } from './flag';
+import { preludeVeteran } from './preludeVeteran';
 import { LEADERS } from '../data/leaders';
 import { specialsOf } from '../data/specials';
-import { ORIGINS, originFits, originOpen, type OriginId } from '../game/origin';
+import { FAMILIES, ORIGINS, familyOf, originFits, originOpen, type FamilyId, type OriginId } from '../game/origin';
 import { STAT_ICON } from './icons';
 import { conflictsOf, otherSide, NOW_CONFLICTS } from '../data/conflicts';
 import { LEADER_LOOKS, lookName, playerKeys, type LeaderLook } from '../data/looks';
@@ -23,7 +25,8 @@ export interface StartPick {
   look: LeaderLook;
   realWorld: boolean;
   /** 11-29 성장 과정부터 시작 */
-  prelude?: boolean;
+  /** 성장 과정: 전부 하기 · 요약 진행 · 없으면 바로 취임 */
+  prelude?: 'full' | 'brief' | false;
   /** 11-30 플레이 성향 */
   style?: StyleId;
   pace?: Pace;
@@ -51,13 +54,14 @@ export function StartScreen({ onStart, onImport, onCloud }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const [step, setStep] = useState<'country' | 'face' | 'origin' | 'style' | 'board'>('country');
   const [board, setBoard] = useState<BoardPick>({ kind: 'world' });
-  const [prelude, setPrelude] = useState(false);
+  const [prelude, setPrelude] = useState<'full' | 'brief' | false>(false);
   const [style, setStyle] = useState<StyleId>('balanced');
   const [pace, setPace] = useState<Pace>(STYLES.balanced.set.pace);
   const [mood, setMood] = useState<Mood>(STYLES.balanced.set.mood);
   const [look, setLook] = useState<LeaderLook>('m40');
   const [realWorld, setRealWorld] = useState(true);
   const [origin, setOrigin] = useState<OriginId>('econ');
+  const [fam, setFam] = useState<FamilyId | 'fit'>('eco');
   const hall = loadHall();
   const unlocked = unlockedNations(hall, allOpen);
   const legacy = legacyOf(hall);
@@ -71,7 +75,7 @@ export function StartScreen({ onStart, onImport, onCloud }: Props) {
         <div className="row" style={{ gap: 6, marginTop: 8 }}>
           <button onClick={() => setStep('style')}>← 성향</button>
           <button className="primary big" style={{ flex: 1 }} onClick={() => onStart(name.trim(), pick, { randomLeaders, origin, look, realWorld, prelude, style, pace, mood, board })}>
-            {prelude ? '🌱 성장 과정 시작' : '취임하기'}
+            {prelude === 'full' ? '🌱 성장 과정 시작' : prelude === 'brief' ? '⏩ 요약 진행 시작' : '취임하기'}
           </button>
         </div>
       </div>
@@ -97,7 +101,7 @@ export function StartScreen({ onStart, onImport, onCloud }: Props) {
                   setMood(x.set.mood);
                 }}
               >
-                <span className="st-ico">{x.icon}</span>
+                <span className="st-ico"><Ico k={styleKey(id)} emoji={x.icon} cls="ico-big" /></span>
                 <b>{x.name}</b>
                 <i className="st-tag">{x.tag}</i>
                 <small>{x.text}</small>
@@ -161,18 +165,32 @@ export function StartScreen({ onStart, onImport, onCloud }: Props) {
     const c = COUNTRIES.find((x) => x.id === pick)!;
     return (
       <div className="start start-compact">
-        <h1>출신 고르기</h1>
+        <h1>직업 고르기</h1>
         <p className="muted small start-intro">
-          <Flag id={c.id} size={0.8} /> {c.name}의 새 지도자 {name.trim()}. 어떤 길을 걸어 왔나요? 출신에 따라 첫 스탯과 혜택·약점이 달라져요(스탯 합은 같아요). ★ = {c.name}와(과) 잘 맞음(혜택 1.5배).
+          <Flag id={c.id} size={0.8} /> {c.name}의 새 지도자 {name.trim()}. 어떤 길을 걸어 왔나요? 직업 36개(9계열)에 따라 첫 스탯과 혜택·약점이 달라져요(스탯 합은 같아요). ★ = {c.name}와(과) 잘 맞음(혜택 1.5배).
         </p>
-        <div className="origin-grid">
-          {ORIGINS.map((x) => {
+        <div className="fam-tabs">
+          {FAMILIES.map((f) => (
+            <button key={f.id} className={fam === f.id ? 'on' : ''} onClick={() => setFam(f.id)}>
+              <span>{f.icon}</span>
+              <small>{f.name}</small>
+            </button>
+          ))}
+          <button className={fam === 'fit' ? 'on' : ''} onClick={() => setFam('fit')}>
+            <span>★</span>
+            <small>추천</small>
+          </button>
+        </div>
+        <div className="origin-grid fam-grid">
+          {ORIGINS.filter((x) => (fam === 'fit' ? originFits(x, c.id) : familyOf(x.id) === fam)).map((x) => {
             const ok = originOpen(x, hall);
             return (
               <button key={x.id} className={`origin-tile ${origin === x.id ? 'on' : ''} ${ok ? '' : 'locked'}`} disabled={!ok} onClick={() => setOrigin(x.id)} title={ok ? x.line : `🔒 ${x.lock?.text}`}>
-                <span className="ot-ico">{ok ? x.icon : '🔒'}</span>
+                <span className="ot-ico">{ok ? <Ico k={jobKey(x.id)} emoji={x.icon} cls="ico-big" /> : '🔒'}</span>
                 <small>{x.name}</small>
+                {!ok && <small className="muted">{x.lock?.text}</small>}
                 {ok && originFits(x, c.id) && <i className="ot-star">★</i>}
+                {x.fresh && ok && <i className="ot-new">새</i>}
               </button>
             );
           })}
@@ -180,7 +198,7 @@ export function StartScreen({ onStart, onImport, onCloud }: Props) {
         <section className="card origin-detail">
           <div className="row">
             <b>
-              {o.icon} {o.name}
+              <Ico k={jobKey(o.id)} emoji={o.icon} cls="ico-in" /> {o.name}
               {originFits(o, c.id) ? ' ★' : ''}
             </b>
             <small className="muted">{o.line}</small>
@@ -196,16 +214,22 @@ export function StartScreen({ onStart, onImport, onCloud }: Props) {
           <div className="small">⚠️ {o.weak}</div>
           <div className="small muted">
             🙂 지지도 {o.startApproval} · 🤝 신뢰도 {o.startTrust} 출발 · 👥 옛 동료: {o.buddy}
+            {o.play ? ` · 🎮 전용 놀이: ${o.play}` : ''}
           </div>
         </section>
-        <small className="muted">🔒 잠긴 출신: {ORIGINS.filter((x) => !originOpen(x, hall)).map((x) => `${x.name}(${x.lock!.text})`).join(' · ') || '없음'}</small>
+        <small className="muted">🔒 잠긴 직업 {ORIGINS.filter((x) => !originOpen(x, hall)).length}개는 승리하면 열려요. 계열이 같으면 성장 과정 2~4막이 같아요.</small>
         <div className="row" style={{ gap: 6, marginTop: 8 }}>
           <button onClick={() => setStep('face')}>← 얼굴</button>
-          <button className="gold big" style={{ flex: 1 }} onClick={() => { setPrelude(true); setStep('style'); }}>
-            🌱 성장 과정부터<small style={{ display: 'block' }}>3~5일 · 미니게임으로 스탯 올리기</small>
+          <button className="gold big" style={{ flex: 1 }} onClick={() => { setPrelude('full'); setStep('style'); }}>
+            🌱 성장 과정부터<small style={{ display: 'block' }}>7막 · 약 3주 · 스탯·부하·공약 100%</small>
+          </button>
+        </div>
+        <div className="row" style={{ gap: 6, marginTop: 6 }}>
+          <button className="big" style={{ flex: 1 }} onClick={() => { setPrelude('brief'); setStep('style'); }}>
+            ⏩ 요약 진행<small style={{ display: 'block' }}>하루 · 막마다 큰 사건 한 판 · {preludeVeteran(familyOf(origin)) ? '100%(해 본 계열)' : '80%'}</small>
           </button>
           <button className="primary big" style={{ flex: 1 }} onClick={() => { setPrelude(false); setStep('style'); }}>
-            바로 취임하기 ▸
+            바로 취임하기 ▸<small style={{ display: 'block' }}>지금과 같은 시작</small>
           </button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 // 내정 화면: 금고(나라 살림 한눈에) · 자원(설명·사용처·획득처) · 시설(분야 5개 × 3개 + 내정 업무, 단계마다 그림)
+import { SceneBand } from './art1130';
 import { payPreview } from '../game/payday';
 import { routeTo } from './nav';
 import { ResIcon, facilityArtExact, facilityArtUrl, vaultArtUrl, type VaultName } from './iconArt';
@@ -773,6 +774,9 @@ function BondCard({ state, apply }: { state: GameState; apply: (f: (s: GameState
         <button disabled={!!why} title={why ?? ''} onClick={() => apply(borrow)}>
           🏦 국채 +{fmt(size)}
         </button>
+      </div>
+      <div style={{ marginTop: 8 }}>
+        <SceneBand name="scene-fund-vault" />
       </div>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 6 }}>
         <span>

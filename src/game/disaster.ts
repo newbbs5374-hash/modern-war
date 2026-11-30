@@ -1,6 +1,7 @@
 // 안 3 재난 대응 지휘실(11/26): 실제 20~32시간마다 내 도시에 태풍·지진·산불·홍수·전염병·붕괴 사고.
 // 대비 → 구조 → 복구 3단계, 단계마다 대응 3가지 중 하나를 골라 지휘(단계 마감 2시간, 넘기면 실패).
 // 성공 확률 = 기본 + 알맞은 대응 + 담당 장관·청장 능력. 결과에 따라 그 도시 민심·지지도·신뢰도·야당 공세.
+import { originEff } from './origin';
 import { addPresMod } from './approval';
 import { ministryPower, postPower } from './cabinet';
 import { payTreasury, snap } from './domestic';
@@ -75,6 +76,8 @@ export function responseRows(s: GameState, rid: string): Array<[string, number]>
   const pw = responderPower(s, r);
   if (pw) rows.push([`👤 담당 능력 ${pw.toFixed(1)}`, Math.round(pw * 0.2 * 100) / 100]);
   else if (r.min || r.post) rows.push(['🪑 담당 자리가 비었어요', -0.1]);
+  const og = originEff(s, 'disaster');
+  if (og) rows.push(['🎓 출신·경력', og]);
   if (rid === 'army') rows.push(['🪖 병력 투입', 0.08]);
   if (rid === 'money') rows.push(['💰 돈을 아끼지 않음', 0.05]);
   // 앞 단계를 잘했으면 다음이 쉬움

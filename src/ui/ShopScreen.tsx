@@ -1,3 +1,4 @@
+import { Ico, emgKey } from './art1130';
 import { TEST_MODE } from '../game/balance';
 import { PAY_BOOST_CAP, PAY_BOOST_HOURS, PAY_BUDGET_PER_SALARY, PAY_RUBY_CAP } from '../game/payday';
 import { Safe } from './Safe';
@@ -191,7 +192,7 @@ export function EmergencyPanel({ state, actions, only }: Pick<ScreenProps, 'stat
           <div key={it.id} className={`emg-row${blocked ? ' off' : ''}${note ? ' hot' : ''}`}>
             <div className="emg-head">
               <span>
-                {it.icon} <b>{it.name}</b>
+                <Ico k={emgKey(it.id)} emoji={it.icon} cls="ico-in" /> <b>{it.name}</b>
                 {note && <em className="emg-note">{note}</em>}
               </span>
               <small className="muted">{blocked ?? (it.weekly ? '주 1번' : `오늘 ${n}/${it.daily ?? EMG_DAILY_MAX}`)}</small>
