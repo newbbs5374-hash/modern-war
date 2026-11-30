@@ -1,4 +1,6 @@
 // 11-30 2차 수정안 ②: 국무회의 화면. 결재함 · 진행 중 · 성적표 · 지침.
+import { HELP_MAX, helpPlan, playById, playForMinistry } from '../game/plays';
+import { PlayRunner } from './plays/PlaysUI';
 import { useState } from 'react';
 import { MINISTRIES, ministryById, type MinistryId } from '../data/cabinet';
 import {
@@ -131,6 +133,8 @@ function AutoSwitch({ state, actions }: Pick<ScreenProps, 'state' | 'actions'>) 
 export function CouncilScreen(props: ScreenProps) {
   const { state, actions, go } = props;
   const [tab, setTab] = useTab<CTab>('council', 'inbox');
+  const [help, setHelp] = useState<number | null>(null);
+  const helpP = help != null ? councilOf(state).plans.find((x) => x.id === help) : null;
   const c = councilOf(state);
   const pend = pendingPlans(state);
   const run = runningPlans(state);
@@ -204,6 +208,15 @@ export function CouncilScreen(props: ScreenProps) {
                     <ItemRow key={i} it={it} i={i} />
                   ))}
                   <small className="muted">{p.nextMs > state.worldMs ? `다음 건까지 ${timeLeft(p.nextMs - state.worldMs)}` : '돈·자원·차례를 기다리는 중'}</small>
+                  <div className="cn-acts">
+                    {p.help != null ? (
+                      <small className="pl-helped">🎮 직접 도움 · 이 계획 효과 +{Math.round(p.help * 100)}%</small>
+                    ) : (
+                      <button onClick={() => setHelp(p.id)}>
+                        🎮 직접 돕기 <small>{playById(playForMinistry(p.min)).name} · 최대 +{Math.round(HELP_MAX * 100)}%</small>
+                      </button>
+                    )}
+                  </div>
                 </section>
               );
             })}
@@ -222,6 +235,18 @@ export function CouncilScreen(props: ScreenProps) {
               </Card>
             )}
           </>
+        )}
+        {help != null && helpP && (
+          <PlayRunner
+            state={state}
+            id={playForMinistry(helpP.min)}
+            title={`${ministryById(helpP.min).name} 계획 직접 돕기`}
+            onScore={(sc) => {
+              const pct = props.actions.applyWith((s) => { const r = helpPlan(s, help, sc); return { state: r.state, out: r.pct }; }) ?? 0;
+              return `이 계획이 끝날 때 효과가 +${pct}% 더 붙어요.`;
+            }}
+            onClose={() => setHelp(null)}
+          />
         )}
         {tab === 'card' && (
           <Card title="부처 성적표" right={<small className="muted">맡기는 정도를 부처마다 고를 수 있어요</small>}>

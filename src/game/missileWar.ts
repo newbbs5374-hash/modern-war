@@ -26,7 +26,7 @@ export const HIT_DEFENSE = 4;
 /** 한 발마다 복구비(하루 예산의 몫) */
 export const HIT_COST = 0.015;
 
-export interface Raid { id: number; from: string; city: string; n: number; dueMs: number; net: boolean; struck: boolean }
+export interface Raid { id: number; from: string; city: string; n: number; dueMs: number; net: boolean; struck: boolean; /** 11-30 직접 요격(B1 미사일 요격전) 점수로 얹는 요격률 0~0.3 */ manual?: number }
 export interface RaidState { nextMs: number; list: Raid[]; nextId: number; seed: number; shot: number; hit: number }
 export const raidOf = (s: GameState): RaidState => s.raid ?? { nextMs: s.worldMs + RAID_GAP_MS[0], list: [], nextId: 1, seed: (s.world.seed ^ 0x9e3779b9) >>> 0, shot: 0, hit: 0 };
 
@@ -56,6 +56,16 @@ export function raiseNet(s: GameState, id: number): GameState {
   const rs = raidOf(s);
   return { ...s, raid: { ...rs, list: rs.list.map((x) => (x.id === id ? { ...x, net: true } : x)) }, nations: { ...s.nations, [me]: { ...s.nations[me], treasury: s.nations[me].treasury - netCost(s) } } };
 }
+/** 직접 요격 덤(점수 100점에 +30%p) */
+export const RAID_MANUAL = 0.3;
+/** B1 미사일 요격전을 직접 하거나 맡긴 결과를 이 공습에 얹음(공습 하나에 한 번) */
+export function manualRaid(s: GameState, id: number, score: number): GameState {
+  const rs = raidOf(s);
+  const r = rs.list.find((x) => x.id === id);
+  if (!r || r.manual != null) return s;
+  const manual = Math.round(RAID_MANUAL * Math.max(0, Math.min(100, score))) / 100;
+  return { ...s, raid: { ...rs, list: rs.list.map((x) => (x.id === id ? { ...x, manual } : x)) } };
+}
 export function canStrike(s: GameState, id: number): string | null {
   const r = raidOf(s).list.find((x) => x.id === id);
   if (!r) return '이미 끝난 공습이에요';
@@ -84,7 +94,7 @@ export function strikeFirst(s: GameState, id: number): { state: GameState; ok: b
 function land(s: GameState, r: Raid, rs: RaidState, rng: Rng): GameState {
   const me = s.player.countryId;
   if (s.world.owner[r.city] !== me) return s;
-  const rate = interceptRate(s, r.net);
+  const rate = Math.min(0.97, interceptRate(s, r.net) + (r.manual ?? 0));
   let hit = 0;
   for (let i = 0; i < r.n; i++) if (!rng.chance(rate)) hit++;
   rs.shot += r.n - hit;

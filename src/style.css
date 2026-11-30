@@ -1998,3 +1998,55 @@ html[data-map-still] .hl-wx i { animation: none !important; }
 .board-chips button.on { opacity: 1; border-color: var(--hud, #3fb8c9); }
 .board-chips button.fixed { border-style: dashed; }
 .board-chips button:disabled { cursor: default; }
+
+/* 11-30 ⑤ 직접 조작 놀이 */
+.pl-game { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pl-sky { background: linear-gradient(#0b1730, #1e3a5f 70%, #26323f); }
+.pl-ground { background: linear-gradient(#2c3a2b, #1f2a24); }
+.pl-sea { background: linear-gradient(#0c2a44, #0a1c30); }
+.pl-track { background: linear-gradient(#22384f 0 78%, #3a3327 78%); }
+.pl-range { background: linear-gradient(#31465a 0 55%, #3d4a33 55%); }
+.pl-flash { box-shadow: inset 0 0 0 4px #ef4444; }
+.pl-wall { position: absolute; height: 4%; background: #6b5b45; border-radius: 3px; }
+.pl-floor { position: absolute; left: 0; right: 0; top: 84%; height: 2px; background: #ffffff33; }
+.pl-zone { position: absolute; bottom: 4%; height: 3%; background: #22c55e88; border-radius: 4px; }
+.pl-scope { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border: 2px solid #f87171; border-radius: 50%; pointer-events: none; background: linear-gradient(#f87171, #f87171) center/1px 100% no-repeat, linear-gradient(#f87171, #f87171) center/100% 1px no-repeat; }
+.pl-seg { display: flex; }
+.pl-seg button { flex: 1; min-height: 36px; }
+.pl-row { gap: 8px; flex-wrap: wrap; align-items: center; }
+.pl-row > button { flex: 1; min-width: 0; }
+.pl-big { min-height: 48px; font-size: 15px; touch-action: manipulation; }
+.pl-next > span { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.pl-shape { display: inline-grid; gap: 1px; }
+.pl-shape i { background: #38bdf8; border-radius: 2px; }
+.pl-lanes { display: grid; gap: 6px; }
+.pl-lane { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: #1e293b; }
+.pl-lane.ok { border-color: #22c55e; background: #22c55e22; }
+.pl-lane.bad { border-color: #ef4444; background: #ef444422; }
+.pl-lane b { font-size: 11.5px; min-height: 30px; display: flex; align-items: center; text-align: center; }
+.pl-foe { font-size: 26px; line-height: 1; }
+.pl-arrow { color: var(--muted); font-size: 10px; }
+.pl-units { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; }
+.pl-units button { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 44px; font-size: 12px; padding: 4px 2px; }
+.pl-units button.on { background: var(--primary); border-color: var(--primary); }
+.pl-units small { color: var(--muted); font-size: 10.5px; }
+.pl-call { position: absolute; transform: translate(-50%, -50%); min-height: 0; width: 46px; height: 46px; padding: 0; font-size: 24px; border-radius: 50%; background: #0008; border: 2px solid #ffffff44; overflow: hidden; }
+.pl-call.on { border-color: #fde047; }
+.pl-call.hot { background: #ef444455; }
+.pl-call i { position: absolute; left: 0; bottom: 0; height: 4px; background: #f97316; }
+.pl-result { align-items: center; text-align: center; }
+.pl-score { font-size: 26px; }
+.pl-score span { color: #fde047; font-size: 18px; }
+.pl-result p { white-space: pre-line; }
+.pl-hub { display: flex; flex-direction: column; gap: 8px; }
+.pl-daily { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.pl-daily button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; min-width: 0; }
+.pl-daily button.done { border-color: #22c55e; background: #22c55e1a; }
+.pl-daily b { font-size: 12px; text-align: center; }
+.pl-daily small { color: var(--muted); font-size: 10.5px; }
+.pl-ico { font-size: 24px; line-height: 1; }
+.pl-list { display: flex; flex-direction: column; gap: 4px; }
+.pl-list > button { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 8px; text-align: left; padding: 6px 8px; }
+.pl-meta { display: grid; text-align: right; font-size: 11px; }
+.pl-helped { color: #86efac; }
+.pl-hub .link-btn { background: transparent; border: 0; color: var(--muted); text-align: left; padding: 0; min-height: 28px; font-size: 12.5px; }

@@ -1,3 +1,4 @@
+import { PlaysHub } from './plays/PlaysUI';
 import { hiringBadge } from '../game/hiring';
 import { MINISTRIES } from '../data/cabinet';
 import { overheat } from '../game/econ';
@@ -179,7 +180,12 @@ export function DefenseScreen(props: ScreenProps) {
       <MenuTabs props={props} screen="defense" value={tab} onChange={setTab} tabs={tabs} />
       <Safe key={tab} where={`defense/${tab}`}>
       {tab === 'ops' && <OpsScreen {...props} />}
-      {tab === 'train' && <TrainingScreen {...props} />}
+      {tab === 'train' && (
+        <>
+          <PlaysHub state={state} applyWith={props.actions.applyWith} />
+          <TrainingScreen {...props} />
+        </>
+      )}
       {tab === 'forces' && <ForcesScreen {...props} />}
       {tab === 'command' && (
         <>

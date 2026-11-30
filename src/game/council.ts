@@ -86,6 +86,8 @@ export interface CouncilPlan {
   /** 첫 결재 안내용 */
   tut?: boolean;
   accidents: number;
+  /** 11-30 직접 돕기(game/plays.ts): 이 계획 효과 덤 0~0.3 */
+  help?: number;
   grade?: string;
   result?: string;
 }
@@ -352,7 +354,7 @@ function finishPlan(s: GameState, id: number): GameState {
   const score = clamp(Math.round((done / Math.max(1, asked.length)) * 100 - p.accidents * 10 - (late ? 10 : 0)), 0, 100);
   const [grade, , gm] = GRADE_AT.find(([, at]) => score >= at)!;
   const ab = minAbility(s, p.min);
-  const k = ab.eff * gm * (p.auto ? delegateEff(ab.power) : 1);
+  const k = ab.eff * gm * (p.auto ? delegateEff(ab.power) : 1) * (1 + (p.help ?? 0));
   const r = reward(s, p.dir, k);
   let ns = r.state;
   if (grade === 'A' || grade === 'B') ns = bumpLoyal(ns, p.who, grade === 'A' ? 2 : 1);
