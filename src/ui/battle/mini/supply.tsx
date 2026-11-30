@@ -51,7 +51,7 @@ export function SupRoad({ level, seed, report, finish }: MiniProps) {
       <div className="mg-pipe-wrap">
         <div className="mg-pipe-side">{Array.from({ length: p.rows }, (_, r) => <span key={r}>{r === p.inRow ? '🏭' : ''}</span>)}</div>
         <Stage ratio={1}>
-          <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${p.cols}, 1fr)` }}>
+          <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${p.cols}, minmax(0, 1fr))` }}>
             {p.shape.map((m, i) => (
               <button key={i} className="mg-cell road" onClick={() => tap(i)}>
                 <RoadTile mask={rot(m, turn[i])} lit={ok} />
@@ -116,7 +116,7 @@ export function SupTruck({ level, seed, report, finish }: MiniProps) {
     <>
       <Hud items={[['채움', `${Math.round((filled / (COLS * ROWS)) * 100)}%`], ['남은 상자', shapes.length - Object.keys(placed).length]]} />
       <Stage ratio={COLS / ROWS} className="mg-truck">
-        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)` }}>
+        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))` }}>
           {grid.map((g, i) => (
             <button key={i} className="mg-cell" style={g >= 0 ? { background: COLORS[g % COLORS.length] } : undefined} onClick={() => tap(i)} />
           ))}

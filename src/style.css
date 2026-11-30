@@ -1199,7 +1199,7 @@ button.mini { padding: 3px 7px; font-size: 13px; }
 .mg-tip { position: absolute; left: 6px; right: 6px; bottom: 4px; font-size: 10.5px; color: #fff; text-shadow: 0 1px 2px #000; text-align: center; pointer-events: none; }
 .mg-label { position: absolute; left: 6px; top: 4px; font-size: 11px; color: #fff; background: #0008; padding: 1px 6px; border-radius: 6px; pointer-events: none; }
 .mg-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #fff; }
-.mg-grid { position: absolute; inset: 0; display: grid; }
+.mg-grid { position: absolute; inset: 0; display: grid; grid-auto-rows: minmax(0, 1fr); }
 .mg-grid.gap { gap: 8%; padding: 6%; }
 .mg-cell { min-height: 0; padding: 0; border: 1px solid #ffffff14; border-radius: 0; background: transparent; font-size: 18px; display: flex; align-items: center; justify-content: center; position: relative; color: #fff; }
 .mg-cell.wall { background: #3f3a33; }
@@ -1275,7 +1275,7 @@ button.mini { padding: 3px 7px; font-size: 13px; }
 .mg-hq { background: linear-gradient(#334155, #1e293b); }
 .mg-order { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 60px; }
 .mg-order span { font-size: 24px; }
-.mg-pipe-wrap { display: grid; grid-template-columns: 22px 1fr 22px; align-items: stretch; gap: 2px; max-width: 420px; margin: 0 auto; width: 100%; }
+.mg-pipe-wrap { display: grid; grid-template-columns: 22px minmax(0, 1fr) 22px; align-items: stretch; gap: 2px; max-width: 420px; margin: 0 auto; width: 100%; }
 .mg-pipe-side { display: flex; flex-direction: column; justify-content: space-around; text-align: center; font-size: 18px; }
 .mg-truck { background: #57534e; }
 .mg-pieces { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1357,14 +1357,14 @@ button.big { min-height: 64px; font-size: 18px; }
 .mg-3d { background: #0b1112; }
 .mg-3d canvas { display: block; width: 100% !important; height: 100% !important; }
 .mg-3d .mg-center { background: #0b1112cc; font-size: 13px; }
-.mg-credit { position: absolute; right: 4px; top: 2px; margin: 0; font-size: 8.5px; color: #ffffff88; pointer-events: none; text-shadow: 0 1px 1px #000; }
-.mg-3d-pad { display: flex; gap: 6px; justify-content: center; margin: 6px auto 0; max-width: 380px; }
-.mg-3d-pad button { flex: 1; min-height: 40px; font-size: 15px; }
+.mg-credit { margin: 2px auto 0; max-width: 380px; width: 100%; font-size: 9px; line-height: 1.3; color: var(--muted); text-align: center; pointer-events: none; }
+.mg-3d-pad { display: flex; gap: 6px; justify-content: center; margin: 6px auto 0; max-width: 380px; width: 100%; }
+.mg-3d-pad button { flex: 1; min-width: 0; min-height: 40px; font-size: 15px; padding: 6px 4px; }
 .mg-3d-pad button.on { border-color: #22d3ee; box-shadow: 0 0 0 2px #22d3ee55; }
 .mg-3d-label { position: absolute; transform: translate(-50%, -50%); font-size: 12px; font-weight: 700; color: #fde047; text-shadow: 0 1px 2px #000; pointer-events: none; }
 .mg-sec { margin: 10px 0 2px; font-size: 12px; color: var(--muted); font-weight: 700; }
 .mg-pick button .mg-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 6px; font-size: 10.5px; font-weight: 600; background: #22d3ee22; color: #67e8f9; font-style: normal; }
-.d3-pick { display: flex; flex-direction: column; gap: 8px; max-width: 420px; margin: 0 auto; }
+.d3-pick { display: flex; flex-direction: column; gap: 8px; max-width: 420px; width: 100%; margin: 0 auto; }
 .d3-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
 .d3-grid button { min-height: 0; padding: 6px 0; display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .d3-grid button b { font-size: 14px; }
@@ -1408,7 +1408,7 @@ button.big { min-height: 64px; font-size: 18px; }
 
 /* 11-26 새 훈련 틀 C(대화) · D(관리판) */
 .ci-say { position: absolute; left: 6px; right: 6px; bottom: 6px; background: #000c; color: #fff; border: 1px solid #fff3; border-radius: 8px; padding: 6px 8px; font-size: 12.5px; line-height: 1.4; z-index: 3; }
-.ci-lines, .ci-cards, .dm-list { display: grid; gap: 4px; max-width: 380px; margin: 6px auto 0; }
+.ci-lines, .ci-cards, .dm-list { display: grid; gap: 4px; max-width: 380px; width: 100%; margin: 6px auto 0; }
 .ci-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ci-lines button, .ci-cards button, .dm-list > button { text-align: left; font-size: 12px; padding: 5px 8px; line-height: 1.35; display: block; width: 100%; }
 .ci-lines button small { color: var(--muted, #9fb6c2); margin-right: 4px; }
@@ -1417,7 +1417,7 @@ button.big { min-height: 64px; font-size: 18px; }
 .ci-lines button.lie { text-decoration: line-through; opacity: 0.7; }
 .ci-cards button b { display: block; font-size: 12px; }
 .ci-cards button small { display: block; font-size: 10.5px; opacity: 0.8; }
-.dm-stock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; max-width: 380px; margin: 6px auto 0; }
+.dm-stock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; max-width: 380px; width: 100%; margin: 6px auto 0; }
 .dm-stock button { padding: 4px 2px; font-size: 11.5px; line-height: 1.3; }
 .dm-stock button b, .dm-stock button small { display: block; }
 .dm-list > button.hot, .dm-radio.hot { border-color: #ff5a3a; }
@@ -1428,18 +1428,18 @@ button.big { min-height: 64px; font-size: 18px; }
 .dm-radio small { opacity: 0.85; }
 .dm-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin-top: 4px; }
 .dm-opts button { font-size: 11px; padding: 4px 3px; line-height: 1.25; }
-.dm-morale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; max-width: 380px; margin: 6px auto 0; }
+.dm-morale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; max-width: 380px; width: 100%; margin: 6px auto 0; }
 .dm-morale span { font-size: 10.5px; text-align: center; }
 .dm-morale i { display: block; height: 6px; background: #3fc1b0; border-radius: 3px; margin-top: 2px; }
 .dm-morale i.mid { background: #f3c23d; }
 .dm-morale i.low { background: #ff5a3a; }
-.dm-ads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; max-width: 380px; margin: 6px auto 0; }
+.dm-ads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; max-width: 380px; width: 100%; margin: 6px auto 0; }
 .dm-ads > div { border: 1px solid var(--line, #3a5260); border-radius: 8px; padding: 4px; text-align: center; font-size: 11.5px; }
 .dm-ads > div.boost { border-color: #f39a3d; box-shadow: 0 0 6px #f39a3d88; }
 .dm-ads small { display: block; opacity: 0.8; font-size: 10.5px; }
 .dm-ads span { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 3px; }
 .dm-ads span button { min-width: 26px; padding: 2px 0; }
-.dm-chart { display: flex; gap: 4px; align-items: flex-end; height: 64px; max-width: 380px; margin: 6px auto 0; }
+.dm-chart { display: flex; gap: 4px; align-items: flex-end; height: 64px; max-width: 380px; width: 100%; margin: 6px auto 0; }
 .dm-chart span { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; text-align: center; }
 .dm-chart i { display: block; background: #3fc1b0; border-radius: 3px 3px 0 0; min-height: 1px; }
 .dm-chart small { font-size: 9.5px; opacity: 0.7; }
@@ -1583,7 +1583,7 @@ nav.bottom.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .eg-gauge .eg-band { position: absolute; left: 0; right: 0; background: #5dff8a88; border-radius: 6px; }
 .eg-gauge .eg-mark { position: absolute; left: -4px; right: -4px; height: 4px; margin-bottom: -2px; background: #fff; border-radius: 2px; box-shadow: 0 0 4px #000; }
 .eg-gauge small { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 10px; color: #fff; white-space: nowrap; text-shadow: 0 1px 2px #000; }
-.eg-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; max-width: 380px; margin: 6px auto 0; }
+.eg-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; max-width: 380px; width: 100%; margin: 6px auto 0; }
 .eg-chips button { min-height: 46px; padding: 3px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
 .eg-chips button b { font-size: 12.5px; }
 .eg-chips button small { font-size: 9.5px; color: var(--muted); line-height: 1.15; }

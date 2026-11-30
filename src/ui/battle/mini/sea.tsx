@@ -45,7 +45,7 @@ export function SeaSonar({ level, seed, report, finish }: MiniProps) {
     <>
       <Hud items={[['잠수함', `${no + 1}/${N}`], ['소나', Object.keys(pings).length], ['폭뢰', `${3 - bombs.length}/3`]]} />
       <Stage ratio={1} className="mg-sea">
-        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${S}, 1fr)` }}>
+        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${S}, minmax(0, 1fr))` }}>
           {Array.from({ length: S * S }, (_, i) => (
             <button key={i} className={`mg-cell sea ${pings[i] !== undefined ? 'ping' : ''}`} onClick={() => tap(i)}>
               {bombs.includes(i) ? '💦' : pings[i] !== undefined ? <b>{pings[i]}</b> : ''}
@@ -206,7 +206,7 @@ export function SeaFormation({ level, seed, report, finish }: MiniProps) {
     <>
       <Hud items={[['대형', `${no + 1}/${N}`], ['배', R.length], ['단계', phase === 'look' ? '기억하기' : phase === 'place' ? '놓기' : '확인']]} />
       <Stage ratio={1} className="mg-sea">
-        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${S}, 1fr)` }}>
+        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${S}, minmax(0, 1fr))` }}>
           {Array.from({ length: S * S }, (_, i) => {
             const w = want(i);
             const p = placed[i];

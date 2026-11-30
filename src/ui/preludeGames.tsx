@@ -42,7 +42,7 @@ function useTimer(secs: number, onEnd: () => void, run = true) {
 }
 function TimeBar({ left, secs }: { left: number; secs: number }) {
   return (
-    <div className="mg-time">
+    <div className="pg-time">
       <i style={{ width: `${(left / secs) * 100}%` }} />
       <small>{Math.ceil(left)}초</small>
     </div>
@@ -89,12 +89,12 @@ function MathGame({ lv, onDone }: GameProps) {
     setQ(mk());
   };
   return (
-    <div className="mg">
+    <div className="pg">
       <TimeBar left={left} secs={30} />
-      <div className="mg-big">{q.txt} = ?</div>
-      <div className="mg-opts">
+      <div className="pg-big">{q.txt} = ?</div>
+      <div className="pg-opts">
         {q.opts.map((v) => (
-          <button key={v} className="mg-opt" onClick={() => pick(v)}>
+          <button key={v} className="pg-opt" onClick={() => pick(v)}>
             {v}
           </button>
         ))}
@@ -160,13 +160,13 @@ function StockGame({ lv, onDone }: GameProps) {
     .map((v, i) => `${(i / (N - 1)) * 300},${100 - ((v - lo) / (hi - lo)) * 100}`)
     .join(' ');
   return (
-    <div className="mg">
-      <svg viewBox="0 0 300 100" className="mg-chart" preserveAspectRatio="none">
+    <div className="pg">
+      <svg viewBox="0 0 300 100" className="pg-chart" preserveAspectRatio="none">
         <polyline points={pts} fill="none" stroke="#5fd08a" strokeWidth="2" />
         {buy != null && <line x1="0" x2="300" y1={100 - ((buy - lo) / (hi - lo)) * 100} y2={100 - ((buy - lo) / (hi - lo)) * 100} stroke="#ffb020" strokeDasharray="4 3" />}
       </svg>
-      <div className="mg-big">{price.toFixed(0)}원</div>
-      <button className={`mg-opt wide ${buy == null ? 'buy' : 'sell'}`} onClick={act}>
+      <div className="pg-big">{price.toFixed(0)}원</div>
+      <button className={`pg-opt wide ${buy == null ? 'buy' : 'sell'}`} onClick={act}>
         {buy == null ? '📥 사기' : `📤 팔기 (${(((price - buy) / buy) * 100).toFixed(1)}%)`}
       </button>
       <small className="muted">
@@ -205,13 +205,13 @@ function DealGame({ lv, onDone }: GameProps) {
     setRound(round + 1);
   };
   return (
-    <div className="mg">
-      <div className="mg-big">
+    <div className="pg">
+      <div className="pg-big">
         {round}/{R}번째 제안
       </div>
       <p className="small">{msg}</p>
       <input type="range" min={30} max={130} value={offer} onChange={(e) => setOffer(Number(e.target.value))} className="wide" />
-      <button className="mg-opt wide" disabled={done != null} onClick={send}>
+      <button className="pg-opt wide" disabled={done != null} onClick={send}>
         💬 {offer} 제안하기
       </button>
     </div>
@@ -264,15 +264,15 @@ function QuizStep({ q, idx, n, ok, secs, title, onAnswer }: { q: Q; idx: number;
   };
   const left = useTimer(secs, () => go(false), flash == null);
   return (
-    <div className={`mg ${flash === true ? 'mg-ok' : flash === false ? 'mg-bad' : ''}`}>
+    <div className={`pg ${flash === true ? 'pg-ok' : flash === false ? 'pg-bad' : ''}`}>
       <TimeBar left={left} secs={secs} />
       <small className="muted">
         {title} {idx + 1}/{n} · 맞힘 {ok}
       </small>
-      <p className="mg-q">{q.q}</p>
-      <div className="mg-opts col">
+      <p className="pg-q">{q.q}</p>
+      <div className="pg-opts col">
         {opts.list.map((o, k) => (
-          <button key={k} className={`mg-opt ${flash != null && k === opts.a ? 'right' : ''}`} disabled={flash != null} onClick={() => go(k === opts.a)}>
+          <button key={k} className={`pg-opt ${flash != null && k === opts.a ? 'right' : ''}`} disabled={flash != null} onClick={() => go(k === opts.a)}>
             {o}
           </button>
         ))}
@@ -374,16 +374,16 @@ function SpeechGame({ lv, onDone }: GameProps) {
   };
   const last = hits[hits.length - 1];
   return (
-    <div className="mg">
+    <div className="pg">
       <small className="muted">
         문장 {Math.min(N, hits.length + 1)}/{N} · 막대가 초록 칸에 왔을 때 누르세요
       </small>
-      <div className="mg-rhythm">
+      <div className="pg-rhythm">
         <span className="zone" style={{ left: `${z}%`, width: `${zone}%` }} />
         <span className="cursor" style={{ left: `${pos}%` }} />
       </div>
-      <div className="mg-big">{last == null ? '🎤' : last >= 85 ? '👏 박수 갈채!' : last >= 60 ? '🙂 좋아요' : last >= 30 ? '😐 웅성웅성' : '😬 야유'}</div>
-      <button className="mg-opt wide" onClick={press} disabled={hits.length >= N}>
+      <div className="pg-big">{last == null ? '🎤' : last >= 85 ? '👏 박수 갈채!' : last >= 60 ? '🙂 좋아요' : last >= 30 ? '😐 웅성웅성' : '😬 야유'}</div>
+      <button className="pg-opt wide" onClick={press} disabled={hits.length >= N}>
         🎤 말하기
       </button>
     </div>
@@ -408,10 +408,10 @@ function ShootGame({ lv, onDone }: GameProps) {
     return () => clearInterval(id);
   }, [life]);
   return (
-    <div className="mg">
+    <div className="pg">
       <TimeBar left={left} secs={20} />
       <div
-        className="mg-range"
+        className="pg-range"
         onClick={() => {
           r.current.miss++;
           setMiss(r.current.miss);
@@ -420,7 +420,7 @@ function ShootGame({ lv, onDone }: GameProps) {
         {tg && left > 0 && (
           <button
             key={tg.id}
-            className="mg-target"
+            className="pg-target"
             style={{ left: `${tg.x}%`, top: `${tg.y}%` }}
             onClick={(e) => {
               e.stopPropagation();
@@ -487,13 +487,13 @@ function MemoryGame({ lv, onDone }: GameProps) {
     setInput(ni);
   };
   return (
-    <div className="mg">
+    <div className="pg">
       <small className="muted">
         {round + 1}/{ROUNDS}단계 · {playing ? '👀 잘 보세요' : fail ? '❌ 틀렸어요' : `눌러요 ${input.length}/${seq.length}`}
       </small>
-      <div className="mg-grid">
+      <div className="pg-grid">
         {Array.from({ length: 9 }, (_, k) => (
-          <button key={k} className={`mg-cell ${show === k ? 'lit' : ''} ${input[input.length - 1] === k && !playing ? 'tap' : ''}`} onClick={() => tap(k)}>
+          <button key={k} className={`pg-cell ${show === k ? 'lit' : ''} ${input[input.length - 1] === k && !playing ? 'tap' : ''}`} onClick={() => tap(k)}>
             {['🏔️', '🌉', '🏭', '🛤️', '🏰', '⛽', '🌲', '🏘️', '⚓'][k]}
           </button>
         ))}
@@ -534,13 +534,13 @@ function LabGame({ lv, onDone }: GameProps) {
     }
   };
   return (
-    <div className="mg">
+    <div className="pg">
       <small className="muted">
         시약 4칸 비밀 조합 · {TRIES - rows.length}번 남음 · ⚫자리·색 맞음 ⚪색만 맞음
       </small>
-      <div className="mg-lab">
+      <div className="pg-lab">
         {rows.map((r, i) => (
-          <div key={i} className="mg-lab-row">
+          <div key={i} className="pg-lab-row">
             <span>{r.g.map((c) => COLORS[c]).join('')}</span>
             <small>
               {'⚫'.repeat(r.exact)}
@@ -548,9 +548,9 @@ function LabGame({ lv, onDone }: GameProps) {
             </small>
           </div>
         ))}
-        {end && <div className="mg-lab-row">정답 {secret.map((c) => COLORS[c]).join('')}</div>}
+        {end && <div className="pg-lab-row">정답 {secret.map((c) => COLORS[c]).join('')}</div>}
         {!end && (
-          <div className="mg-lab-row cur">
+          <div className="pg-lab-row cur">
             <span>{[0, 1, 2, 3].map((i) => (cur[i] != null ? COLORS[cur[i]] : '◻️')).join('')}</span>
             <button className="small" onClick={() => setCur(cur.slice(0, -1))}>
               ⌫
@@ -558,14 +558,14 @@ function LabGame({ lv, onDone }: GameProps) {
           </div>
         )}
       </div>
-      <div className="mg-opts">
+      <div className="pg-opts">
         {COLORS.map((c, i) => (
-          <button key={c} className="mg-opt" disabled={end || cur.length >= 4} onClick={() => setCur([...cur, i])}>
+          <button key={c} className="pg-opt" disabled={end || cur.length >= 4} onClick={() => setCur([...cur, i])}>
             {c}
           </button>
         ))}
       </div>
-      <button className="mg-opt wide" disabled={end || cur.length < 4} onClick={check}>
+      <button className="pg-opt wide" disabled={end || cur.length < 4} onClick={check}>
         🧪 섞어 보기
       </button>
     </div>
@@ -608,20 +608,20 @@ function TriageGame({ lv, onDone }: GameProps) {
     if (i + 1 >= N) setTimeout(finish, 300);
   };
   return (
-    <div className="mg">
+    <div className="pg">
       <TimeBar left={left} secs={secs} />
       <small className="muted">
         {Math.min(N, i + 1)}/{N} · 맞힘 {ok}
       </small>
-      <div className="mg-big">{list[Math.min(i, N - 1)][0]}</div>
-      <div className="mg-opts">
-        <button className="mg-opt red" onClick={() => pick(0)}>
+      <div className="pg-big">{list[Math.min(i, N - 1)][0]}</div>
+      <div className="pg-opts">
+        <button className="pg-opt red" onClick={() => pick(0)}>
           🔴 지금 바로
         </button>
-        <button className="mg-opt yellow" onClick={() => pick(1)}>
+        <button className="pg-opt yellow" onClick={() => pick(1)}>
           🟡 오늘 안에
         </button>
-        <button className="mg-opt green" onClick={() => pick(2)}>
+        <button className="pg-opt green" onClick={() => pick(2)}>
           🟢 나중에
         </button>
       </div>
@@ -677,23 +677,23 @@ function RallyGame({ lv, onDone }: GameProps) {
     if (!canAny) setTimeout(() => onDone(clamp((got / target) * 100)), 700);
   }, [canAny]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className="mg">
+    <div className="pg">
       <small className="muted">
         남은 시간 {BUDGET - used}시간 · 모은 표 {got}천 · 한 칸 이동 1시간 + 유세 1시간
       </small>
-      <div className="mg-grid four">
+      <div className="pg-grid four">
         {cells.map((v, k) => {
           const c = dist(at, k) + 1;
           const can = !seen.includes(k) && used + c <= BUDGET;
           return (
-            <button key={k} className={`mg-cell ${k === at ? 'lit' : ''} ${seen.includes(k) ? 'done' : ''}`} disabled={!can && k !== at} onClick={() => go(k)}>
+            <button key={k} className={`pg-cell ${k === at ? 'lit' : ''} ${seen.includes(k) ? 'done' : ''}`} disabled={!can && k !== at} onClick={() => go(k)}>
               {k === at ? '🚌' : seen.includes(k) ? '✔' : `🗳️${v}`}
               {can && <small>{c}h</small>}
             </button>
           );
         })}
       </div>
-      <button className="mg-opt wide" onClick={() => onDone(clamp((got / target) * 100))}>
+      <button className="pg-opt wide" onClick={() => onDone(clamp((got / target) * 100))}>
         유세 마치기
       </button>
     </div>
@@ -733,12 +733,12 @@ function PlanGame({ lv, onDone }: GameProps) {
     onDone(clamp((val / g.best) * 100));
   };
   return (
-    <div className="mg">
+    <div className="pg">
       <p className="small">
         대통령 성향: <b>{PLAN_KIND[g.like]} 우선</b>. 이 성향의 일은 값을 1.4배로 쳐 줘요. 한도 안에서 효과가 가장 크게 골라 올리세요.
       </p>
       {g.items.map((it, i) => (
-        <button key={i} className={`mg-opt wide${on.includes(i) ? ' on' : ''}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }} onClick={() => (setMsg(''), setOn((o) => (o.includes(i) ? o.filter((x) => x !== i) : [...o, i])))}>
+        <button key={i} className={`pg-opt wide${on.includes(i) ? ' on' : ''}`} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }} onClick={() => (setMsg(''), setOn((o) => (o.includes(i) ? o.filter((x) => x !== i) : [...o, i])))}>
           <span>
             {on.includes(i) ? '☑' : '☐'} {it.n} <small className="muted">{PLAN_KIND[it.k]}</small>
           </span>
@@ -751,7 +751,7 @@ function PlanGame({ lv, onDone }: GameProps) {
         합 {cost.toLocaleString('ko-KR')} / 한도 {g.cap.toLocaleString('ko-KR')} · 효과 {val}
       </p>
       {msg && <p className="small result">{msg}</p>}
-      <button className="mg-opt wide" disabled={!on.length} onClick={send}>
+      <button className="pg-opt wide" disabled={!on.length} onClick={send}>
         📝 계획 올리기
       </button>
     </div>

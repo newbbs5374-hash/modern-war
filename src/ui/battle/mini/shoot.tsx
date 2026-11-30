@@ -45,7 +45,7 @@ export function ShootPopup({ level, seed, report, finish }: MiniProps) {
     <>
       <Hud items={[['명중', `${s.current.hit}/${foes}`], ['민간인 오사', s.current.bad]]} />
       <Stage ratio={1} className="mg-city">
-        <div className="mg-grid gap" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+        <div className="mg-grid gap" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
           {Array.from({ length: 9 }, (_, w) => {
             const p = plan.find((x) => x.win === w && t >= x.at && (!x.state || t < x.at + x.life + 0.3));
             const show = p && (!p.state || p.state === 'hit' || p.state === 'bad');

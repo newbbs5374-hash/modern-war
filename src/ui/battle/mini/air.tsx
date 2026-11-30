@@ -183,12 +183,12 @@ export function AirLanding({ level, seed, report, finish }: MiniProps) {
         <div className="mg-tip">{st.msg || '초록 칸에 바늘 두 개를 맞춘 채로 내려요'}</div>
       </Stage>
       <Gauge label="속도" v={st.speed} lo={G.s0} hi={G.s1} min={100} max={190} unit="노트" />
-      <Gauge label="내려가는 빠르기" v={st.sink} lo={G.k0} hi={G.k1} min={0} max={12} unit="m/s" />
+      <Gauge label="하강 속도" v={st.sink} lo={G.k0} hi={G.k1} min={0} max={12} unit="m/s" />
       <div className="tiles c4">
-        <button {...hold('thr', -1)}>출력 ▼</button>
-        <button {...hold('thr', 1)}>출력 ▲</button>
-        <button {...hold('pitch', 1)}>기수 ▼(빨리)</button>
-        <button {...hold('pitch', -1)}>기수 ▲(천천히)</button>
+        <button {...hold('thr', -1)}>출력 ▼<br /><small>느리게</small></button>
+        <button {...hold('thr', 1)}>출력 ▲<br /><small>빠르게</small></button>
+        <button {...hold('pitch', 1)}>기수 ▼<br /><small>빨리 내림</small></button>
+        <button {...hold('pitch', -1)}>기수 ▲<br /><small>천천히</small></button>
       </div>
     </>
   );

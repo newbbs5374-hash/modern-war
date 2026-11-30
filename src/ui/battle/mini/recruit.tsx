@@ -203,7 +203,7 @@ export function RecPoster({ level, seed, report, finish }: MiniProps) {
     <>
       <Hud items={[['포스터', `${posters.length}/${POSTERS}`], ['보는 사람', got]]} />
       <Stage ratio={1} className="mg-map">
-        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${S}, 1fr)` }}>
+        <div className="mg-grid" style={{ gridTemplateColumns: `repeat(${S}, minmax(0, 1fr))` }}>
           {pop.map((v, i) => (
             <button key={i} className={`mg-cell pop ${covered.has(i) ? 'path' : ''}`} style={{ background: `rgba(239,68,68,${Math.min(0.85, v / 14)})` }} onClick={() => tap(i)}>
               {posters.includes(i) ? '📜' : <small>{v || ''}</small>}

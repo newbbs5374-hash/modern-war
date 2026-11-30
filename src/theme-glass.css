@@ -23,6 +23,8 @@
 .card, .modal, .home-quests, .bubble { clip-path: none !important; }
 .card, .modal, .home-quests, .bubble, .hq, .itile, .tile, .ichip, .mood, .aide-bubble { border-radius: var(--r) !important; }
 button { border-radius: 10px !important; }
+/* 11-30: 훈련 놀이 칸(붙어 있는 바둑판)은 둥근 모서리를 작게 — 10px이면 칸 사이가 벌어져 보임 */
+.mg-grid:not(.gap) > .mg-cell { border-radius: 3px !important; }
 .tabs { border-radius: 14px !important; }
 .tabs button { border-radius: 11px !important; }
 .chip, .tag { border-radius: 99px !important; }
