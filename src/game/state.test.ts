@@ -1,3 +1,4 @@
+import { upkeepMult } from './upkeep';
 import { describe, expect, it } from 'vitest';
 import { cabBudget } from './cabinet';
 import { civBudgetMult } from './civ';
@@ -55,9 +56,9 @@ describe('시간당 누적', () => {
     const s0 = newGame('테스트', 'kr', 0);
     const s1 = advance(s0, HOUR / 6);
     expect(s1.player.pendingSalary).toBeCloseTo(salaryPerDay(s0) / 6);
-    expect(s1.nations.kr.treasury - s0.nations.kr.treasury).toBeCloseTo(((22 * 10 * 2) / 6) * civBudgetMult(s0) * cabBudget(s0) * (1 - defShare(s0)), 1); // 11-27 내 나라 수입 2배
+    expect(s1.nations.kr.treasury - s0.nations.kr.treasury).toBeCloseTo(((22 * 10 * 2) / 6) * civBudgetMult(s0) * cabBudget(s0) * upkeepMult(s0) * (1 - defShare(s0)), 1); // 11-27 내 나라 수입 2배 · 11-30 유지비를 뺀 순수입
     // 11-26 국방 몫(예산 나누기 40%)은 국방비로
-    expect((s1.nations.kr.def ?? 0) - (s0.nations.kr.def ?? 0)).toBeCloseTo(((22 * 10 * 2) / 6) * civBudgetMult(s0) * cabBudget(s0) * defShare(s0), 1); // 금융 센터·도시 특성·실제 시설(11/24) · 나라 특징 방산 수출(11/25)
+    expect((s1.nations.kr.def ?? 0) - (s0.nations.kr.def ?? 0)).toBeCloseTo(((22 * 10 * 2) / 6) * civBudgetMult(s0) * cabBudget(s0) * upkeepMult(s0) * defShare(s0), 1); // 금융 센터·도시 특성·실제 시설(11/24) · 나라 특징 방산 수출(11/25)
     const t0 = s0.nations.kr.troops;
     expect(s1.nations.kr.troops).toBeCloseTo(t0 * Math.exp(-0.008 / 6) + (45 * 40) / 6);
   });

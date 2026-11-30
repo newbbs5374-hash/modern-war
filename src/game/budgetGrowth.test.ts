@@ -30,13 +30,16 @@ describe('나라 커질수록 예산', () => {
     expect(sizeBonus(1.5)).toBeCloseTo(1.1);
     expect(sizeBonus(9)).toBeCloseTo(1.4);
   });
-  it('땅이 늘면 수입은 늘지만 내정 비용은 그대로', () => {
+  it('땅이 늘면 수입은 늘고 내정 비용은 커진 몫의 20%만 따라감(11-30)', () => {
     const s0 = newGame('t', 'kr', 0, { seed: 1 });
     const s1 = take(s0, [...citiesOf('jp'), ...citiesOf('cn')]);
     expect(budgetPerDay(s1, 'kr')).toBeGreaterThan(budgetPerDay(s0, 'kr') * 1.5);
-    // 다른 배율(도시 민심·패권 등)만 조금 움직이고 땅 크기만큼은 안 커짐
-    expect(priceBase(s1) / priceBase(s0)).toBeLessThan(1.1);
-    expect(megaCost(s1, 'space') / megaCost(s0, 'space')).toBeLessThan(1.1);
+    // 11-30 예산 70~90%: 비용은 수입보다 훨씬 덜 오름(커진 몫의 20%, 최대 5배)
+    const inc = budgetPerDay(s1, 'kr') / budgetPerDay(s0, 'kr');
+    const cost = priceBase(s1) / priceBase(s0);
+    expect(cost).toBeGreaterThan(1);
+    expect(cost).toBeLessThan(1 + (inc - 1) * 0.5);
+    expect(megaCost(s1, 'space') / megaCost(s0, 'space')).toBeLessThan(1 + (inc - 1) * 0.5);
   });
   it('수도 차지하면 국고 25%, 내정 도시 전리품도', () => {
     const s = newGame('t', 'kr', 0, { seed: 1 });
