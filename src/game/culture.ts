@@ -3,6 +3,7 @@
 //  - ✈️ 관광(시간당): 살아 있는 다른 나라마다 "우리 영향력"이 쌓임(전쟁 중인 나라엔 안 퍼짐)
 //  - 그 나라 영향력 ≥ 그 나라가 스스로 쌓은 문화 → 그 나라에서 "문화 우세"
 //  - 문화 승리(제안): 다른 나라 2/3 이상에서 문화 우세 + 5단계 시설 2곳 + 최고 등급, 이 상태를 7일 지킴
+import { originEff } from './origin';
 import { COUNTRIES, countryById } from '../data/world';
 import { RANKS } from '../data/ranks';
 import type { Res } from '../data/economy';
@@ -160,7 +161,7 @@ export function culturePerHour(s: GameState, c = cultureOf(s)): number {
   let v = 1;
   for (const d of VENUES) v += LEVEL_POWER[c.venues[d.id]] * d.cul * venueMult(s, d.id);
   v += worksPower(c).cul;
-  return v * kocis(s) * (1 + courseBonus(c).cul);
+  return v * kocis(s) * (1 + courseBonus(c).cul) * (1 + originEff(s, 'culture'));
 }
 /** 행사 덤을 뺀 시간당 관광 */
 export function baseTourism(s: GameState, c = cultureOf(s)): number {
@@ -172,7 +173,7 @@ export function baseTourism(s: GameState, c = cultureOf(s)): number {
 /** 지금 시간당 관광(행사 덤 포함) */
 export function tourismPerHour(s: GameState, c = cultureOf(s)): number {
   const ev = c.event && s.worldMs < c.event.endMs ? cultureEventById(c.event.id) : null;
-  return baseTourism(s, c) * (1 + (ev?.boost ?? 0) * (1 + ATHLETE_EVENT * starCount(c, 'athlete') + courseBonus(c).event)) * (1 + VISA_TOUR * visaCount(s));
+  return baseTourism(s, c) * (1 + (ev?.boost ?? 0) * (1 + ATHLETE_EVENT * starCount(c, 'athlete') + courseBonus(c).event)) * (1 + VISA_TOUR * visaCount(s)) * (1 + originEff(s, 'tour'));
 }
 /** 그 나라에 퍼지는 배율(0 = 안 퍼짐) */
 export function spreadMult(s: GameState, id: string, c = cultureOf(s)): number {

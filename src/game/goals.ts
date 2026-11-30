@@ -216,9 +216,14 @@ export const ACHIEVEMENTS: Achievement[] = [
   ...ORIGIN_ACH(),
 ];
 
-/** 출신 전용 업적 16개(그 출신일 때만 보임) */
+/** 출신 전용 업적 36개(그 출신일 때만 보임) */
 function ORIGIN_ACH(): Achievement[] {
   const me = (s: GameState) => s.player.countryId;
+  const avgLoyalty = (s: GameState) => {
+    const c = civOf(s);
+    const own = CITIES.filter((x) => s.world.owner[x.id] === me(s) && c.cities[x.id]);
+    return own.length ? Math.floor(own.reduce((a, x) => a + c.cities[x.id].loyalty, 0) / own.length) : 0;
+  };
   const O = (origin: OriginId, id: string, name: string, icon: string, text: string, prog: Achievement['prog']): Achievement => ({ ...ACH(`o-${id}`, name, icon, `[출신] ${text}`, 80, prog), origin });
   return [
     O('econ', 'econ', '나라 곳간지기', '💼', '나라 예산 금고 50,000 모으기', (s) => [Math.floor(s.nations[me(s)]?.treasury ?? 0), 50000]),
@@ -241,6 +246,27 @@ function ORIGIN_ACH(): Achievement[] {
     O('admiral', 'admiral', '바다의 지배자', '🚢', '다른 나라 도시 3개 차지하기', (_, g) => [t(g, 'capture'), 3]),
     O('commoner', 'commoner', '국민이 뽑은 대통령', '🌾', '재신임 국민투표 2번 통과', (s) => [assemblyOf(s).confWins, 2]),
     O('religious', 'religious', '화해의 사도', '🙏', '호감 50 넘는 나라 5개', (s) => [COUNTRIES.filter((c) => c.id !== me(s) && favorOf(s, c.id) >= 50).length, 5]),
+    // 11-30 새 직업 20
+    O('pilot', 'pilot', '하늘의 지배자', '✈️', '다른 나라 도시 3개 차지하기', (_, g) => [t(g, 'capture'), 3]),
+    O('prosecutor', 'prosecutor', '성역 없는 수사', '🔎', '법안 4개 국회 통과', (s) => [assemblyOf(s).passed ?? 0, 4]),
+    O('police', 'police', '안전한 거리', '🚓', '내 도시 평균 민심 75 넘기기', (s) => [avgLoyalty(s), 75]),
+    O('fire', 'fire', '마지막에 나오는 사람', '🚒', '내 도시 평균 민심 78 넘기기', (s) => [avgLoyalty(s), 78]),
+    O('banker', 'banker', '금고지기', '🏦', '나라 예산 금고 100,000 모으기', (s) => [Math.floor(s.nations[me(s)]?.treasury ?? 0), 100000]),
+    O('union', 'union', '일하는 사람들의 나라', '🛠️', '지지도 75 넘기기', (s) => [Math.floor(presOf(s).approval), 75]),
+    O('startup', 'startup', '유니콘 나라', '🚀', '연구 12개 끝내기', (s) => [civOf(s).done.length, 12]),
+    O('aidev', 'aidev', '알아서 돌아가는 나라', '🤖', '연구 18개 끝내기', (s) => [civOf(s).done.length, 18]),
+    O('hacker', 'hacker', '뚫리지 않는 방패', '💻', '첩보 작전 12번 성공', (_, g) => [t(g, 'spy'), 12]),
+    O('gamer', 'gamer', '영원한 현역', '🎮', '직접 조작 놀이 30판 하기', (s) => [s.plays?.total ?? 0, 30]),
+    O('astronaut', 'astronaut', '별에 닿은 나라', '🧑‍🚀', '연구 20개 끝내기', (s) => [civOf(s).done.length, 20]),
+    O('architect', 'architect', '도시의 설계자', '🏗️', '도시 8개 갖기', (s) => [CITIES.filter((x) => s.world.owner[x.id] === me(s)).length, 8]),
+    O('journalist', 'journalist', '진실의 펜', '📰', '명성 800 쌓기', (s) => [Math.floor(s.officer.fame), 800]),
+    O('director', 'director', '세계가 보는 이야기', '🎬', '명성 1,200 쌓기', (s) => [Math.floor(s.officer.fame), 1200]),
+    O('singer', 'singer', '국민 가수', '🎤', '지지도 85 넘기기', (s) => [Math.floor(presOf(s).approval), 85]),
+    O('writer', 'writer', '역사에 남을 연설', '📚', '정상회담 4번 성공', (s) => [mediaOf(s).summits, 4]),
+    O('teacher', 'teacher', '스승의 나라', '🍎', '국민 청원 8개 들어주기', (s) => [mediaOf(s).petDone, 8]),
+    O('aide', 'aide', '국회의 달인', '🗂️', '법안 6개 국회 통과', (s) => [assemblyOf(s).passed ?? 0, 6]),
+    O('io', 'io', '평화의 일꾼', '🕊️', '호감 50 넘는 나라 6개', (s) => [COUNTRIES.filter((c) => c.id !== me(s) && favorOf(s, c.id) >= 50).length, 6]),
+    O('chef', 'chef', '골목 대통령', '🍳', '재신임 국민투표 1번 통과', (s) => [assemblyOf(s).confWins, 1]),
   ];
 }
 /** 이 지도자에게 보이는 업적(출신 전용은 그 출신만) */

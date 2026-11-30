@@ -19,7 +19,8 @@ import { pressureTick, tariffMult, type PressureState } from './pressure';
 import { surrenderTick, vassalMult, type VassalState } from './surrender';
 import { hegemonyMult, hegemonyTick, type HegemonyState } from './hegemony';
 import { bullyTick } from './bully';
-import { applyOrigin, type OriginId } from './origin';
+import { applyOrigin, originById, originEff, type OriginId } from './origin';
+import type { PersonOrigin } from '../data/cabinet';
 import type { LeaderLook } from '../data/looks';
 import { START_SANCTIONS } from '../data/conflicts';
 import { COUNTRIES, countryById } from '../data/world';
@@ -419,7 +420,7 @@ export function newGame(name: string, countryId: string, now: number, opt: NewGa
     // 시작부터 국제 제재를 받는 나라(러시아): 나라 예산 −20%
     for (const [id, days] of Object.entries(START_SANCTIONS)) s.civ!.council.active.push({ agenda: 'sanction', target: id, untilMs: days * REAL_MS_PER_GAME_DAY });
   }
-  return syncTitle(opt.origin ? addBuddy(applyOrigin(s, opt.origin), opt.origin, null) : s, true);
+  return syncTitle(opt.origin ? addBuddy(applyOrigin(s, opt.origin), (originById(opt.origin)?.buddyAs ?? opt.origin) as PersonOrigin, null) : s, true);
 }
 
 /** 나라 특수 능력 중 병력에 붙는 배율(기획서의 나라별 특수 능력치) */
@@ -449,7 +450,7 @@ export const nationPerDay = (s: GameState) => budgetPerDay(s, s.player.countryId
 const worldOrderMult = (s: GameState, id: string) => straitMult(s, id) * opinionMult(s, id) * mineralMult(s, id) * cyberMult(s, id);
 export function budgetPerDay(s: GameState, countryId: string): number {
   const lead = PERSONALITIES[s.world.personalities[countryId]].budget;
-  const ind = countryId === s.player.countryId ? budgetMult(s) * civBudgetMult(s) * ordersBudget(s) * approvalBudgetMult(s) * splitEco(s) * taxBudget(s) * cabBudget(s) * (1 + lawEff(s, 'budget')) * tariffMult(s, countryId) * vassalMult(s, countryId) * hegemonyMult(s, countryId) * campMult(s, countryId) * worldOrderMult(s, countryId) * (1 + 0.01 * Math.min(5, s.late?.n.rail ?? 0)) : sanctionMult(s, countryId) * aiGovBudget(s, countryId) * aiStrength(countryId, s.player.countryId) * growBudget(s.world, countryId) * tariffMult(s, countryId) * vassalMult(s, countryId) * hegemonyMult(s, countryId) * campMult(s, countryId) * worldOrderMult(s, countryId);
+  const ind = countryId === s.player.countryId ? (1 + originEff(s, 'budget')) * budgetMult(s) * civBudgetMult(s) * ordersBudget(s) * approvalBudgetMult(s) * splitEco(s) * taxBudget(s) * cabBudget(s) * (1 + lawEff(s, 'budget')) * tariffMult(s, countryId) * vassalMult(s, countryId) * hegemonyMult(s, countryId) * campMult(s, countryId) * worldOrderMult(s, countryId) * (1 + 0.01 * Math.min(5, s.late?.n.rail ?? 0)) : sanctionMult(s, countryId) * aiGovBudget(s, countryId) * aiStrength(countryId, s.player.countryId) * growBudget(s.world, countryId) * tariffMult(s, countryId) * vassalMult(s, countryId) * hegemonyMult(s, countryId) * campMult(s, countryId) * worldOrderMult(s, countryId);
   const share = incomeShare(s.world, countryId, true);
   const size = countryId === s.player.countryId ? sizeBonus(share) * PLAYER_BUDGET_MULT : 1;
   return countryById(countryId).budget * BUDGET_PER_DAY_PER_POINT * lead * share * size * ind * (BUDGET_BONUS[countryId] ?? 1);

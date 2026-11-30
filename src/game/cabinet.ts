@@ -347,11 +347,11 @@ export function giveFaces(c: CabinetState) {
 const POOL_AGE: [number, number] = [46, 68];
 
 /** 인재 명단 후보 한 명(나라 사람 90%, 다른 나라에서 온 사람 10%) */
-export function poolPerson(c: CabinetState, rng: Rng, me: string, worldMs: number, taken: Set<string>): Person {
+export function poolPerson(c: CabinetState, rng: Rng, me: string, worldMs: number, taken: Set<string>, good = 0): Person {
   const country = rng.chance(0.1) ? rng.pick(COUNTRIES.filter((x) => x.id !== me)).id : me;
   // 11-29: 전설 2% · 영웅 6%(인재를 "많이"가 아니라 "귀하게")
   const r = rng.next();
-  const grade: Grade | undefined = r < 0.02 ? '전설' : r < 0.08 ? '영웅' : undefined;
+  const grade: Grade | undefined = r < 0.02 ? '전설' : r < 0.08 ? '영웅' : good && r < 0.08 + good ? '우수' : undefined;
   return genPerson(c, rng, { country, group: '인재', age: POOL_AGE, grade }, worldMs, taken);
 }
 

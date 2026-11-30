@@ -171,7 +171,7 @@ export const budgetMult = (s: GameState) => 1 + buildingEff(s, '군수공장');
 /** 제련소·첨단공단: 자원 배율 */
 export const resMult = (s: GameState, r: Res) => {
   const b = RES_BUILDING[r];
-  return (b ? 1 + buildingEff(s, b) : 1) * generalResMult(s) * (LUXURIES.includes(r) ? 1 + originEff(s, 'luxury') : 1);
+  return (b ? 1 + buildingEff(s, b) : 1) * generalResMult(s) * (LUXURIES.includes(r) ? 1 + originEff(s, 'luxury') : 1) * (1 + originEff(s, 'resource'));
 };
 /** 징병소: 모병 배율 */
 export const welfareMult = (s: GameState) => 1 + buildingEff(s, '징병소');
@@ -284,7 +284,7 @@ export function maxLevel(rank: number): number {
 }
 export function upgradeCost(s: GameState, id: BuildingId) {
   const lv = s.economy.buildings[id].level;
-  return { exp: UPGRADE_EXP[lv] ?? Infinity, money: UPGRADE_MONEY[lv] ?? Infinity, hours: UPGRADE_HOURS[lv] ?? 0 };
+  return { exp: UPGRADE_EXP[lv] ?? Infinity, money: Math.round((UPGRADE_MONEY[lv] ?? Infinity) * (1 - originEff(s, 'facility'))), hours: UPGRADE_HOURS[lv] ?? 0 };
 }
 export function canUpgrade(s: GameState, id: BuildingId): string | null {
   const st = s.economy.buildings[id];

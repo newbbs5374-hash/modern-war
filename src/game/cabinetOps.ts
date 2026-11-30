@@ -437,7 +437,7 @@ export function cabinetTick(s: GameState, tickMs: number): GameState {
   const taken = takenNames(c, s);
   while (s.worldMs - c.poolMs >= POOL_EVERY_MS) {
     c.poolMs += POOL_EVERY_MS;
-    for (let i = 0; i < POOL_ADD; i++) c.people.push(poolPerson(c, rng, me, s.worldMs, taken));
+    for (let i = 0; i < POOL_ADD; i++) c.people.push(poolPerson(c, rng, me, s.worldMs, taken, originEff(s, 'talent')));
     trimPool(c);
   }
   // 11-29 안 뽑은 인재는 72시간 뒤 떠남

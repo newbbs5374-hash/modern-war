@@ -204,6 +204,9 @@ export interface PreludeState {
   mentor: string;
   done: boolean;
   skipped?: boolean;
+  /** 11-30 두 번째 경력(4막에서 고른 다른 계열) · 받는 몫(전부 1, 요약 0.8) */
+  second?: import('./origin').FamilyId;
+  share?: number;
   /** 특성·공약 효과(origin.ts originEff가 더함) */
   eff: Partial<Record<OriginEffKey, number>>;
   boosted: number;

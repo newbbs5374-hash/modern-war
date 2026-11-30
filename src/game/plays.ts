@@ -9,6 +9,7 @@ import { cityCiv, civOf } from './civ';
 import { councilOf } from './council';
 import { goalsOf } from './goals';
 import { gainStatExp, note } from './officer';
+import { originEff } from './origin';
 import { Rng } from './rng';
 import { budgetPerDay, type GameState } from './state';
 import { citiesOf } from './world';
@@ -99,7 +100,7 @@ export function delegateScore(s: GameState, id: PlayId): number {
   return Math.round(DELEGATE_BASE + DELEGATE_STAT * clamp((s.officer.stats[d.stat] ?? 0) / Math.max(1, cap), 0, 1));
 }
 /** 프로게이머 출신: 직접 조작 보상 +15%(⑥에서 직업이 들어오면 켜짐) */
-export const playBonus = (s: GameState) => ((s.player.origin as string) === 'gamer' ? 1.15 : 1);
+export const playBonus = (s: GameState) => 1 + originEff(s, 'play');
 
 const me = (s: GameState) => s.player.countryId;
 const addMoney = (s: GameState, v: number, def = false): GameState => {

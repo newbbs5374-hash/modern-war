@@ -3,6 +3,7 @@
 //  - 🤖 자동 내정: 모든 부처를 한 번에 위임으로. 새 판은 켠 채로 시작(대장 결정), 첫 계획 하나는 직접 결재해 보게 함
 //  - 장관 능력이 속도(하루 2~6건)·비용(115~85%)·효과(70~130%)·사고(12~2%)를 정함 → 사람을 잘 뽑는 일이 곧 내정
 //  - 계획이 끝나면 A~F 성적과 방향 6가지에 따른 성과가 나라에 돌아옴
+import { originEff } from './origin';
 import { MINISTRIES, ministryById, type MinistryId, type Trait, type Grade } from '../data/cabinet';
 import { Rng } from './rng';
 import { CITIES } from '../data/cities';
@@ -157,10 +158,10 @@ export function minAbility(s: GameState, min: MinistryId): { power: number; perD
   const bad = sp?.person?.hidden === '비리 전력' ? 0.04 : 0;
   return {
     power,
-    perDay: 2 + 4 * k,
+    perDay: (2 + 4 * k) * (1 + originEff(s, 'planSpeed')),
     eff: 0.7 + 0.6 * k,
     costMult: clamp(1.15 - 0.3 * clamp((adm - 40) / 50, 0, 1), 0.85, 1.15),
-    accident: clamp(0.12 - 0.1 * clamp((loyal - 30) / 60, 0, 1) + bad - (sp?.trait === '청렴' ? 0.02 : 0), 0.02, 0.16),
+    accident: clamp(0.12 - 0.1 * clamp((loyal - 30) / 60, 0, 1) + bad - (sp?.trait === '청렴' ? 0.02 : 0), 0.02, 0.16) * (1 - originEff(s, 'autoSafe')),
   };
 }
 /** 위임한 부처의 효과: 90%에서 장관 능력이 높으면 100%까지 */
