@@ -1908,3 +1908,41 @@ html[data-map-still] .hl-wx i { animation: none !important; }
 .cn-pri-ctl { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .cn-pri-ctl button { width: 32px; height: 32px; padding: 0; }
 .cn-toggle { display: flex; gap: 6px; align-items: center; }
+
+/* 11-30 플레이 성향 */
+.style-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
+.style-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px; text-align: left; min-height: 112px; border-radius: 12px; }
+.style-tile .st-ico { font-size: 24px; line-height: 1.1; }
+.style-tile .st-tag { font-style: normal; font-size: 11px; color: var(--gold, #ffc65c); }
+.style-tile small { font-size: 11.5px; line-height: 1.35; white-space: normal; }
+.style-tile.on { border-color: var(--amber, #ffb020); box-shadow: 0 0 0 1px var(--amber, #ffb020) inset, 0 0 12px rgba(255, 176, 32, 0.25); }
+.style-detail { display: grid; gap: 6px; }
+.style-hands { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.style-hand { display: grid; gap: 1px; padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); min-width: 0; }
+.style-hand > span { font-size: 12px; }
+.style-hand small { font-size: 11px; line-height: 1.3; }
+.style-knob { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; min-width: 0; }
+.style-knob > span { display: grid; min-width: 0; font-size: 13px; }
+.style-knob > span small { font-size: 11px; line-height: 1.3; }
+.style-knob .seg { flex: none; }
+.style-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 4px; }
+.style-presets button { padding: 4px 2px; font-size: 11.5px; white-space: nowrap; }
+
+/* 11-30 메뉴 29칸 */
+.mt { margin: 0 0 8px; position: sticky; top: -8px; z-index: 5; background: var(--bg, #2e3a46); }
+.mt .tabs { position: static; margin: 0 0 4px; }
+.mt-head { display: flex; align-items: center; gap: 8px; padding: 2px 0 6px; min-width: 0; }
+.mt-head b { font-size: 14px; white-space: nowrap; }
+.mt-head small { margin-left: auto; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mt-sub { display: flex; gap: 4px; overflow-x: auto; padding: 0 0 2px; scrollbar-width: none; }
+.mt-sub::-webkit-scrollbar { display: none; }
+.mt-sub button { position: relative; flex: 1 0 auto; min-height: 32px; padding: 4px 10px; font-size: 12.5px; border-radius: 999px; white-space: nowrap; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); color: var(--muted); }
+.mt-sub button.on { background: var(--primary); border-color: var(--primary); color: var(--text); font-weight: 700; }
+.mt-sub button.locked { opacity: 0.5; }
+.mt-sub .badge { top: -4px; right: -2px; }
+.hub-council { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; margin: 0 0 8px; text-align: left; border-radius: 14px; }
+.hub-council-ico { font-size: 26px; }
+.hub-council-main { display: grid; flex: 1; min-width: 0; }
+.hub-council-main small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hub-council .badge { position: static; }
+.hub-branches button small { white-space: nowrap; }

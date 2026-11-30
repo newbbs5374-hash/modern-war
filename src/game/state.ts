@@ -139,6 +139,7 @@ import './recsSociety'; // 11-28 내정 추천
 import { bondTick, type BondState, type FundState } from './bonds';
 import { upkeepMult } from './upkeep';
 import { councilTick, newCouncil } from './council';
+import { styleTick } from './playStyle';
 import { embassyTick, type EmbassyState } from './embassy';
 import { antiwarTick } from './antiwar';
 import { isleEventTick } from './isleEvents';
@@ -200,6 +201,8 @@ export interface GameState {
   peace?: PeaceState;
   /** 루비·매일 할 일·업적. 없으면 불러올 때·처음 쓸 때 채움 */
   goals?: GoalsState;
+  /** 11-30 플레이 성향(맡기는 범위·판 속도·판 성격) */
+  style?: import('./playStyle').StyleState;
   /** 11-30 국무회의(장관 계획·결재·위임) */
   council?: import('./council').CouncilState;
   /** 11-30 후반 큰 사업 */
@@ -566,7 +569,7 @@ export function advance(s: GameState, ms: number): GameState {
     cur = cyberTick(coupTick(mineralTick(refugeeTick(opinionTick(brinkTick(unscTick(straitTick(cur))))))));
     cur = faithTick(ladderTick(unifyTick(hegemonyTick(bullyTick(surrenderTick(pressureTick(peaceHintTick(baseTick(unrestTick(riskTick(landTick(occAdminTick(controlTick(annexTick(deployTick(civTick(cur, pairsBefore)))))))))))))))));
     cur = techGoalTick(secTick(wcTick(raidTick(warGoalTick(moleTick(megaTick(sagaTick(counterTick(finaleTick(actsTick(cur)))))))))));
-    cur = councilTick(cur);
+    cur = councilTick(styleTick(cur));
     cur = resignTick(autoApproveTick(isleEventTick(antiwarTick(embassyTick(bondTick(recTick(meetTick(propTick(domTick(snsTick(remarksTick(mediaTick(assemblyTick(bigTick(talentTick(cabinetTick(presTick(spaceTick(stratTick(aiShadowTick(agentsTick(spyTick(ordersTick(crisisTick(cur))))))), AI_TICK_MS), AI_TICK_MS)))))))))))))))));
     world = cur.world;
   }
@@ -578,8 +581,10 @@ export function catchUp(s: GameState, now: number, speed = 1): GameState {
   const dt = now - s.lastRealTime;
   if (dt <= 0) return { ...s, lastRealTime: now };
   // 11-29 성장 과정 동안 세계는 멈추고 성장 시계만 감
-  if (s.prelude && !s.prelude.done) return { ...s, prelude: { ...s.prelude, nowMs: s.prelude.nowMs + dt * speed }, lastRealTime: now };
-  return { ...advance(s, dt * speed), lastRealTime: now };
+  // 11-30 판 속도(느긋 0.7 · 보통 1 · 빠름 2): 실제 시간이 세계 시간으로 바뀌는 비율
+  const pace = s.style?.pace ?? 1;
+  if (s.prelude && !s.prelude.done) return { ...s, prelude: { ...s.prelude, nowMs: s.prelude.nowMs + dt * speed * pace }, lastRealTime: now };
+  return { ...advance(s, dt * speed * pace), lastRealTime: now };
 }
 
 /** 시험 버튼: 시간 건너뛰기 */

@@ -28,7 +28,8 @@ import {
 import { ministerSpeaker } from '../game/proposals';
 import { budgetPerDay } from '../game/state';
 import { Card, fmt } from './common';
-import { Fold, Tabs, useTab } from './kit';
+import { Fold, useTab } from './kit';
+import { MenuTabs } from './menu29';
 import { timeLeft } from './officerScreens';
 import { Safe } from './Safe';
 import type { ScreenProps } from './screens';
@@ -127,7 +128,8 @@ function AutoSwitch({ state, actions }: Pick<ScreenProps, 'state' | 'actions'>) 
   );
 }
 
-export function CouncilScreen({ state, actions, go }: ScreenProps) {
+export function CouncilScreen(props: ScreenProps) {
+  const { state, actions, go } = props;
   const [tab, setTab] = useTab<CTab>('council', 'inbox');
   const c = councilOf(state);
   const pend = pendingPlans(state);
@@ -137,7 +139,9 @@ export function CouncilScreen({ state, actions, go }: ScreenProps) {
   return (
     <>
       <AutoSwitch state={state} actions={actions} />
-      <Tabs
+      <MenuTabs
+        props={props}
+        screen="council"
         value={tab}
         onChange={setTab}
         tabs={[

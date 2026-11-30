@@ -27,6 +27,7 @@ const PreludeScreen = lazy(() => import('./ui/PreludeScreen').then((m) => ({ def
 /** 화면 파일을 받는 동안 잠깐 보이는 자리 */
 const Loading = () => <div className="screen-loading">불러오는 중…</div>;
 import { inPrelude, startPrelude } from './game/prelude';
+import { startStyle } from './game/playStyle';
 
 /** 이만큼 넘게 비웠다 오면 '자리 비운 동안' 보고 창 */
 const AWAY_REPORT_MS = 20 * 60e3;
@@ -299,6 +300,7 @@ export function App() {
       <StartScreen
         onStart={(name, countryId, pick) => {
           let s = applyLegacy(G.newGame(name, countryId, Date.now(), { ...pick, acts: true, council: true }), loadHall()); // 11-26 난이도: 새 판은 시험판 자원 지급 없이 적게 시작
+          if (pick.style) s = startStyle(s, pick.style, pick.pace, pick.mood); // 11-30 플레이 성향
           if (pick.prelude) s = startPrelude(s, Date.now()); // 11-29 성장 5막부터
           saveGame(s);
           stateRef.current = s;

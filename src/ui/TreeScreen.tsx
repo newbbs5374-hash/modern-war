@@ -21,7 +21,9 @@ import { Badge, Modal, type TabDef } from './kit';
 import { GovHub } from './GovHub';
 import { recommendActs, runDay } from '../game/dayPlan';
 import { SLOTS, actById, doAct, scheduleOf } from '../game/schedule';
-import { routeTo, type Screen } from './nav';
+import { oldMenuOn, routeTo, type Screen } from './nav';
+import { bundleBoss, cellViews, hubBundles } from './menu29';
+import { councilBadge, councilOf, runningPlans } from '../game/council';
 import { Face } from './Portrait';
 import { FAV_MAX, favsOf, matches, toggleFav } from './favs';
 import { BriefingModal } from './BriefingUI';
@@ -29,8 +31,8 @@ import { OrdersModal } from './OrdersModal';
 import type { ScreenProps } from './screens';
 import { morningBrief, runRec } from '../game/recs';
 
-export interface Leaf { id: string; label: string; icon: ReactNode; badge?: number | string | null; locked?: boolean; screen: Screen }
-export interface Branch { id: Screen; name: string; icon: string; leaves: Leaf[] }
+export interface Leaf { id: string; label: string; icon: ReactNode; badge?: number | string | null; locked?: boolean; screen: Screen; /** 11-30 묶음 칸: 실제로 갈 탭과 할 일 여부 */ tab?: string; todo?: boolean }
+export interface Branch { id: string; name: string; icon: string; leaves: Leaf[]; /** 11-30 묶음: 상태 카드·장관 보고에 쓰는 옛 분야 */ field?: Screen; boss?: { name: string; grade: string | null } | null }
 
 const asProps = (state: GameState) => ({ state }) as unknown as ScreenProps;
 const leaves = (screen: Screen, tabs: Array<TabDef<string>>): Leaf[] => tabs.map((t) => ({ id: t.id, label: t.label, icon: t.icon, badge: t.badge, locked: t.locked, screen }));
@@ -47,9 +49,23 @@ export function branchesOf(state: GameState): Branch[] {
   ];
 }
 
+/** 11-30 메뉴 29칸: 국정 허브에 나오는 묶음 6개(재정·경제 · 국토·건설 · 민심·정치 · 연구 · 외교 · 문화) */
+export function bundleBranches(state: GameState): Branch[] {
+  const p = asProps(state);
+  return hubBundles().map((b) => ({
+    id: b.id,
+    name: b.name,
+    icon: b.icon,
+    field: b.field,
+    boss: bundleBoss(state, b),
+    leaves: cellViews(p, b).map((v) => ({ id: v.cell.id, label: v.cell.label, icon: v.icon, badge: v.badge, locked: v.locked, screen: v.target.screen, tab: v.target.tab, todo: v.todo })),
+  }));
+}
+
 /** 숫자 배지인데 '할 일'로 치는 탭(나머지 숫자는 그냥 개수) */
 const NUM_TODO = new Set(['personal/aides', 'personal/meet', 'personal/agenda', 'personal/plan', 'personal/win', 'society/press']);
-const isTodo = (screen: string, l: { id: string; badge?: number | string | null }) => {
+const isTodo = (screen: string, l: { id: string; badge?: number | string | null; todo?: boolean }) => {
+  if (l.todo != null) return l.todo;
   const b = l.badge;
   if (b == null || b === '' || b === 0 || b === '●') return false;
   if (typeof b === 'number' || /^\d+$/.test(String(b))) return NUM_TODO.has(`${screen}/${l.id}`);
@@ -66,7 +82,7 @@ export function todosOf(state: GameState): Todo[] {
   for (const c of secOf(state).list) out.push({ key: `sec-${c.id}`, icon: '🕵️', text: `저항 조직 · ${cityById(c.city).name}`, sub: '본부에서 소탕·회유', screen: 'home' });
   for (const r of raidOf(state).list) out.push({ key: `raid-${r.id}`, icon: '🚀', text: `미사일 경보 · ${cityById(r.city).name}`, sub: '본부에서 막기', screen: 'home' });
   for (const c of counterOf(state).list) out.push({ key: `counter-${c.id}`, icon: '🚨', text: `반격 경보 · ${cityById(c.city).name}`, sub: '본부에서 막기', screen: 'home' });
-  for (const b of branchesOf(state)) for (const l of b.leaves) if (isTodo(b.id, l)) out.push({ key: `${b.id}/${l.id}`, icon: l.icon, text: `${b.name} · ${l.label}`, sub: '할 일이 있어요', screen: b.id, tab: l.id });
+  for (const b of branchesOf(state)) for (const l of b.leaves) if (isTodo(b.id, l)) out.push({ key: `${b.id}/${l.id}`, icon: l.icon, text: `${b.name} · ${l.label}`, sub: '할 일이 있어요', screen: l.screen, tab: l.id });
   for (const l of personalTabs(asProps(state))) if (isTodo('personal', l)) out.push({ key: `personal/${l.id}`, icon: l.icon, text: `사람 · ${l.label}`, sub: '할 일이 있어요', screen: 'personal', tab: l.id });
   const g = goalsReady(state);
   if (g > 0) out.push({ key: 'shop', icon: '🎁', text: `받을 보상 ${g}개`, sub: '상점에서 받기', screen: 'shop' });
@@ -76,13 +92,14 @@ export interface Spot { key: string; label: string; group: string; icon: ReactNo
 /** 찾기·즐겨찾기에 쓰는 모든 칸(가지 5개 + 사람 + 그 밖) */
 export function spotsOf(state: GameState): Spot[] {
   const out: Spot[] = [];
-  for (const b of branchesOf(state)) for (const l of b.leaves) out.push({ key: `${b.id}/${l.id}`, label: l.label, group: b.name, icon: l.icon, badge: l.badge, locked: l.locked, screen: b.id, tab: l.id });
+  for (const b of branchesOf(state)) for (const l of b.leaves) out.push({ key: `${b.id}/${l.id}`, label: l.label, group: b.name, icon: l.icon, badge: l.badge, locked: l.locked, screen: l.screen, tab: l.id });
   for (const l of personalTabs(asProps(state))) out.push({ key: `personal/${l.id}`, label: l.label, group: '사람', icon: l.icon, badge: l.badge, locked: l.locked, screen: 'personal', tab: l.id });
   for (const e of EXTRAS) out.push({ key: e.screen, label: e.label, group: '그 밖', icon: e.icon, screen: e.screen });
   return out;
 }
 /** 본부에서 옮겨 온 칸 */
 const EXTRAS: Array<{ screen: Screen; label: string; icon: string }> = [
+  { screen: 'council', label: '국무회의', icon: '🗂️' },
   { screen: 'herald', label: '전령', icon: '📯' },
   { screen: 'report', label: '보고', icon: '📨' },
   { screen: 'codex', label: '도감', icon: '📖' },
@@ -193,6 +210,8 @@ export function TreeScreen({ state, go, actions }: ScreenProps) {
   const found = q.trim() ? spots.filter((sp) => matches(`${sp.group}${sp.label}`, q.trim())) : [];
   const tap = (key: string, to: Screen) => (pin ? setFavs((f) => toggleFav(f, key)) : go(to));
   const branches = branchesOf(state);
+  const bundles = oldMenuOn() ? branches : bundleBranches(state);
+  const cn = councilOf(state);
   const n = todoCount(state);
   const act = state.world.act != null ? actInfo(state) : null;
   // 11/28 디자인 개편: 기본은 국정 허브(부처 5칸), 🌳 전체 나무로 옛 나무 보기
@@ -222,8 +241,8 @@ export function TreeScreen({ state, go, actions }: ScreenProps) {
         <button className={`tree-chip ${n ? 'hot' : ''}`} onClick={() => setTodoOpen(true)}>
           📋 할 일 {n}
         </button>
-        <button className="tree-chip" onClick={() => setPop('desk')}>
-          🗂️ 장관 결재
+        <button className={`tree-chip ${councilBadge(state) ? 'hot' : ''}`} onClick={() => go('council')}>
+          🗂️ 결재 {councilBadge(state)}
         </button>
         <button className={`tree-chip ${view === 'tree' ? 'on' : ''}`} onClick={() => setView(view === 'hub' ? 'tree' : 'hub')}>
           {view === 'hub' ? '🌳 전체 나무' : '🏛️ 부처별 보기'}
@@ -259,8 +278,21 @@ export function TreeScreen({ state, go, actions }: ScreenProps) {
           )}
         </div>
       )}
+      {view === 'hub' && (
+        <button className="hub-council glass" onClick={() => go('council')}>
+          <span className="hub-council-ico">🗂️</span>
+          <span className="hub-council-main">
+            <b>국무회의</b>
+            <small>
+              결재 {councilBadge(state)}건 · 진행 {runningPlans(state).length} · {cn.auto ? '🤖 자동 내정 켜짐' : '✍️ 직접 결재'}
+            </small>
+          </span>
+          {councilBadge(state) > 0 && <i className="badge">{councilBadge(state)}</i>}
+          <span className="btn-go">열기</span>
+        </button>
+      )}
       {view === 'hub' ? (
-        <GovHub state={state} branches={branches} isTodo={isTodo} favs={favs} pin={pin} onLeaf={(key, br, leaf) => tap(key, routeTo(br, br, leaf))} go={go} apply={actions?.apply} />
+        <GovHub state={state} branches={bundles} isTodo={isTodo} favs={favs} pin={pin} onLeaf={(key, br, leaf) => tap(key, routeTo(br, br, leaf))} go={go} apply={actions?.apply} />
       ) : (
         <>
           <button className="tree-root" onClick={() => go('personal')}>
@@ -277,10 +309,11 @@ export function TreeScreen({ state, go, actions }: ScreenProps) {
           </svg>
           <div className="tree-cols">
             {branches.map((b) => {
+              const sid = b.id as Screen;
               const hot = b.leaves.filter((l) => isTodo(b.id, l)).length;
               return (
                 <div key={b.id} className="tree-col">
-                  <button className="tree-branch" onClick={() => go(b.id)}>
+                  <button className="tree-branch" onClick={() => go(sid)}>
                     <span>{b.icon}</span>
                     <b>{b.name}</b>
                     {hot > 0 && <i className="badge">{hot}</i>}
@@ -311,6 +344,10 @@ export function TreeScreen({ state, go, actions }: ScreenProps) {
         <button className="tree-leaf" onClick={() => setPop('orders')}>
           <span className="tree-ico">📋</span>
           <small>명령</small>
+        </button>
+        <button className="tree-leaf" onClick={() => setPop('desk')}>
+          <span className="tree-ico">💡</span>
+          <small>장관 추천</small>
         </button>
         <button className="tree-leaf" onClick={() => setPop('brief')}>
           <span className="tree-ico">📰</span>

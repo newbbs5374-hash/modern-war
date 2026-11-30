@@ -107,7 +107,7 @@ export function GovHub({
 }: {
   state: GameState;
   branches: Branch[];
-  isTodo: (screen: string, l: { id: string; badge?: number | string | null }) => boolean;
+  isTodo: (screen: string, l: { id: string; badge?: number | string | null; todo?: boolean }) => boolean;
   favs: string[];
   pin: boolean;
   onLeaf: (key: string, b: string, leaf: string) => void;
@@ -131,16 +131,18 @@ export function GovHub({
   };
   const [rec, setRec] = useState(false);
   const b = branches.find((x) => x.id === sel) ?? branches[0];
-  const st = branchStat(state, b.id);
-  const field = (b.id === 'culture' ? 'culture' : b.id) as AdviceField | 'culture';
+  // 11-30 메뉴 29칸: 묶음이면 상태 카드·장관 보고는 묶음의 옛 분야 것을 쓴다
+  const fid = b.field ?? (b.id as Screen);
+  const st = branchStat(state, fid);
+  const field = fid as AdviceField | 'culture';
   const adv = field === 'culture' ? null : advisorOf(state, field);
-  const minister = adv?.p ?? ministerOf(cabinetOf(state), MIN_OF[b.id]);
-  const scene = sceneArt(BR_SCENE[b.id], false);
+  const minister = adv?.p ?? ministerOf(cabinetOf(state), MIN_OF[fid]);
+  const scene = sceneArt(BR_SCENE[fid], false);
   const rl = recLine(state, field);
-  const busy = busyList(state).filter((x) => x.branch === b.id || b.id === 'economy');
+  const busy = busyList(state).filter((x) => x.branch === fid || fid === 'economy');
   return (
     <div className="hub">
-      <div className="hub-branches" role="tablist">
+      <div className="hub-branches" role="tablist" style={{ gridTemplateColumns: `repeat(${branches.length}, minmax(0, 1fr))` }}>
         {branches.map((x) => {
           const hot = x.leaves.filter((l) => isTodo(x.id, l)).length;
           return (
@@ -151,11 +153,11 @@ export function GovHub({
               onClick={() => {
                 setSel(x.id);
                 // 11-29 대장 요청: 분야 버튼을 누르면 담당 장관이 급한 현안을 바로 보고
-                const f = (x.id === 'culture' ? 'culture' : x.id) as AdviceField;
+                const f = (x.field ?? x.id) as AdviceField;
                 if (apply && x.id !== b.id && recLine(state, f).hot > 0) setRec(true);
               }}
             >
-              <UiIcon label={BR_ART[x.id]} emoji={x.icon} />
+              <UiIcon label={BR_ART[x.id] ?? ''} emoji={x.icon} />
               <small>{x.name}</small>
               {hot > 0 && <i className="badge">{hot}</i>}
             </button>
@@ -163,10 +165,10 @@ export function GovHub({
         })}
       </div>
 
-      <button className="hub-hero" onClick={() => go(b.id)} style={scene ? { backgroundImage: `url(${scene})` } : undefined}>
+      <button className="hub-hero" onClick={() => (b.field ? b.leaves[0] && onLeaf(`${b.leaves[0].screen}/${b.leaves[0].tab ?? b.leaves[0].id}`, b.leaves[0].screen, b.leaves[0].tab ?? b.leaves[0].id) : go(fid))} style={scene ? { backgroundImage: `url(${scene})` } : undefined}>
         <span className="hub-hero-fade" />
         <span className="hub-hero-main">
-          <small>{adv ? `${adv.where} ${adv.p.name}` : minister ? `장관 ${minister.name}` : `${b.name} 장관 자리가 비었어요`}</small>
+          <small>{b.boss ? `${b.boss.name} 장관${b.boss.grade ? ` · 성적 ${b.boss.grade}` : ''}` : adv ? `${adv.where} ${adv.p.name}` : minister ? `장관 ${minister.name}` : `${b.name} 장관 자리가 비었어요`}</small>
           <b className="gx-title">
             {b.name} 상태 <em className={`mood-${st.mood.tone}`}>{st.mood.text}</em>
           </b>
@@ -193,11 +195,12 @@ export function GovHub({
 
       <div className="hub-grid">
         {b.leaves.map((l) => {
-          const key = `${b.id}/${l.id}`;
-          const line = leafLine(state, b.id, l.id);
-          const todo = isTodo(b.id, l);
+          const tab = l.tab ?? l.id;
+          const key = `${l.screen}/${tab}`;
+          const line = leafLine(state, l.screen, tab);
+          const todo = isTodo(l.screen, l);
           return (
-            <button key={l.id} className={`hub-leaf ${l.locked ? 'locked' : ''} ${todo ? 'hot' : ''} ${favs.includes(key) ? 'fav' : ''}`} onClick={() => onLeaf(key, b.id, l.id)}>
+            <button key={l.id} className={`hub-leaf ${l.locked ? 'locked' : ''} ${todo ? 'hot' : ''} ${favs.includes(key) ? 'fav' : ''}`} onClick={() => onLeaf(key, l.screen, tab)}>
               {favs.includes(key) && <i className="tree-star">⭐</i>}
               {l.badge && !l.locked ? <Badge v={l.badge} /> : null}
               <span className="hub-leaf-ico">{l.locked ? '🔒' : <TabArt k={key} e={l.icon} cls="hub-art" />}</span>
@@ -232,7 +235,7 @@ export function GovHub({
         </div>
       )}
       {pin && <p className="tree-legend">본부에 꽂을 칸을 눌러 고르세요. 다시 누르면 빠져요.</p>}
-      {rec && apply && <RecommendSheet state={state} field={field} apply={apply} onGo={(tab) => onLeaf(`${b.id}/${tab}`, b.id, tab)} onClose={() => setRec(false)} />}
+      {rec && apply && <RecommendSheet state={state} field={field} apply={apply} onGo={(tab) => onLeaf(`${fid}/${tab}`, fid, tab)} onClose={() => setRec(false)} />}
     </div>
   );
 }

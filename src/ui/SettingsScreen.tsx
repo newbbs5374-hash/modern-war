@@ -27,6 +27,7 @@ import { useMapMotion } from './mapMotion';
 import { useIcbmVideo } from './IcbmVideo';
 import { CloudCard } from './CloudUI';
 import { ErrorLog } from './Safe';
+import { HAND_KEYS, HANDS, MOODS, PACES, STYLE_IDS, STYLES, applyStyle, setHand, setMood, setPace, styleOf, type Hand, type Mood } from '../game/playStyle';
 
 type Pop = null | 'code' | 'time' | 'ops' | 'art' | 'reset' | 'look';
 type ArtTab = 'face' | 'field' | 'icon';
@@ -70,6 +71,7 @@ export function SettingsScreen({ state, speed, actions }: ScreenProps) {
   const clock = gameClock(state.worldMs);
   const ttl = titleOf(state);
   const civ = civOf(state);
+  const st = styleOf(state);
   const guideHidden = guideOf(state).hidden;
   const say = (t: string) => setMsg(t);
   const close = () => setPop(null);
@@ -100,6 +102,57 @@ export function SettingsScreen({ state, speed, actions }: ScreenProps) {
           <Tile icon="📂" label="불러오기" sub="마지막 저장" onClick={() => (actions.load(), say('마지막 저장을 불러왔어요.'))} />
           <Tile icon="📤" label="코드 만들기" sub="다른 기기용" onClick={() => (setCode(actions.exportCode()), setPop('code'))} />
           <Tile icon="📥" label="코드로" sub="불러오기" onClick={() => (setCode(''), setPop('code'))} />
+        </div>
+      </Card>
+
+      <Card icon="🎚️" title="플레이 손잡이" right={<small className="muted">{st.id === 'custom' ? '직접 맞춤' : `${STYLES[st.id].icon} ${STYLES[st.id].name}`}</small>} help="어디까지 맡기고 어디를 직접 할지, 판이 얼마나 빨리 가고 얼마나 거친지를 정해요. 성향 4가지는 이 손잡이를 미리 맞춰 둔 것이고 언제든 바꿀 수 있어요. 판 속도는 연구·건설·생산·수입이 쌓이는 빠르기를 한꺼번에 바꿔요.">
+        <div className="seg style-presets">
+          {STYLE_IDS.map((id) => (
+            <button key={id} className={st.id === id ? 'on' : ''} title={STYLES[id].text} onClick={() => actions.apply((s) => applyStyle(s, id))}>
+              {STYLES[id].icon} {STYLES[id].name}
+            </button>
+          ))}
+        </div>
+        {HAND_KEYS.map((h) => (
+          <div key={h.key} className="style-knob">
+            <span>
+              {h.icon} {h.name}
+              <small className="muted">{h.text[st.hands[h.key]]}</small>
+            </span>
+            <div className="seg">
+              {(Object.keys(HANDS) as Hand[]).map((k) => (
+                <button key={k} className={st.hands[h.key] === k ? 'on' : ''} onClick={() => actions.apply((s) => setHand(s, h.key, k))}>
+                  {HANDS[k].name}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+        <div className="style-knob">
+          <span>
+            ⏱️ 판 속도
+            <small className="muted">{PACES.find((x) => x.v === st.pace)!.text}</small>
+          </span>
+          <div className="seg">
+            {PACES.map((x) => (
+              <button key={x.v} className={st.pace === x.v ? 'on' : ''} onClick={() => actions.apply((s) => setPace(s, x.v))}>
+                {x.name}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="style-knob">
+          <span>
+            🌍 판 성격
+            <small className="muted">{MOODS[st.mood].text}</small>
+          </span>
+          <div className="seg">
+            {(Object.keys(MOODS) as Mood[]).map((k) => (
+              <button key={k} className={st.mood === k ? 'on' : ''} onClick={() => actions.apply((s) => setMood(s, k))}>
+                {MOODS[k].name}
+              </button>
+            ))}
+          </div>
         </div>
       </Card>
 

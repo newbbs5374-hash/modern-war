@@ -11,7 +11,8 @@ import { useState } from 'react';
 import { Card, fmt } from './common';
 import { ANTIWAR_TROOPS, ANTIWAR_WEARY, antiwarOdds } from '../game/antiwar';
 import { FLAG } from './flag';
-import { Help, Meter, Modal, Tabs, Tile, useTab, type TabDef } from './kit';
+import { Help, Meter, Modal, Tile, useTab, type TabDef } from './kit';
+import { MenuTabs, regTabs } from './menu29';
 import { iconArt } from './iconArt';
 import { timeLeft } from './officerScreens';
 import type { ScreenProps } from './screens';
@@ -109,7 +110,7 @@ export function CultureScreen(props: ScreenProps) {
         </Help>
       </div>
       <AdviceBar state={state} apply={props.actions.apply} field="culture" go={(t) => setTab(t as CultureTab)} />
-      <Tabs value={tab} onChange={setTab} tabs={tabs} />
+      <MenuTabs props={props} screen="culture" value={tab} onChange={setTab} tabs={tabs} />
       <Safe key={tab} where={`culture/${tab}`}>
       {tab === 'venue' && <MinistryCards state={state} actions={props.actions} ids={['mcst']} title="문화 부처" compact go={props.go} />}
       {tab === 'venue' && <VenuePanel {...props} />}
@@ -795,3 +796,5 @@ function AbroadRow({ state, actions, x }: Pick<ScreenProps, 'state' | 'actions'>
     </div>
   );
 }
+
+regTabs('culture', cultureTabs as never);

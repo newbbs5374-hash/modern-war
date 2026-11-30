@@ -119,6 +119,8 @@ export interface WorldState {
   /** 11-27 승전 강화를 알려 준 전쟁 상대(전쟁이 끝나면 지움) */
   peaceHint?: Record<string, true>;
   /** 11-27 4막 구조: 지금 막(1~4)과 그 막이 시작된 시각. 옛 저장은 없음(3막처럼 대접) */
+  /** 11-30 판 성격: 긴장이 오르는 속도 배수(game/playStyle.ts) */
+  mood?: number;
   act?: number;
   actSinceMs?: number;
   /** 가장 멀리 간 장(보상은 처음 닿았을 때만) */
@@ -511,6 +513,8 @@ function diplomacy(ctx: Ctx) {
       rise = (mult - 1) * TENSION_OTHER_LEADER + (neighbor ? TENSION_OTHER_NEIGHBOR : -TENSION_OTHER_NEIGHBOR);
       if (p.rel === '휴전') rise -= TRUCE_COOLDOWN;
     }
+    // 11-30 판 성격(평화 0.7 · 균형 1 · 전쟁 1.35): 긴장이 오르는 속도만 바꿈
+    if (rise > 0) rise *= w.mood ?? 1;
     p.tension = Math.max(0, p.tension + rise * rng.range(0.5, 1.5));
     if (p.rel === '휴전' && p.tension === 0 && !isRival(a, b)) {
       p.rel = '중립';

@@ -30,7 +30,8 @@ import { StratPanel } from './StratPanel';
 import { stratOf } from '../game/strat';
 import { AidesPanel, GeneralsPanel, LeaderCard, RivalsPanel, TrainingScreen } from './officerScreens';
 import { OpsScreen, type ScreenProps } from './screens';
-import { Tabs, useTab, type TabDef } from './kit';
+import { useTab, type TabDef } from './kit';
+import { MenuTabs, regTabs } from './menu29';
 import { FieldBar } from './PresUI';
 import { PolicyPanel } from './PolicyPanel';
 import { LandPanel } from './LandUI';
@@ -99,7 +100,7 @@ export function PersonalScreen(props: ScreenProps) {
   return (
     <>
       <FieldBar state={state} field="personal" />
-      <Tabs value={tab} onChange={setTab} tabs={tabs} />
+      <MenuTabs props={props} screen="personal" value={tab} onChange={setTab} tabs={tabs} />
       <Safe key={tab} where={`personal/${tab}`}>
       {tab === 'profile' && (
         <LeaderCard {...props} />
@@ -174,7 +175,7 @@ export function DefenseScreen(props: ScreenProps) {
     <>
       <FieldBar state={state} field="defense" />
       <AdviceBar state={state} apply={props.actions.apply} field="defense" go={(t) => setTab(t as DefenseTab)} />
-      <Tabs value={tab} onChange={setTab} tabs={tabs} />
+      <MenuTabs props={props} screen="defense" value={tab} onChange={setTab} tabs={tabs} />
       <Safe key={tab} where={`defense/${tab}`}>
       {tab === 'ops' && <OpsScreen {...props} />}
       {tab === 'train' && <TrainingScreen {...props} />}
@@ -225,7 +226,7 @@ export function SocietyScreen(props: ScreenProps) {
     <>
       <FieldBar state={state} field="society" />
       <AdviceBar state={state} apply={props.actions.apply} field="society" go={(t) => setTab(t as SocietyTab)} />
-      <Tabs value={tab} onChange={setTab} tabs={tabs} />
+      <MenuTabs props={props} screen="society" value={tab} onChange={setTab} tabs={tabs} />
       <Safe key={tab} where={`society/${tab}`}>
       {tab === 'mins' && (
         <>
@@ -285,7 +286,7 @@ export function EconomyScreen(props: ScreenProps) {
     <>
       <FieldBar state={props.state} field="economy" />
       <AdviceBar state={props.state} apply={props.actions.apply} field="economy" go={(t) => setTab(t as EconomyTab)} />
-      <Tabs value={tab} onChange={setTab} tabs={tabs} />
+      <MenuTabs props={props} screen="economy" value={tab} onChange={setTab} tabs={tabs} />
       <Safe key={tab} where={`economy/${tab}`}>
       {tab === 'vault' && <TreasuryPanel {...props} />}
       {tab === 'tax' && (
@@ -332,3 +333,8 @@ function agendaBadge(state: ScreenProps['state']): string | number | null {
   const n = AGENDA.filter((b) => a.pledges.includes(b.id)).flatMap((b) => b.tasks.flat()).filter((t) => !canFinish(state, t.id)).length;
   return n || null;
 }
+
+regTabs('personal', personalTabs as never);
+regTabs('defense', defenseTabs as never);
+regTabs('society', societyTabs as never);
+regTabs('economy', economyTabs as never);

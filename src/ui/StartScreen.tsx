@@ -12,6 +12,7 @@ import { conflictsOf, otherSide, NOW_CONFLICTS } from '../data/conflicts';
 import { LEADER_LOOKS, lookName, playerKeys, type LeaderLook } from '../data/looks';
 import { Face } from './Portrait';
 import { CloudStartCard } from './CloudUI';
+import { HAND_KEYS, HANDS, MOODS, PACES, STYLE_IDS, STYLES, type Mood, type Pace, type StyleId } from '../game/playStyle';
 import { legacyOf, setUnlockAll, unlockAllOn, unlockedNations, UNLOCK_PER_WIN } from '../game/unlock';
 
 export interface StartPick {
@@ -21,6 +22,10 @@ export interface StartPick {
   realWorld: boolean;
   /** 11-29 성장 과정부터 시작 */
   prelude?: boolean;
+  /** 11-30 플레이 성향 */
+  style?: StyleId;
+  pace?: Pace;
+  mood?: Mood;
 }
 
 interface Props {
@@ -40,13 +45,95 @@ export function StartScreen({ onStart, onImport, onCloud }: Props) {
   const [randomLeaders, setRandomLeaders] = useState(false);
 
   const [open, setOpen] = useState<string | null>(null);
-  const [step, setStep] = useState<'country' | 'face' | 'origin'>('country');
+  const [step, setStep] = useState<'country' | 'face' | 'origin' | 'style'>('country');
+  const [prelude, setPrelude] = useState(false);
+  const [style, setStyle] = useState<StyleId>('balanced');
+  const [pace, setPace] = useState<Pace>(STYLES.balanced.set.pace);
+  const [mood, setMood] = useState<Mood>(STYLES.balanced.set.mood);
   const [look, setLook] = useState<LeaderLook>('m40');
   const [realWorld, setRealWorld] = useState(true);
   const [origin, setOrigin] = useState<OriginId>('econ');
   const hall = loadHall();
   const unlocked = unlockedNations(hall, allOpen);
   const legacy = legacyOf(hall);
+
+  if (step === 'style' && pick) {
+    const st = STYLES[style];
+    return (
+      <div className="start start-compact">
+        <h1>어떻게 즐길까요?</h1>
+        <p className="muted small start-intro">취향에 맞는 쪽을 고르세요. 고른 뒤에도 설정에서 언제든 바꿀 수 있어요.</p>
+        <div className="style-grid">
+          {STYLE_IDS.map((id) => {
+            const x = STYLES[id];
+            return (
+              <button
+                key={id}
+                className={`style-tile ${style === id ? 'on' : ''}`}
+                onClick={() => {
+                  setStyle(id);
+                  setPace(x.set.pace);
+                  setMood(x.set.mood);
+                }}
+              >
+                <span className="st-ico">{x.icon}</span>
+                <b>{x.name}</b>
+                <i className="st-tag">{x.tag}</i>
+                <small>{x.text}</small>
+                <small className="muted">🏆 {x.win}</small>
+              </button>
+            );
+          })}
+        </div>
+        <section className="card style-detail">
+          <b>
+            {st.icon} {st.name}의 맡기는 범위
+          </b>
+          <div className="style-hands">
+            {HAND_KEYS.map((h) => (
+              <div key={h.key} className="style-hand">
+                <span>
+                  {h.icon} {h.name}
+                </span>
+                <b>
+                  {HANDS[st.set.hands[h.key]].icon} {HANDS[st.set.hands[h.key]].name}
+                </b>
+                <small className="muted">{h.text[st.set.hands[h.key]]}</small>
+              </div>
+            ))}
+          </div>
+          <div className="style-knob">
+            <span>⏱️ 판 속도</span>
+            <div className="seg">
+              {PACES.map((x) => (
+                <button key={x.v} className={pace === x.v ? 'on' : ''} onClick={() => setPace(x.v)} title={x.text}>
+                  {x.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <small className="muted">{PACES.find((x) => x.v === pace)!.text}</small>
+          <div className="style-knob">
+            <span>🌍 판 성격</span>
+            <div className="seg">
+              {(Object.keys(MOODS) as Mood[]).map((k) => (
+                <button key={k} className={mood === k ? 'on' : ''} onClick={() => setMood(k)} title={MOODS[k].text}>
+                  {MOODS[k].icon} {MOODS[k].name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <small className="muted">{MOODS[mood].text}</small>
+        </section>
+        <div className="row" style={{ gap: 6, marginTop: 8 }}>
+          <button onClick={() => setStep('origin')}>← 출신</button>
+          <button className="primary big" style={{ flex: 1 }} onClick={() => onStart(name.trim(), pick, { randomLeaders, origin, look, realWorld, prelude, style, pace, mood })}>
+            {prelude ? '🌱 성장 과정 시작' : '취임하기'}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (step === 'origin' && pick) {
     const o = ORIGINS.find((x) => x.id === origin)!;
@@ -93,11 +180,11 @@ export function StartScreen({ onStart, onImport, onCloud }: Props) {
         <small className="muted">🔒 잠긴 출신: {ORIGINS.filter((x) => !originOpen(x, hall)).map((x) => `${x.name}(${x.lock!.text})`).join(' · ') || '없음'}</small>
         <div className="row" style={{ gap: 6, marginTop: 8 }}>
           <button onClick={() => setStep('face')}>← 얼굴</button>
-          <button className="gold big" style={{ flex: 1 }} onClick={() => onStart(name.trim(), pick, { randomLeaders, origin, look, realWorld, prelude: true })}>
+          <button className="gold big" style={{ flex: 1 }} onClick={() => { setPrelude(true); setStep('style'); }}>
             🌱 성장 과정부터<small style={{ display: 'block' }}>3~5일 · 미니게임으로 스탯 올리기</small>
           </button>
-          <button className="primary big" style={{ flex: 1 }} onClick={() => onStart(name.trim(), pick, { randomLeaders, origin, look, realWorld })}>
-            바로 취임하기
+          <button className="primary big" style={{ flex: 1 }} onClick={() => { setPrelude(false); setStep('style'); }}>
+            바로 취임하기 ▸
           </button>
         </div>
       </div>
