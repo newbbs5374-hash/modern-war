@@ -50,6 +50,7 @@ import type { GuideState } from './guide';
 import { splitEco, splitTroop, taxBudget, TAX_INFO, taxOf, splitOf, type PolicyState } from './policy';
 import { cabBudget, cabTroop, newCabinet, addBuddy, type CabinetState } from './cabinet';
 import { cabinetTick } from './cabinetOps';
+import { hiringTick, type HiringState } from './hiring';
 import { talentTick } from './talent';
 import { bigTick } from './bigdom';
 import { propTick, type PropState } from './proposals';
@@ -203,6 +204,8 @@ export interface GameState {
   goals?: GoalsState;
   /** 11-30 플레이 성향(맡기는 범위·판 속도·판 성격) */
   style?: import('./playStyle').StyleState;
+  /** 11-30 인물 등용 8가지(지정 탐색·청문회 문답·개각·빼가기·장관 사건·유산) */
+  hiring?: HiringState;
   /** 11-30 국무회의(장관 계획·결재·위임) */
   council?: import('./council').CouncilState;
   /** 11-30 후반 큰 사업 */
@@ -569,7 +572,7 @@ export function advance(s: GameState, ms: number): GameState {
     cur = cyberTick(coupTick(mineralTick(refugeeTick(opinionTick(brinkTick(unscTick(straitTick(cur))))))));
     cur = faithTick(ladderTick(unifyTick(hegemonyTick(bullyTick(surrenderTick(pressureTick(peaceHintTick(baseTick(unrestTick(riskTick(landTick(occAdminTick(controlTick(annexTick(deployTick(civTick(cur, pairsBefore)))))))))))))))));
     cur = techGoalTick(secTick(wcTick(raidTick(warGoalTick(moleTick(megaTick(sagaTick(counterTick(finaleTick(actsTick(cur)))))))))));
-    cur = councilTick(styleTick(cur));
+    cur = councilTick(hiringTick(styleTick(cur), AI_TICK_MS));
     cur = resignTick(autoApproveTick(isleEventTick(antiwarTick(embassyTick(bondTick(recTick(meetTick(propTick(domTick(snsTick(remarksTick(mediaTick(assemblyTick(bigTick(talentTick(cabinetTick(presTick(spaceTick(stratTick(aiShadowTick(agentsTick(spyTick(ordersTick(crisisTick(cur))))))), AI_TICK_MS), AI_TICK_MS)))))))))))))))));
     world = cur.world;
   }

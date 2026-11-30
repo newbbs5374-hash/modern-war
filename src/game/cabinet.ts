@@ -98,6 +98,10 @@ export interface Person {
   skillMs?: number;
   promo?: number;
   story?: number;
+  /** 11-30 차관으로 일한 시간 · 차관 승진 혜택을 받았는지 · 이때부터 일함(개각·휴가) */
+  viceMs?: number;
+  viceUp?: boolean;
+  readyMs?: number;
 }
 export interface CabBuff {
   key: 'build' | 'res' | 'secScore' | 'diploScore' | 'econScore' | 'socScore' | 'approval' | 'counter';
@@ -427,8 +431,12 @@ export function ministryPower(s: GameState, id: MinistryId): number {
   if (!c) return 0;
   const m = ministerOf(c, id);
   const v = viceOf(c, id);
-  return ((m ? personPower(m, id, c) : 0) + (v ? personPower(v, id, c) * VICE_POWER : 0)) * (1 + postEff(s, 'minPower')) * minLvPower(minLevel(c, id));
+  // 11-30 개각·휴가로 쉬는 장관은 일하지 않음 · 장관과 차관 궁합 · 명장관의 유산(영구 +3%)
+  const mOn = m && (m.readyMs ?? 0) <= s.worldMs ? m : null;
+  return ((mOn ? personPower(mOn, id, c) : 0) + (v ? personPower(v, id, c) * VICE_POWER : 0)) * duoMult(m, v) * (s.hiring?.legacy?.[id] ? 1.03 : 1) * (1 + postEff(s, 'minPower')) * minLvPower(minLevel(c, id));
 }
+/** 11-30 장관과 차관 궁합: 친한 사이 ×1.1 · 앙숙 ×0.85 */
+export const duoMult = (m: Person | null, v: Person | null) => (!m || !v ? 1 : m.pals.includes(v.id) || v.pals.includes(m.id) ? 1.1 : m.foes.includes(v.id) || v.foes.includes(m.id) ? 0.85 : 1);
 
 /* ───────── 대통령실 참모 · 국무총리 · 기관장(11-24) ───────── */
 

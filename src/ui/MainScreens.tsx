@@ -1,3 +1,4 @@
+import { hiringBadge } from '../game/hiring';
 import { MINISTRIES } from '../data/cabinet';
 import { overheat } from '../game/econ';
 import { artTabs } from './tabArt';
@@ -84,7 +85,7 @@ export function personalTabs(props: ScreenProps): TabDef<PersonalTab>[] {
     { id: 'profile', label: '프로필', icon: '🪪' },
     { id: 'win', label: '승리', icon: '🏆', badge: winBadge(state) },
     { id: 'aides', label: officeName(state.player.countryId), icon: '🏢', badge: errandsDone || null },
-    { id: 'talent', label: `인재 ${cabinetOf(state).people.filter((p) => p.group === '인재').length}`, icon: '👥' },
+    { id: 'talent', label: `인재 ${cabinetOf(state).people.filter((p) => p.group === '인재').length}`, icon: '👥', badge: hiringBadge(state) || null },
     { id: 'meet', label: '인맥', icon: '📒', badge: meetBadge(state) },
     { id: 'shadow', label: '그림자실', icon: '🕶️', badge: spyOf(state).active.filter((m) => spyOpById(m.op).shadow && m.agent != null && !m.picks?.[missionStep(state, m)]).length || null },
     { id: 'plan', label: '일정', icon: '📅', badge: state.polity?.speech.open ? '🎤' : scheduleOf(state).slots.filter((x) => !x).length || null },

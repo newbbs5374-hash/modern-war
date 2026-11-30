@@ -143,7 +143,7 @@ function liveOf(p: ScreenProps): (mb: Member) => Live {
   };
 }
 /** 숫자 배지인데 '할 일'로 치는 탭(TreeScreen과 같은 규칙) */
-const NUM_TODO = new Set(['personal/aides', 'personal/meet', 'personal/agenda', 'personal/plan', 'personal/win', 'society/press', 'council/inbox']);
+const NUM_TODO = new Set(['personal/aides', 'personal/talent', 'personal/meet', 'personal/agenda', 'personal/plan', 'personal/win', 'society/press', 'council/inbox']);
 export const memberTodo = (mb: Member, b?: number | string | null) => {
   if (b == null || b === '' || b === 0 || b === '●') return false;
   if (typeof b === 'number' || /^\d+$/.test(String(b))) return NUM_TODO.has(`${mb.screen}/${mb.tab}`);

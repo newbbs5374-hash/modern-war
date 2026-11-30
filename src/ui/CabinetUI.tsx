@@ -1,5 +1,7 @@
 // 인물·부처 화면(11-23): 인재 명단·내 사람·인물 도감 / 부처 카드·부처 정보창 / 인물 창 / 사람을 장군으로.
 // 웬만하면 한 화면: 목록은 한 줄 카드, 자세한 건 팝업.
+import { appointAsk } from '../game/hiring';
+import { HiringPanel } from './HiringUI';
 import { routeTo } from './nav';
 import { officeName } from '../game/nation';
 import { Fragment, useState } from 'react';
@@ -27,7 +29,6 @@ import {
   HEARING,
   unpost,
   VET_INTEL,
-  appointMinister,
   appointVice,
   cabinetOf,
   canAppointMinister,
@@ -285,7 +286,7 @@ export function PersonModal({ state, actions, pid, onClose }: Pick<ScreenProps, 
                 key={m.id}
                 disabled={!!why}
                 title={why ?? ''}
-                onClick={() => (apply((s) => (pick === 'min' ? appointMinister(s, p.id, m.id) : appointVice(s, p.id, m.id))), setPick(null))}
+                onClick={() => (apply((s) => (pick === 'min' ? appointAsk(s, p.id, m.id) : appointVice(s, p.id, m.id))), setPick(null))}
               >
                 <span>{m.icon}</span>
                 <small>{m.short}</small>
@@ -351,6 +352,14 @@ type TalentView = 'pool' | 'ways' | 'mine' | 'grow' | 'book';
 const BOOK_GROUPS: Array<Group | FolkKind> = ['관료', '공공', '정계', '재계', '언론', '시민', '군', '외국', ...FOLK_KINDS];
 
 export function TalentPanel(props: ScreenProps) {
+  return (
+    <>
+      <HiringPanel {...props} />
+      <TalentPanel0 {...props} />
+    </>
+  );
+}
+function TalentPanel0(props: ScreenProps) {
   const { state, actions } = props;
   const c = cabinetOf(state);
   const [view, setView] = useState<TalentView>('pool');
@@ -575,7 +584,7 @@ export function MinistryModal({ state, actions, id, onClose }: Pick<ScreenProps,
               <PersonRow state={state} p={p} onOpen={() => setWho(p.id)} right={<><b>{pct(personPower(p, id, c))}</b><FitTag p={p} need={NEEDS[id]} spec={m.spec} /></>} />
               <span className="cab-cand-acts">
                 {!mn && (
-                  <button disabled={!!canAppointMinister(state, p.id, id)} title={canAppointMinister(state, p.id, id) ?? ''} onClick={() => apply((s) => appointMinister(s, p.id, id))}>
+                  <button disabled={!!canAppointMinister(state, p.id, id)} title={canAppointMinister(state, p.id, id) ?? ''} onClick={() => apply((s) => appointAsk(s, p.id, id))}>
                     장관
                   </button>
                 )}

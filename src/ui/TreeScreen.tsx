@@ -63,7 +63,7 @@ export function bundleBranches(state: GameState): Branch[] {
 }
 
 /** 숫자 배지인데 '할 일'로 치는 탭(나머지 숫자는 그냥 개수) */
-const NUM_TODO = new Set(['personal/aides', 'personal/meet', 'personal/agenda', 'personal/plan', 'personal/win', 'society/press']);
+const NUM_TODO = new Set(['personal/aides', 'personal/talent', 'personal/meet', 'personal/agenda', 'personal/plan', 'personal/win', 'society/press']);
 const isTodo = (screen: string, l: { id: string; badge?: number | string | null; todo?: boolean }) => {
   if (l.todo != null) return l.todo;
   const b = l.badge;

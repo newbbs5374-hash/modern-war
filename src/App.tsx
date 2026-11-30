@@ -28,6 +28,7 @@ const PreludeScreen = lazy(() => import('./ui/PreludeScreen').then((m) => ({ def
 const Loading = () => <div className="screen-loading">불러오는 중…</div>;
 import { inPrelude, startPrelude } from './game/prelude';
 import { startStyle } from './game/playStyle';
+import { HiringQuiz } from './ui/HiringUI';
 
 /** 이만큼 넘게 비웠다 오면 '자리 비운 동안' 보고 창 */
 const AWAY_REPORT_MS = 20 * 60e3;
@@ -415,6 +416,7 @@ export function App() {
             <AideReport state={state} onNext={() => update(dismissReport)} />
             {away && <AwayModal sum={away} onClose={() => setAway(null)} onOrders={() => (setAway(null), setOrdersOpen(true))} />}
             {cloud.ask && <CloudAskModal ask={cloud.ask} local={state} onPick={(p) => void cloud.choose(p)} onClose={cloud.dismiss} />}
+            {!away && <HiringQuiz state={state} apply={update} />}
             {ordersOpen && <OrdersModal state={state} apply={update} onClose={() => setOrdersOpen(false)} />}
             {state.meet?.card && state.meet.card.atMs !== meetSeen && !away && <MeetModal state={state} apply={update} onClose={() => setMeetSeen(state.meet?.card?.atMs ?? -1)} />}
           </Safe>
