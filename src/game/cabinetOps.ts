@@ -20,6 +20,7 @@ import {
   cabinetOf,
   genPerson,
   giveFaces,
+  giveFacesIfChanged,
   ministerOf,
   ministryPower,
   poolPerson,
@@ -523,7 +524,7 @@ export function cabinetTick(s: GameState, tickMs: number): GameState {
       }
   if (leave.size) c.people = c.people.filter((p) => !leave.has(p.id));
   c.seed = rng.seed;
-  giveFaces(c);
+  giveFacesIfChanged(c);
   ns = { ...ns, cabinet: c };
   if (notes.length) {
     ns = { ...ns, world: { ...ns.world, events: [...ns.world.events] } };

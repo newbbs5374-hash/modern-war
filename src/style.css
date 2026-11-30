@@ -1855,3 +1855,12 @@ html[data-map-still] .hl-wx i { animation: none !important; }
 .if-pad button:disabled { opacity: 0.45; }
 .if-pad .if-jump { background: rgba(60, 140, 90, 0.7); }
 .city-tier-tabs { margin: 8px 0 6px; }
+
+/* 11-30 화면 파일을 받는 동안 */
+.screen-loading { padding: 48px 16px; text-align: center; opacity: 0.7; font-size: 14px; }
+
+/* 11-30 오래 비운 뒤 이어하기: 본부 위에 진행 막대 */
+.catching { position: absolute; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(8, 14, 22, 0.55); }
+.catching-box { width: 78%; max-width: 320px; padding: 16px; border-radius: 14px; background: rgba(20, 30, 44, 0.96); border: 1px solid rgba(255, 255, 255, 0.14); color: #fff; text-align: center; font-size: 14px; display: grid; gap: 10px; }
+.catching-bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+.catching-bar i { display: block; height: 100%; background: #f5a623; transition: width 0.15s; }

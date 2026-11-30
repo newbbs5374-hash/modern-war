@@ -8,6 +8,7 @@ import { COUNTRIES, type Country } from './world';
 import type { Res } from './economy';
 import { BASE_CITY_N, MAIN_N, MAIN_N_DEFAULT } from './citiesMore';
 import { CITY_LONLAT, islandXY } from './realmap';
+import { HEX_BAKED } from './hexmapBaked';
 
 export const HEX_SIZE = 5.2;
 const SQ3 = Math.sqrt(3);
@@ -430,7 +431,57 @@ function ring(c: Hex, R: number): Hex[] {
   return out;
 }
 
-const BUILT = build();
+/** 규칙대로 처음부터 다시 계산(2초쯤 걸림). 게임에서는 쓰지 않고, 미리 구워 둔 자료(hexmapBaked.ts)를 만들고 검사할 때만 */
+export const buildHexmap = build;
+type Built = ReturnType<typeof build>;
+const KINDS: TileKind[] = ['city', 'island', 'holy'];
+/** 구운 자료 글: 땅 묶음 줄(place|home|kind|가운데 차례|q r q r…) / 도시 자리(id:q,r,size) / 섬 / 성지 */
+export function bakeHexmap(b: Built): string {
+  const groups = new Map<string, { home: string; kind: TileKind; ts: Tile[] }>();
+  for (const t of b.tiles) (groups.get(t.place) ?? groups.set(t.place, { home: t.home, kind: t.kind, ts: [] }).get(t.place)!).ts.push(t);
+  const g = [...groups.entries()].map(([place, v]) => `${place}|${v.home}|${KINDS.indexOf(v.kind)}|${v.ts.findIndex((t) => t.center)}|${v.ts.map((t) => `${t.q} ${t.r}`).join(' ')}`);
+  const c = Object.entries(b.centers).map(([id, h]) => `${id}:${h.q},${h.r},${h.size}`);
+  const p = b.pioneers.map((x) => `${x.id}:${x.q},${x.r}`);
+  return [g.join(';'), c.join(';'), p.join(';'), `${b.holy.q},${b.holy.r}`].join('\n');
+}
+function unbake(text: string): Built {
+  const [g, c, p, h] = text.split('\n');
+  const tiles: Tile[] = [];
+  for (const line of g.split(';')) {
+    const [place, home, kind, ci, qs] = line.split('|');
+    const n = qs.split(' ').map(Number);
+    for (let i = 0; i < n.length; i += 2) tiles.push({ q: n[i], r: n[i + 1], ...hexToPixel(n[i], n[i + 1]), kind: KINDS[Number(kind)], home, place, center: i / 2 === Number(ci) });
+  }
+  tiles.sort((a, b) => a.r - b.r || a.q - b.q);
+  const centers: Built['centers'] = {};
+  for (const e of c.split(';')) {
+    const [id, v] = e.split(':');
+    const [q, r, size] = v.split(',').map(Number);
+    centers[id] = { q, r, size: size as CitySize };
+  }
+  const pioneers: PioneerIsland[] = p.split(';').map((e) => {
+    const [id, v] = e.split(':');
+    const [q, r] = v.split(',').map(Number);
+    const d = PIONEER_DEF.find((x) => x.id === id)!;
+    return { id, name: d.name, res: d.res, q, r, ...islandXY(id) };
+  });
+  const [hq, hr] = h.split(',').map(Number);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const t of tiles) {
+    if (t.x < x0) x0 = t.x;
+    if (t.x > x1) x1 = t.x;
+    if (t.y < y0) y0 = t.y;
+    if (t.y > y1) y1 = t.y;
+  }
+  const M = 34;
+  const bounds = { x: Math.floor(x0 - M), y: Math.floor(y0 - M), w: 0, h: 0 };
+  bounds.w = Math.ceil(x1 + M - bounds.x);
+  bounds.h = Math.ceil(y1 + M - bounds.y);
+  return { tiles, centers, pioneers, holy: { q: hq, r: hr, ...islandXY('holy') }, bounds };
+}
+// 11-30 입장 속도: 예전에는 게임을 켤 때마다 지도를 처음부터 계산(휴대폰에서 10초쯤). 이제 구워 둔 자료를 읽기만 함.
+// 나라·도시를 바꿨으면 `npm run hexbake`로 다시 굽기(안 구우면 hexmap.test.ts가 알려 줌)
+const BUILT = HEX_BAKED ? unbake(HEX_BAKED) : build();
 /** 땅 타일 전부(도시·분쟁 지역·성지). 이 밖은 바다 */
 export const TILES: Tile[] = BUILT.tiles;
 /** 도시 id → 한가운데 칸과 크기(반지름) */

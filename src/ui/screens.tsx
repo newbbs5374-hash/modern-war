@@ -5,10 +5,9 @@ import { meetBadge } from './MeetUI';
 import { payPreview } from '../game/payday';
 import { CITY_INST, instById } from '../data/institutions';
 import { ReportScreen, reportCount } from './ReportScreen';
-import { CultureScreen } from './CultureScreen';
 import { BriefingModal } from './BriefingUI';
 import { todos } from '../game/briefing';
-import { useState } from 'react';
+import { lazy, useState, type ComponentType } from 'react';
 import { BLOCS, COUNTRIES, countryById } from '../data/world';
 import { pendingCap, type GameState } from '../game/state';
 import { citiesOf, isAlive, relationOf } from '../game/world';
@@ -18,7 +17,6 @@ import { COUNTRY_COLORS, MODE_LEGEND, REL_COLORS, WorldMap, modeColor, type MapM
 import { Globe } from './globe/Globe';
 import { Safe } from './Safe';
 import { GrandCard, MissionCard, timeLeft } from './officerScreens';
-import { BattleScreen } from './battle/BattleScreen';
 import { EndingCard, VictoryCard } from './victoryScreens';
 import { Chip, Modal, Tile, useTab } from './kit';
 import { FLAG } from './flag';
@@ -40,10 +38,7 @@ import { ORDER_INFO, ordersOf } from '../game/orders';
 import { crisisById, crisisOf } from '../game/crisis';
 import { goalsReady } from '../game/goals';
 import { GUIDE, claimGuide, guideOf, guideStep, rewardText } from '../game/guide';
-import { DiplomacyScreen } from './DiplomacyScreen';
-import { DefenseScreen, EconomyScreen, PersonalScreen, SocietyScreen } from './MainScreens';
 import { routeTo } from './nav';
-import { SettingsScreen } from './SettingsScreen';
 import { UiIcon } from './uiIcon';
 import { SnsPhone } from './SnsPhone';
 import { ActRing, BattleLogCard, CounterCards, RaidCards, SecurityCards, WorldCrisisCard } from './ActsUI';
@@ -537,8 +532,6 @@ function MapPanel({ state }: ScreenProps) {
 }
 
 /* ───────── 상점: ShopScreen.tsx ───────── */
-import { ShopScreen } from './ShopScreen';
-export { ShopScreen };
 
 /* ───────── 전령: 내 소식 · 세계 소식 ───────── */
 export function HeraldScreen({ state, notices }: ScreenProps) {
@@ -604,7 +597,26 @@ export function CodexScreen({ state }: ScreenProps) {
 
 /* ───────── 설정: 저장/불러오기 + 시험 버튼 ───────── */
 
-export const SCREENS: Record<Screen, (p: ScreenProps) => React.JSX.Element> = {
+// 11-30 입장 속도: 본부만 처음에 받고, 다른 화면은 그 화면에 갈 때 받음(App의 Suspense가 잠깐 "불러오는 중" 표시)
+const CultureScreen = lazy(() => import('./CultureScreen').then((m) => ({ default: m.CultureScreen })));
+const BattleScreen = lazy(() => import('./battle/BattleScreen').then((m) => ({ default: m.BattleScreen })));
+const DiplomacyScreen = lazy(() => import('./DiplomacyScreen').then((m) => ({ default: m.DiplomacyScreen })));
+const DefenseScreen = lazy(() => import('./MainScreens').then((m) => ({ default: m.DefenseScreen })));
+const EconomyScreen = lazy(() => import('./MainScreens').then((m) => ({ default: m.EconomyScreen })));
+const PersonalScreen = lazy(() => import('./MainScreens').then((m) => ({ default: m.PersonalScreen })));
+const SocietyScreen = lazy(() => import('./MainScreens').then((m) => ({ default: m.SocietyScreen })));
+const SettingsScreen = lazy(() => import('./SettingsScreen').then((m) => ({ default: m.SettingsScreen })));
+const ShopScreen = lazy(() => import('./ShopScreen').then((m) => ({ default: m.ShopScreen })));
+/** 본부가 뜬 뒤 한가할 때 다른 화면도 미리 받아 둠(누르면 바로 열리게) */
+export function preloadScreens() {
+  void import('./MainScreens');
+  void import('./DiplomacyScreen');
+  void import('./CultureScreen');
+  void import('./ShopScreen');
+  void import('./SettingsScreen');
+  void import('./battle/BattleScreen');
+}
+export const SCREENS: Record<Screen, ComponentType<ScreenProps>> = {
   home: HomeScreen,
   personal: PersonalScreen,
   defense: DefenseScreen,
