@@ -1,7 +1,9 @@
+import { hiringBadge } from '../game/hiring';
 import { MINISTRIES } from '../data/cabinet';
 import { overheat } from '../game/econ';
 import { artTabs } from './tabArt';
 import { BigDomPanel } from './BigDomUI';
+import { LateWorksCard } from './LateWorksUI';
 import { bigBadge } from '../game/bigdom';
 import { MeetBook, meetBadge } from './MeetUI';
 import { Safe } from './Safe';
@@ -29,7 +31,8 @@ import { StratPanel } from './StratPanel';
 import { stratOf } from '../game/strat';
 import { AidesPanel, GeneralsPanel, LeaderCard, RivalsPanel, TrainingScreen } from './officerScreens';
 import { OpsScreen, type ScreenProps } from './screens';
-import { Tabs, useTab, type TabDef } from './kit';
+import { useTab, type TabDef } from './kit';
+import { MenuTabs, regTabs } from './menu29';
 import { FieldBar } from './PresUI';
 import { PolicyPanel } from './PolicyPanel';
 import { LandPanel } from './LandUI';
@@ -82,7 +85,7 @@ export function personalTabs(props: ScreenProps): TabDef<PersonalTab>[] {
     { id: 'profile', label: '프로필', icon: '🪪' },
     { id: 'win', label: '승리', icon: '🏆', badge: winBadge(state) },
     { id: 'aides', label: officeName(state.player.countryId), icon: '🏢', badge: errandsDone || null },
-    { id: 'talent', label: `인재 ${cabinetOf(state).people.filter((p) => p.group === '인재').length}`, icon: '👥' },
+    { id: 'talent', label: `인재 ${cabinetOf(state).people.filter((p) => p.group === '인재').length}`, icon: '👥', badge: hiringBadge(state) || null },
     { id: 'meet', label: '인맥', icon: '📒', badge: meetBadge(state) },
     { id: 'shadow', label: '그림자실', icon: '🕶️', badge: spyOf(state).active.filter((m) => spyOpById(m.op).shadow && m.agent != null && !m.picks?.[missionStep(state, m)]).length || null },
     { id: 'plan', label: '일정', icon: '📅', badge: state.polity?.speech.open ? '🎤' : scheduleOf(state).slots.filter((x) => !x).length || null },
@@ -98,7 +101,7 @@ export function PersonalScreen(props: ScreenProps) {
   return (
     <>
       <FieldBar state={state} field="personal" />
-      <Tabs value={tab} onChange={setTab} tabs={tabs} />
+      <MenuTabs props={props} screen="personal" value={tab} onChange={setTab} tabs={tabs} />
       <Safe key={tab} where={`personal/${tab}`}>
       {tab === 'profile' && (
         <LeaderCard {...props} />
@@ -173,7 +176,7 @@ export function DefenseScreen(props: ScreenProps) {
     <>
       <FieldBar state={state} field="defense" />
       <AdviceBar state={state} apply={props.actions.apply} field="defense" go={(t) => setTab(t as DefenseTab)} />
-      <Tabs value={tab} onChange={setTab} tabs={tabs} />
+      <MenuTabs props={props} screen="defense" value={tab} onChange={setTab} tabs={tabs} />
       <Safe key={tab} where={`defense/${tab}`}>
       {tab === 'ops' && <OpsScreen {...props} />}
       {tab === 'train' && <TrainingScreen {...props} />}
@@ -224,7 +227,7 @@ export function SocietyScreen(props: ScreenProps) {
     <>
       <FieldBar state={state} field="society" />
       <AdviceBar state={state} apply={props.actions.apply} field="society" go={(t) => setTab(t as SocietyTab)} />
-      <Tabs value={tab} onChange={setTab} tabs={tabs} />
+      <MenuTabs props={props} screen="society" value={tab} onChange={setTab} tabs={tabs} />
       <Safe key={tab} where={`society/${tab}`}>
       {tab === 'mins' && (
         <>
@@ -284,7 +287,7 @@ export function EconomyScreen(props: ScreenProps) {
     <>
       <FieldBar state={props.state} field="economy" />
       <AdviceBar state={props.state} apply={props.actions.apply} field="economy" go={(t) => setTab(t as EconomyTab)} />
-      <Tabs value={tab} onChange={setTab} tabs={tabs} />
+      <MenuTabs props={props} screen="economy" value={tab} onChange={setTab} tabs={tabs} />
       <Safe key={tab} where={`economy/${tab}`}>
       {tab === 'vault' && <TreasuryPanel {...props} />}
       {tab === 'tax' && (
@@ -315,6 +318,7 @@ export function EconomyScreen(props: ScreenProps) {
             <b>🚨 경제 위기 극복</b>
             <small className="muted">경보 단계·회복 조치 28개·💰 긴급 재정 투입·비상경제회의 →</small>
           </button>
+          <LateWorksCard state={props.state} actions={props.actions} />
           <BigDomPanel state={props.state} actions={props.actions} field="economy" />
         </>
       )}
@@ -330,3 +334,8 @@ function agendaBadge(state: ScreenProps['state']): string | number | null {
   const n = AGENDA.filter((b) => a.pledges.includes(b.id)).flatMap((b) => b.tasks.flat()).filter((t) => !canFinish(state, t.id)).length;
   return n || null;
 }
+
+regTabs('personal', personalTabs as never);
+regTabs('defense', defenseTabs as never);
+regTabs('society', societyTabs as never);
+regTabs('economy', economyTabs as never);

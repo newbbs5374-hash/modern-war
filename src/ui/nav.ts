@@ -9,6 +9,7 @@ export type Screen =
   | 'economy'
   | 'culture'
   | 'tree'
+  | 'council'
   // 옛 화면 이름(주소·안내에서 들어오면 새 탭으로 옮겨 줌)
   | 'ops'
   | 'officer'
@@ -31,6 +32,7 @@ export const SCREEN_TITLES: Record<Screen, string> = {
   economy: '경제',
   culture: '문화',
   tree: '국정',
+  council: '국무회의',
   ops: '작전',
   officer: '장교',
   forces: '부대',

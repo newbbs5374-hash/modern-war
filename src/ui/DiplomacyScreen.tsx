@@ -33,7 +33,8 @@ import {
 import { citiesOf, isAlive, pairKey, relationOf } from '../game/world';
 import { RelTag, TensionBar, fmt } from './common';
 import { FLAG, Flag } from './flag';
-import { Chip, Help, Modal, Tabs, useTab, type TabDef } from './kit';
+import { Chip, Help, Modal, useTab, type TabDef } from './kit';
+import { MenuTabs, regTabs } from './menu29';
 import { timeLeft } from './officerScreens';
 import { FieldBar } from './PresUI';
 import type { ScreenProps } from './screens';
@@ -78,11 +79,7 @@ export function DiplomacyScreen(props: ScreenProps) {
     <>
       <FieldBar state={props.state} field="diplo" />
       <AdviceBar state={props.state} apply={props.actions.apply} field="diplo" go={(t) => setTab(t as Tab)} />
-      <Tabs
-        value={tab}
-        onChange={setTab}
-        tabs={diploTabs(props)}
-      />
+      <MenuTabs props={props} screen="diplo" value={tab} onChange={setTab} tabs={diploTabs(props)} />
       <Safe key={tab} where={`diplo/${tab}`}>
       {tab === 'mofa' && (
         <>
@@ -465,3 +462,5 @@ function EnvoyRow({ state, actions }: Pick<ScreenProps, 'state' | 'actions'>) {
     </div>
   );
 }
+
+regTabs('diplo', diploTabs as never);

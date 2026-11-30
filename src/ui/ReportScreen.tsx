@@ -1,5 +1,6 @@
 // 📨 보고 탭(11-25 대장 요청): 장관·참모·장군·부관 건의, 도시 개발 계획, 할 일, 최근 보고를 한곳에.
 // 여기서 바로 승인(받아들이기)하거나, 그 기능이 있는 화면으로 바로 갈 수 있음.
+import { councilBadge } from '../game/council';
 import { useState } from 'react';
 import { ministryById, type MinistryId } from '../data/cabinet';
 import { buildingInfo } from '../data/economy';
@@ -49,7 +50,7 @@ export function placeOf(act: PropAct, min: MinistryId): { screen: string; tab: s
 }
 
 /** 받을 보고 수(위 띠 배지) */
-export const reportCount = (s: GameState) => propOf(s).list.length + (s.land?.exc.length ?? 0) + (s.occAdmin?.list.length ?? 0) + (s.resign?.ask ? 1 : 0);
+export const reportCount = (s: GameState) => councilBadge(s) + propOf(s).list.length + (s.land?.exc.length ?? 0) + (s.occAdmin?.list.length ?? 0) + (s.resign?.ask ? 1 : 0);
 
 export function ReportScreen({ state, actions, go }: ScreenProps) {
   const [msg, setMsg] = useState('');
@@ -70,6 +71,10 @@ export function ReportScreen({ state, actions, go }: ScreenProps) {
   return (
     <>
       <ResignCard state={state} apply={(f) => actions.apply(f)} />
+      <button className="card wide big-risk-link" onClick={() => go('council')}>
+        <b>🏛️ 국무회의{councilBadge(state) ? ` · 결재 ${councilBadge(state)}건` : ''}</b>
+        <small className="muted">장관이 올린 3일 계획을 승인하고, 부처마다 직접·결재·위임을 정해요 →</small>
+      </button>
       <Card
         title="자동 모두 승인"
         icon="🤖"

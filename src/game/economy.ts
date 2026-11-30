@@ -92,6 +92,8 @@ export interface EconomyState {
   army: Record<string, number>;
   /** 만든 부대 전투력 합 */
   power: number;
+  /** 11-30 방금 전투에서 잃은 부대(긴급 수리로 6시간 안에 되살림) */
+  lastLoss?: { units: Record<string, number>; atMs: number };
   nextId: number;
   /** 최근 내정 소식 */
   log: string[];

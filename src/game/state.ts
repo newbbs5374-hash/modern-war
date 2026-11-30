@@ -50,6 +50,7 @@ import type { GuideState } from './guide';
 import { splitEco, splitTroop, taxBudget, TAX_INFO, taxOf, splitOf, type PolicyState } from './policy';
 import { cabBudget, cabTroop, newCabinet, addBuddy, type CabinetState } from './cabinet';
 import { cabinetTick } from './cabinetOps';
+import { hiringTick, type HiringState } from './hiring';
 import { talentTick } from './talent';
 import { bigTick } from './bigdom';
 import { propTick, type PropState } from './proposals';
@@ -81,6 +82,8 @@ import {
   SIZE_BONUS_MAX,
   SIZE_BONUS_PER,
   PLAYER_BUDGET_MULT,
+  COST_GROW_MAX,
+  COST_GROW_SHARE,
   AI_START_TREASURY_MULT,
 } from './balance';
 
@@ -135,6 +138,9 @@ import './recsDiplo'; // 11-28 외교 추천
 import './recsCulture'; // 11-28 문화 추천
 import './recsSociety'; // 11-28 내정 추천
 import { bondTick, type BondState, type FundState } from './bonds';
+import { upkeepMult } from './upkeep';
+import { councilTick, newCouncil } from './council';
+import { styleTick } from './playStyle';
 import { embassyTick, type EmbassyState } from './embassy';
 import { antiwarTick } from './antiwar';
 import { isleEventTick } from './isleEvents';
@@ -196,6 +202,16 @@ export interface GameState {
   peace?: PeaceState;
   /** 루비·매일 할 일·업적. 없으면 불러올 때·처음 쓸 때 채움 */
   goals?: GoalsState;
+  /** 11-30 플레이 성향(맡기는 범위·판 속도·판 성격) */
+  style?: import('./playStyle').StyleState;
+  /** 11-30 인물 등용 8가지(지정 탐색·청문회 문답·개각·빼가기·장관 사건·유산) */
+  hiring?: HiringState;
+  /** 11-30 국무회의(장관 계획·결재·위임) */
+  council?: import('./council').CouncilState;
+  /** 11-30 후반 큰 사업 */
+  late?: import('./lateWorks').LateState;
+  /** 11-30 긴급 지원(오늘 산 횟수) */
+  emg?: import('./emergency').EmgState;
   /** 돌발 사건 카드 */
   crisis?: CrisisState;
   /** 미리 명령(자리 비운 동안 부관이 지키는 규칙) */
@@ -331,6 +347,8 @@ export interface GameState {
 }
 
 export interface NewGameOptions {
+  /** 11-30 국무회의 자동 내정을 켠 채로 시작 */
+  council?: boolean;
   /** 지도자 성향을 무작위로 */
   randomLeaders?: boolean;
   /** 세계 난수 씨앗(시험용으로 고정할 수 있음) */
@@ -386,6 +404,8 @@ export function newGame(name: string, countryId: string, now: number, opt: NewGa
     crisis: newCrisis(0),
   };
   s.cabinet = newCabinet(s);
+  // 11-30 국무회의: 새 판은 자동 내정을 켠 채로 시작(대장 결정). 시험·모의 실험은 opt.council을 안 줘서 예전과 같음
+  if (opt.council) s.council = newCouncil(world.seed, 0);
   ensureRivalRoster(s, true); // 11/26 정적 12명: 그 나라 이름·얼굴
   if (opt.realWorld) {
     // 시작부터 국제 제재를 받는 나라(러시아): 나라 예산 −20%
@@ -413,15 +433,15 @@ export const START_DEF_SHARE = 0.5;
 /** 수입 중 국방비로 가는 몫(0~1) */
 export const defShare = (s: GameState) => splitOf(s).def / 100;
 /** 국방비 시간당 */
-export const defPerDay = (s: GameState) => budgetPerDay(s, s.player.countryId) * defShare(s);
+export const defPerDay = (s: GameState) => budgetPerDay(s, s.player.countryId) * defShare(s) * upkeepMult(s);
 /** 나라 예산 시간당(국방비 몫을 뺀 것) */
-export const nationPerDay = (s: GameState) => budgetPerDay(s, s.player.countryId) * (1 - defShare(s));
+export const nationPerDay = (s: GameState) => budgetPerDay(s, s.player.countryId) * (1 - defShare(s)) * upkeepMult(s);
 /** 하루 나라 예산 = 시작 예산 × 지도자 성향 × 가진 도시 비율 */
 /** 11-28 7단계 세계 질서 배율(해협 · 해킹 폭로 · 자원 통제 · 사이버) */
 const worldOrderMult = (s: GameState, id: string) => straitMult(s, id) * opinionMult(s, id) * mineralMult(s, id) * cyberMult(s, id);
 export function budgetPerDay(s: GameState, countryId: string): number {
   const lead = PERSONALITIES[s.world.personalities[countryId]].budget;
-  const ind = countryId === s.player.countryId ? budgetMult(s) * civBudgetMult(s) * ordersBudget(s) * approvalBudgetMult(s) * splitEco(s) * taxBudget(s) * cabBudget(s) * (1 + lawEff(s, 'budget')) * tariffMult(s, countryId) * vassalMult(s, countryId) * hegemonyMult(s, countryId) * campMult(s, countryId) * worldOrderMult(s, countryId) : sanctionMult(s, countryId) * aiGovBudget(s, countryId) * aiStrength(countryId, s.player.countryId) * growBudget(s.world, countryId) * tariffMult(s, countryId) * vassalMult(s, countryId) * hegemonyMult(s, countryId) * campMult(s, countryId) * worldOrderMult(s, countryId);
+  const ind = countryId === s.player.countryId ? budgetMult(s) * civBudgetMult(s) * ordersBudget(s) * approvalBudgetMult(s) * splitEco(s) * taxBudget(s) * cabBudget(s) * (1 + lawEff(s, 'budget')) * tariffMult(s, countryId) * vassalMult(s, countryId) * hegemonyMult(s, countryId) * campMult(s, countryId) * worldOrderMult(s, countryId) * (1 + 0.01 * Math.min(5, s.late?.n.rail ?? 0)) : sanctionMult(s, countryId) * aiGovBudget(s, countryId) * aiStrength(countryId, s.player.countryId) * growBudget(s.world, countryId) * tariffMult(s, countryId) * vassalMult(s, countryId) * hegemonyMult(s, countryId) * campMult(s, countryId) * worldOrderMult(s, countryId);
   const share = incomeShare(s.world, countryId, true);
   const size = countryId === s.player.countryId ? sizeBonus(share) * PLAYER_BUDGET_MULT : 1;
   return countryById(countryId).budget * BUDGET_PER_DAY_PER_POINT * lead * share * size * ind * (BUDGET_BONUS[countryId] ?? 1);
@@ -435,8 +455,12 @@ export const sizeBonus = (share: number) => 1 + Math.min(SIZE_BONUS_MAX, Math.ma
  */
 export function priceBase(s: GameState): number {
   const share = incomeShare(s.world, s.player.countryId, true);
-  return budgetPerDay(s, s.player.countryId) / (Math.max(1, share) * sizeBonus(share) * PLAYER_BUDGET_MULT);
+  const grown = Math.max(1, share) * sizeBonus(share);
+  // 11-30: 커진 몫의 20%는 비용에도 반영(나라가 3배면 수입은 약 4.2배, 비용은 1.4배)
+  return (budgetPerDay(s, s.player.countryId) / (grown * PLAYER_BUDGET_MULT)) * costGrow(grown);
 }
+/** 나라가 커진 만큼 내정 비용이 따라가는 배수 */
+export const costGrow = (grown: number) => Math.min(COST_GROW_MAX, 1 + COST_GROW_SHARE * (Math.max(1, grown) - 1));
 /** 하루 모병 = 군사력 × 나라 보너스 × 가진 도시 비율 */
 export function troopsPerDay(s: GameState, countryId: string): number {
   return (
@@ -505,8 +529,10 @@ function accrue0(s: GameState, ms: number): GameState {
   const nations: Record<string, NationState> = {};
   const me = s.player.countryId;
   const share = defShare(s);
+  const keep = upkeepMult(s);
   for (const [id, n] of Object.entries(s.nations)) {
-    const inc = budgetPerDay(s, id) * days;
+    // 11-30 내 나라는 유지비(부대·시설·점령지 행정)를 뺀 순수입이 쌓임
+    const inc = budgetPerDay(s, id) * days * (id === me ? keep : 1);
     nations[id] = {
       ...(id === me ? { def: (n.def ?? 0) + inc * share } : {}),
       treasury: n.treasury + (id === me ? inc * (1 - share) : inc),
@@ -546,6 +572,7 @@ export function advance(s: GameState, ms: number): GameState {
     cur = cyberTick(coupTick(mineralTick(refugeeTick(opinionTick(brinkTick(unscTick(straitTick(cur))))))));
     cur = faithTick(ladderTick(unifyTick(hegemonyTick(bullyTick(surrenderTick(pressureTick(peaceHintTick(baseTick(unrestTick(riskTick(landTick(occAdminTick(controlTick(annexTick(deployTick(civTick(cur, pairsBefore)))))))))))))))));
     cur = techGoalTick(secTick(wcTick(raidTick(warGoalTick(moleTick(megaTick(sagaTick(counterTick(finaleTick(actsTick(cur)))))))))));
+    cur = councilTick(hiringTick(styleTick(cur), AI_TICK_MS));
     cur = resignTick(autoApproveTick(isleEventTick(antiwarTick(embassyTick(bondTick(recTick(meetTick(propTick(domTick(snsTick(remarksTick(mediaTick(assemblyTick(bigTick(talentTick(cabinetTick(presTick(spaceTick(stratTick(aiShadowTick(agentsTick(spyTick(ordersTick(crisisTick(cur))))))), AI_TICK_MS), AI_TICK_MS)))))))))))))))));
     world = cur.world;
   }
@@ -557,8 +584,10 @@ export function catchUp(s: GameState, now: number, speed = 1): GameState {
   const dt = now - s.lastRealTime;
   if (dt <= 0) return { ...s, lastRealTime: now };
   // 11-29 성장 과정 동안 세계는 멈추고 성장 시계만 감
-  if (s.prelude && !s.prelude.done) return { ...s, prelude: { ...s.prelude, nowMs: s.prelude.nowMs + dt * speed }, lastRealTime: now };
-  return { ...advance(s, dt * speed), lastRealTime: now };
+  // 11-30 판 속도(느긋 0.7 · 보통 1 · 빠름 2): 실제 시간이 세계 시간으로 바뀌는 비율
+  const pace = s.style?.pace ?? 1;
+  if (s.prelude && !s.prelude.done) return { ...s, prelude: { ...s.prelude, nowMs: s.prelude.nowMs + dt * speed * pace }, lastRealTime: now };
+  return { ...advance(s, dt * speed * pace), lastRealTime: now };
 }
 
 /** 시험 버튼: 시간 건너뛰기 */

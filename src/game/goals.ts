@@ -488,28 +488,7 @@ export const SHOP: ShopItem[] = [
     },
   },
   { id: 'res', name: '자원 상자', icon: '📦', text: '강철·석유·알루미늄·구리 각 100', price: 25, give: (s) => giveRes(s, 100) },
-  {
-    id: 'budget',
-    name: '긴급 나라 예산',
-    icon: '💰',
-    text: '나라 예산 +5,000',
-    price: 30,
-    give: (s) => {
-      const me = s.player.countryId;
-      return { ...s, nations: { ...s.nations, [me]: { ...s.nations[me], treasury: s.nations[me].treasury + 5000 } } };
-    },
-  },
-  {
-    id: 'defFund',
-    name: '긴급 국방비',
-    icon: '🛡️',
-    text: '국방비 +5,000(부대 만들기·국방 시설)',
-    price: 30,
-    give: (s) => {
-      const me = s.player.countryId;
-      return { ...s, nations: { ...s.nations, [me]: { ...s.nations[me], def: (s.nations[me].def ?? 0) + 5000 } } };
-    },
-  },
+  // 11-30: '긴급 나라 예산'·'긴급 국방비'(+5,000 고정)는 긴급 지원(game/emergency.ts)의 긴급 추경·긴급 국방비로 바뀜
   {
     id: 'rare',
     name: '첨단 자원 상자',

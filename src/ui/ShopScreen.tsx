@@ -30,6 +30,10 @@ import {
   rubyOf,
 } from '../game/goals';
 
+import { canMoveDef, defMoveAmount, moveDefToNation } from '../game/defFund';
+import { FUND_FEE, bondSize, borrow, canBorrow, fundValue, withdrawFund } from '../game/bonds';
+import { EMERGENCY, EMG_DAILY_MAX, buyEmg, canEmg, emgPrice, emgToday, incomeHours, urgentEmg } from '../game/emergency';
+
 const DAY = 24 * 3600e3;
 
 function Bar({ have, need }: { have: number; need: number }) {
@@ -41,7 +45,8 @@ function Bar({ have, need }: { have: number; need: number }) {
 }
 
 export function ShopScreen({ state, actions }: ScreenProps) {
-  const [tab, setTab] = useTab<'daily' | 'ach' | 'shop'>('shop', 'daily');
+  const [tab, setTab] = useTab<'daily' | 'ach' | 'shop' | 'emg'>('shop', 'daily');
+  const urgent = urgentEmg(state);
   const g = goalsOf(state);
   const sameDay = g.day === dayOf(state.worldMs);
   const daily = sameDay ? g.daily : [];
@@ -65,6 +70,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           { id: 'daily', icon: '📅', label: '매일 할 일', badge: dReady + (spoils.length ? 1 : 0) || undefined },
           { id: 'ach', icon: '🏅', label: '업적', badge: aReady || undefined },
           { id: 'shop', icon: '🛒', label: '루비 상점' },
+          { id: 'emg', icon: '🚨', label: '긴급 지원', badge: urgent.length || undefined },
         ]}
       />
       <Safe key={tab} where={`shop/${tab}`}>
@@ -161,7 +167,89 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           <p className="small muted">진짜 돈 결제는 없어요. 루비는 게임 안에서만 얻어요.</p>
         </Card>
       )}
+      {tab === 'emg' && <EmergencyPanel state={state} actions={actions} />}
       </Safe>
     </>
+  );
+}
+
+/** 11-30 긴급 지원 12종: 지금 급해 보이는 것을 맨 위에, 못 쓰는 것은 흐리게 */
+export function EmergencyPanel({ state, actions, only }: Pick<ScreenProps, 'state' | 'actions'> & { only?: string[] }) {
+  const urgent = urgentEmg(state);
+  const urgentIds = new Set(urgent.map((u) => u.it.id));
+  const list = EMERGENCY.filter((it) => !only || only.includes(it.id));
+  const sorted = [...list.filter((it) => urgentIds.has(it.id)), ...list.filter((it) => !urgentIds.has(it.id) && !it.why(state)), ...list.filter((it) => !urgentIds.has(it.id) && it.why(state))];
+  return (
+    <Card title="🚨 긴급 지원" right={<small className="muted">같은 지원 하루 {EMG_DAILY_MAX}번 · 살 때마다 1.5배</small>}>
+      {!only && <FreeWays state={state} actions={actions} />}
+      {!only && <p className="small muted">위기를 넘기는 데만 써요. 양은 지금 하루 수입에 맞춰 커져요. 승리 조건이나 장을 넘는 조건은 살 수 없어요.</p>}
+      {sorted.map((it) => {
+        const blocked = it.why(state);
+        const note = urgent.find((u) => u.it.id === it.id)?.note;
+        const n = emgToday(state, it.id);
+        return (
+          <div key={it.id} className={`emg-row${blocked ? ' off' : ''}${note ? ' hot' : ''}`}>
+            <div className="emg-head">
+              <span>
+                {it.icon} <b>{it.name}</b>
+                {note && <em className="emg-note">{note}</em>}
+              </span>
+              <small className="muted">{blocked ?? (it.weekly ? '주 1번' : `오늘 ${n}/${it.daily ?? EMG_DAILY_MAX}`)}</small>
+            </div>
+            {it.tiers ? (
+              <div className="emg-tiers">
+                {it.tiers.map((t, i) => {
+                  const why = canEmg(state, it.id, i);
+                  return (
+                    <button key={t.hours} disabled={!!why} title={why ?? ''} onClick={() => actions.apply((s) => buyEmg(s, it.id, i))}>
+                      <small>{t.label}</small>
+                      <b>+{fmt(incomeHours(state, t.hours))}</b>
+                      <span>💎 {emgPrice(state, it.id, i)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="emg-one">
+                <small className="muted">{it.text(state)}<br />쓸 수 있는 때: {it.when}</small>
+                <button disabled={!!canEmg(state, it.id)} title={canEmg(state, it.id) ?? ''} onClick={() => actions.apply((s) => buyEmg(s, it.id))}>
+                  💎 {emgPrice(state, it.id)}
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </Card>
+  );
+}
+
+
+/** 루비를 쓰기 전에: 무료로 돈을 구하는 길 세 가지 */
+function FreeWays({ state, actions }: Pick<ScreenProps, 'state' | 'actions'>) {
+  const mv = defMoveAmount(state);
+  const fv = fundValue(state);
+  const bw = canBorrow(state);
+  return (
+    <div className="emg-free">
+      <small className="muted">루비 없이 먼저 해 볼 수 있는 길</small>
+      <div className="emg-tiers">
+        <button disabled={!!canMoveDef(state)} title={canMoveDef(state) ?? ''} onClick={() => actions.apply(moveDefToNation)}>
+          <small>💱 국방비에서 옮기기</small>
+          <b>+{fmt(mv.to)}</b>
+          <span>10% 빠짐</span>
+        </button>
+        <button disabled={fv <= 0} onClick={() => actions.apply(withdrawFund)}>
+          <small>🏛️ 국부 펀드 꺼내기</small>
+          <b>+{fmt(Math.round(fv * (1 - FUND_FEE)))}</b>
+          <span>수수료 2%</span>
+        </button>
+        <button disabled={!!bw} title={bw ?? ''} onClick={() => actions.apply(borrow)}>
+          <small>🏦 국채</small>
+          <b>+{fmt(bondSize(state))}</b>
+          <span>48시간 나눠 갚음</span>
+        </button>
+      </div>
+    </div>
   );
 }

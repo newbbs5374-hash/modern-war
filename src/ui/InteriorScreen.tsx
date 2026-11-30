@@ -79,6 +79,8 @@ import { CityPanel, GovPanel, ResearchPanel } from './CivScreens';
 import type { GameState } from '../game/state';
 import { TAXES, TAX_LV_NAME, TAX_WAIT, canSetTax, setTax, taxEff, taxOf, type TaxLv } from '../game/taxes';
 import { MB_DEFS, MB_MAX, MB_TOTAL, MB_WAIT, canSetMb, mbEff, mbOf, mbText, mbUsed, setMb, type MbId } from '../game/ministryBudget';
+import { upkeepOf } from '../game/upkeep';
+import { fundInfluence } from '../game/bonds';
 import { canInvest, fundChunk, fundOf, fundValue, invest, withdrawFund, BOND_HOURS, BOND_PAY_H, bondDebt, bondPayPerHour, bondRate, bondSize, borrow, canBorrow, forecast, treasuryPerHour } from '../game/bonds';
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -227,6 +229,9 @@ export function TreasuryPanel({ state, actions }: ScreenProps) {
   const bRows = budgetBreakdown(state);
   const tRows = troopsBreakdown(state);
   const budget = budgetPerDay(state, me.id);
+  const up = upkeepOf(state);
+  const keep = 1 - up.total;
+  const pct1 = (v: number) => `${(v * 100).toFixed(1)}%`;
   const troops = troopsPerDay(state, me.id);
   const troopLoss = troopLossPerDay(state);
   const defCap = defConsentCap(state);
@@ -242,7 +247,19 @@ export function TreasuryPanel({ state, actions }: ScreenProps) {
         <div className="vgroup">
           <small className="vgroup-title">💰 예산</small>
           <VCard art="나라 예산" emoji="💰" name="나라 예산" big value={fmt(n.treasury)}>
-            <Tip label={`+${fmt(budget * (1 - defShare(state)) + cm)}/시간`} title="나라 예산 시간당" rows={[...bRows, [`🛡️ 국방비로 감(국방 몫 ${splitOf(state).def}%)`, `-${fmt(budget * defShare(state))}`]]} total={`+${fmt(budget * (1 - defShare(state)) + cm)}`} />
+            <Tip
+              label={`+${fmt(budget * keep * (1 - defShare(state)) + cm)}/시간`}
+              title="나라 예산 시간당"
+              rows={[
+                ...bRows,
+                [`🪖 부대 유지비(${pct1(up.units)})`, `-${fmt(budget * up.units)}`],
+                [`🏭 시설 유지비(${pct1(up.fac)})`, `-${fmt(budget * up.fac)}`],
+                ...(up.occ > 0 ? [[`🏴 점령지 행정비(${pct1(up.occ)})`, `-${fmt(budget * up.occ)}`] as [string, string]] : []),
+                [`🛡️ 국방비로 감(국방 몫 ${splitOf(state).def}%)`, `-${fmt(budget * keep * defShare(state))}`],
+              ]}
+              total={`+${fmt(budget * keep * (1 - defShare(state)) + cm)}`}
+            />
+            <small className="muted">유지비 {pct1(up.total)} 빠진 뒤</small>
           </VCard>
           <VCard art="봉급" emoji="💵" name="봉급" value={fmt(state.player.salary)}>
             <Tip
@@ -759,10 +776,10 @@ function BondCard({ state, apply }: { state: GameState; apply: (f: (s: GameState
       </div>
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 6, marginTop: 6 }}>
         <span>
-          <b>📈 국부 펀드 {fmt(fundValue(state))}</b>
+          <b>📈 국부 펀드 {fmt(fundValue(state))}{fundInfluence(state) ? ` · 경제 영향력 +${fundInfluence(state)}` : ''}</b>
           <br />
           <small className={fundValue(state) >= fundOf(state).cost ? 'muted' : 'bad'}>
-            {fundOf(state).cost ? `넣은 돈 ${fmt(fundOf(state).cost)} · ${fundValue(state) >= fundOf(state).cost ? '+' : ''}${fmt(fundValue(state) - fundOf(state).cost)}` : '남는 예산을 주식 지수에 맡겨요'}
+            {fundOf(state).cost ? `넣은 돈 ${fmt(fundOf(state).cost)} · ${fundValue(state) >= fundOf(state).cost ? '+' : ''}${fmt(fundValue(state) - fundOf(state).cost)}` : '남는 예산을 주식 지수에 맡겨요. 하루 수입 10일치가 쌓이면 경제 영향력 +30'}
           </small>
         </span>
         <span className="row" style={{ gap: 4 }}>
