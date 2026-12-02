@@ -625,7 +625,7 @@ svg {
   right: 10px;
   bottom: max(18px, env(safe-area-inset-bottom));
   width: 190px;
-  height: 190px;
+  height: 236px;
 }
 .sk {
   position: absolute;
@@ -701,6 +701,45 @@ svg {
   width: 58px;
   height: 58px;
   background: rgba(60, 40, 110, 0.85);
+}
+.sk.aatk {
+  right: 4px;
+  bottom: 182px;
+  width: 50px;
+  height: 50px;
+  flex-direction: column;
+  background: rgba(30, 40, 60, 0.85);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.sk.aatk em {
+  position: static;
+  font-size: 9px;
+  line-height: 1.05;
+}
+.sk.aatk b {
+  font-size: 12px;
+}
+.sk.aatk.on {
+  background: radial-gradient(circle at 50% 35%, #ffc760, #c97416);
+  color: #1b1206;
+  border-color: #ffe3a0;
+  box-shadow: 0 0 14px rgba(255, 199, 96, 0.6);
+}
+.sk.aatk.on em {
+  color: #1b1206;
+}
+#mini {
+  position: absolute;
+  right: 12px;
+  top: calc(max(12px, env(safe-area-inset-top)) + 104px);
+  width: 88px;
+  height: 120px;
+  border-radius: 8px;
+  pointer-events: none;
+}
+.num.heal {
+  color: #6bff8a;
+  font-size: 18px;
 }
 #dmg {
   position: absolute;

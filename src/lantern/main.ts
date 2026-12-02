@@ -1,7 +1,7 @@
 // 등불 원정대 — 화면 틀, 캠프, HUD, 조작
 import './lantern.css';
 import { setupFrame } from '../frame';
-import { applyResult, newSave, Run, type Ev, type Input, type Result, type Save } from './logic';
+import { applyResult, newSave, ROOM, Run, type Ev, type Input, type Result, type Save } from './logic';
 import { FLOOR_NAME, FLOORS, HEROES, REWARD, UPGRADES, upgradeCost, type HeroId } from './data';
 import { View } from './view';
 import { isMuted, setMuted, sfx, unlockAudio } from './audio';
@@ -54,6 +54,7 @@ function boot() {
     </div>
     <div id="bonusBox"><b id="bonusPct">직접 조작 보너스 +0%</b><span id="comboTxt"></span></div>
     <button id="autoBtn"><span id="autoTxt">자동 전투 꺼짐</span></button>
+    <canvas id="mini" width="88" height="120"></canvas>
     <div id="toast"></div>
     <div id="banner"></div>
     <div id="stick"><div id="knob"></div></div>
@@ -61,6 +62,7 @@ function boot() {
       <button class="sk" id="s1Btn"><span class="ic"></span><i class="cd"></i><em></em></button>
       <button class="sk" id="s2Btn"><span class="ic"></span><i class="cd"></i><em></em></button>
       <button class="sk dodge" id="dodgeBtn"><span class="ic">${ICON.dash}</span><i class="cd"></i><em>회피</em></button>
+      <button class="sk aatk" id="autoAtkBtn"><em>자동<br>공격</em><b>끔</b></button>
       <button class="sk atk" id="atkBtn"><span class="ic">${ICON.sword}</span><em>공격</em></button>
     </div>
   </div>
@@ -172,7 +174,8 @@ function boot() {
     });
     $('helpBtn').addEventListener('click', () => modal(`<h2>조작법</h2>
       <p><b>휴대폰</b>: 왼쪽 아무 곳이나 눌러 끌면 이동, 오른쪽 버튼으로 공격(누르고 있기)·회피·스킬.</p>
-      <p><b>PC</b>: WASD·방향키 이동, J 또는 스페이스 공격, K 또는 Shift 회피, U·I 또는 1·2 스킬, P 멈춤.</p>
+      <p><b>PC</b>: WASD·방향키 이동, J 또는 스페이스 공격, K 또는 Shift 회피, U·I 또는 1·2 스킬, O 자동 공격, P 멈춤.</p>
+      <p><b>자동 공격</b>: 켜 두면 적이 가까울 때 알아서 기본 공격을 해요. 움직이고 피하는 건 직접이라 보너스는 그대로예요.</p>
       <p><b>완벽 회피</b>: 바닥의 빨간 예고가 노랗게 바뀔 때 회피하면 느린 화면과 함께 보너스 +3%.</p>`));
     $('credBtn').addEventListener('click', () => modal(`<h2>만든 사람</h2>
       <p>3D 모형: KayKit Adventurers · Skeletons · Dungeon Remastered — Kay Lousberg (kaylousberg.com), CC0.</p>
@@ -333,6 +336,10 @@ function boot() {
           dmgNum(ev.x, ev.z, ev.v, ev.hero ? 'hurt' : ev.crit ? 'crit' : '');
           if (!ev.hero) sfx.hit(ev.crit);
           break;
+        case 'heal':
+          floatText(`+${ev.v}`, 'heal');
+          sfx.bonus();
+          break;
         case 'hurt':
           sfx.hurt();
           app.classList.remove('ouch');
@@ -402,6 +409,31 @@ function boot() {
   const keys = new Set<string>();
   const edge = { dodge: false, s1: false, s2: false };
   let atkHeld = false;
+  let autoAtk = false;
+  try {
+    autoAtk = localStorage.getItem('lantern-autoatk') === '1';
+  } catch {
+    /* 무시 */
+  }
+  const paintAutoAtk = () => {
+    const b = $('autoAtkBtn');
+    b.classList.toggle('on', autoAtk);
+    b.querySelector('b')!.textContent = autoAtk ? '켬' : '끔';
+  };
+  paintAutoAtk();
+  $('autoAtkBtn').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    unlockAudio();
+    sfx.click();
+    autoAtk = !autoAtk;
+    paintAutoAtk();
+    try {
+      localStorage.setItem('lantern-autoatk', autoAtk ? '1' : '0');
+    } catch {
+      /* 무시 */
+    }
+    toast(autoAtk ? '자동 공격 켬: 적이 가까우면 알아서 휘둘러요(보너스 그대로)' : '자동 공격 끔');
+  });
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     if (keys.has(k)) return;
@@ -411,6 +443,7 @@ function boot() {
     if (k === 'u' || k === '1') edge.s1 = true;
     if (k === 'i' || k === '2') edge.s2 = true;
     if (k === 'p' || k === 'escape') pause();
+    if (k === 'o') $('autoAtkBtn').dispatchEvent(new PointerEvent('pointerdown'));
     if (k === ' ') e.preventDefault();
   });
   addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
@@ -488,7 +521,7 @@ function boot() {
     if (keys.has('d') || keys.has('arrowright')) mx += 1;
     if (keys.has('w') || keys.has('arrowup')) mz -= 1;
     if (keys.has('s') || keys.has('arrowdown')) mz += 1;
-    const inp: Input = { mx, mz, attack: atkHeld || keys.has('j') || keys.has(' '), dodge: edge.dodge, s1: edge.s1, s2: edge.s2 };
+    const inp: Input = { mx, mz, attack: atkHeld || keys.has('j') || keys.has(' '), dodge: edge.dodge, s1: edge.s1, s2: edge.s2, autoAtk };
     edge.dodge = edge.s1 = edge.s2 = false;
     return inp;
   }
@@ -567,5 +600,42 @@ function boot() {
     cd('s1Btn', r.s1T, r.def.s1.cd * r.cdr());
     cd('s2Btn', r.s2T, r.def.s2.cd * r.cdr());
     cd('dodgeBtn', r.dodgeT, r.dodgeCd());
+    drawMini(r);
+  }
+
+  // 작은 지도(큰 맵에서 적 무리와 출구 보기)
+  const mini = $('mini') as HTMLCanvasElement;
+  const mg = mini.getContext('2d')!;
+  let miniT = 0;
+  function drawMini(r: Run) {
+    miniT -= 1;
+    if (miniT > 0) return;
+    miniT = 6;
+    const W = mini.width;
+    const H = mini.height;
+    const sx = W / (ROOM.hw * 2);
+    const sz = H / (ROOM.hh * 2);
+    const px = (x: number) => (x + ROOM.hw) * sx;
+    const pz = (z: number) => (z + ROOM.hh) * sz;
+    mg.clearRect(0, 0, W, H);
+    mg.fillStyle = 'rgba(8,12,20,0.72)';
+    mg.fillRect(0, 0, W, H);
+    mg.strokeStyle = 'rgba(255,255,255,0.25)';
+    mg.strokeRect(0.5, 0.5, W - 1, H - 1);
+    mg.fillStyle = 'rgba(255,255,255,0.18)';
+    for (const p of r.props) if (p.kind.startsWith('pillar')) mg.fillRect(px(p.x) - 1.5, pz(p.z) - 1.5, 3, 3);
+    const clear = r.phase !== 'fight';
+    mg.fillStyle = clear ? '#8fe3ff' : 'rgba(143,227,255,0.35)';
+    mg.fillRect(W / 2 - 6, 0, 12, 3);
+    for (const e of r.enemies) {
+      if (e.state === 'dead') continue;
+      mg.fillStyle = e.type === 'boss' ? '#ff4a3a' : '#e06a6a';
+      const s = e.type === 'boss' ? 5 : 2.4;
+      mg.fillRect(px(e.x) - s / 2, pz(e.z) - s / 2, s, s);
+    }
+    mg.fillStyle = '#ffd36b';
+    mg.beginPath();
+    mg.arc(px(r.hero.x), pz(r.hero.z), 3.2, 0, Math.PI * 2);
+    mg.fill();
   }
 }
