@@ -103,20 +103,29 @@ export class View {
   private rings: { m: THREE.Mesh; t: number; max: number; r: number }[] = [];
   private slashes: { m: THREE.Mesh; t: number }[] = [];
   chestObj: THREE.Object3D | null = null;
+  private torchSpots: THREE.Vector3[] = [];
+  private flashes: THREE.PointLight[] = [];
+  private fx: { obj: THREE.Object3D; t: number; max: number; up: (k: number, dt: number) => void }[] = [];
+  private swirlTex = swirlTexture();
+  private glowTex = dotTexture();
+  private blobTex = blobTexture();
+  private bigParts: Particle[] = [];
+  private bigGeo = new THREE.BufferGeometry();
+  private tornado: THREE.Group | null = null;
   time = 0;
   slowMo = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     const mobile = matchMedia('(pointer: coarse)').matches;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobile, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? 1.75 : 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, mobile ? 1.5 : 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.scene.background = new THREE.Color(0x07090f);
-    this.scene.fog = new THREE.Fog(0x07090f, 30, 58);
+    this.scene.fog = new THREE.Fog(0x07090f, 34, 70);
     this.camera = new THREE.PerspectiveCamera(52, 1, 0.5, 120);
     this.scene.add(new THREE.HemisphereLight(0x5a6c99, 0x1a1410, 0.9));
     this.scene.add(new THREE.AmbientLight(0x2a3350, 0.6));
@@ -146,6 +155,20 @@ export class View {
     );
     this.partPoints.frustumCulled = false;
     this.scene.add(this.partPoints);
+    // 큰 연기·불꽃 입자
+    const NB = 260;
+    this.bigGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NB * 3), 3));
+    this.bigGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(NB * 3), 3));
+    this.bigGeo.setDrawRange(0, 0);
+    const bigPts = new THREE.Points(this.bigGeo, new THREE.PointsMaterial({ size: 1.6, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    bigPts.frustumCulled = false;
+    this.scene.add(bigPts);
+    // 폭발 순간 빛(돌려 씀)
+    for (let i = 0; i < 3; i++) {
+      const L = new THREE.PointLight(0xffa040, 0, 18, 1.6);
+      this.flashes.push(L);
+      this.scene.add(L);
+    }
     // 후처리(빛 번짐)
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
@@ -196,51 +219,92 @@ export class View {
     return o;
   }
 
+  /** 같은 조각을 여러 개 한 번에 그림(큰 맵을 가볍게) */
+  private instanced(name: string, list: { x: number; z: number; rot: number; y?: number }[], shadow: boolean) {
+    const src = this.pieces.get(name);
+    if (!src || !list.length) return;
+    src.updateMatrixWorld(true);
+    const tmp = new THREE.Object3D();
+    src.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const im = new THREE.InstancedMesh(m.geometry, m.material, list.length);
+      list.forEach((t, i) => {
+        tmp.position.set(t.x, t.y ?? 0, t.z);
+        tmp.rotation.set(0, t.rot, 0);
+        tmp.updateMatrix();
+        im.setMatrixAt(i, tmp.matrix.clone().multiply(m.matrixWorld));
+      });
+      im.castShadow = shadow;
+      im.receiveShadow = true;
+      this.roomGroup.add(im);
+    });
+  }
+
   /** 층이 바뀌면 방을 새로 지음 */
   buildRoom(run: Run) {
     this.builtFloor = run.floor;
     for (const c of [...this.roomGroup.children]) this.roomGroup.remove(c);
-    for (const t of this.torches) this.scene.remove(t);
-    this.torches = [];
     this.chestObj = null;
     const hw = ROOM.hw;
     const hh = ROOM.hh;
     const rnd = seeded(run.floor * 97 + 13);
-    const floorKinds = run.floor === FLOORS ? ['floor_tile_large'] : ['floor_tile_large'];
-    for (let x = -hw + 2; x < hw; x += 4) for (let z = -hh + 2; z < hh; z += 4) this.piece(floorKinds[Math.floor(rnd() * floorKinds.length)], x, z, Math.floor(rnd() * 4) * (Math.PI / 2));
-    // 바깥 어둠 바닥
-    const dark = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x05070b, roughness: 1 }));
+    const floor: { x: number; z: number; rot: number }[] = [];
+    for (let x = -hw + 2; x < hw; x += 4) for (let z = -hh + 2; z < hh; z += 4) floor.push({ x, z, rot: Math.floor(rnd() * 4) * (Math.PI / 2) });
+    this.instanced('floor_tile_large', floor, false);
+    const dark = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({ color: 0x05070b, roughness: 1 }));
     dark.rotation.x = -Math.PI / 2;
     dark.position.y = -0.12;
     this.roomGroup.add(dark);
-    // 북쪽 벽(가운데 출구)
-    const wallKinds = ['wall', 'wall', 'wall_cracked', 'wall_arched', 'wall_broken'];
-    for (let x = -hw + 2; x < hw; x += 4) {
-      const k = Math.abs(x) < 1 ? 'wall_doorway' : wallKinds[Math.floor(rnd() * wallKinds.length)];
-      this.piece(k, x, -hh - 0.5, 0);
-    }
-    // 동·서 벽
+    // 벽
+    const walls: Record<string, { x: number; z: number; rot: number }[]> = { wall: [], wall_cracked: [], wall_arched: [], wall_broken: [] };
+    const kinds = Object.keys(walls);
+    const pickW = () => kinds[rnd() < 0.7 ? 0 : 1 + Math.floor(rnd() * 3)];
+    for (let x = -hw + 2; x < hw; x += 4) if (Math.abs(x) > 1) walls[pickW()].push({ x, z: -hh - 0.5, rot: 0 });
     for (let z = -hh + 2; z < hh; z += 4) {
-      this.piece(rnd() < 0.8 ? 'wall' : 'wall_cracked', -hw - 0.5, z, Math.PI / 2);
-      this.piece(rnd() < 0.8 ? 'wall' : 'wall_cracked', hw + 0.5, z, -Math.PI / 2);
+      walls[pickW()].push({ x: -hw - 0.5, z, rot: Math.PI / 2 });
+      walls[pickW()].push({ x: hw + 0.5, z, rot: -Math.PI / 2 });
     }
+    for (const k of kinds) this.instanced(k, walls[k], true);
+    this.piece('wall_doorway', 0, -hh - 0.5, 0);
     this.piece('wall_corner', -hw - 0.5, -hh - 0.5, 0);
     this.piece('wall_corner', hw + 0.5, -hh - 0.5, -Math.PI / 2);
-    // 남쪽은 낮은 기둥만(카메라를 가리지 않게)
-    for (let x = -hw; x <= hw; x += 4) this.piece('column', x, hh + 0.4, 0);
-    // 깃발·횃불
-    for (const x of [-6, 6]) {
-      this.piece(run.floor === FLOORS ? 'banner_patternA_red' : 'banner_thin_blue', x, -hh, 0);
+    const cols: { x: number; z: number; rot: number }[] = [];
+    for (let x = -hw; x <= hw; x += 4) cols.push({ x, z: hh + 0.4, rot: 0 });
+    this.instanced('column', cols, true);
+    // 깃발
+    for (let x = -hw + 6; x < hw - 2; x += 12) this.piece(run.floor === FLOORS ? 'banner_patternA_red' : 'banner_thin_blue', x, -hh, 0);
+    // 횃불(모형은 많이, 빛은 가까운 몇 개만)
+    this.torchSpots = [];
+    const torches: { x: number; z: number; rot: number; y: number }[] = [];
+    for (let x = -hw + 4; x <= hw - 4; x += 8) torches.push({ x: x + 2, z: -hh, rot: 0, y: 2.4 });
+    for (let z = -hh + 6; z < hh - 2; z += 9) {
+      torches.push({ x: -hw, z, rot: Math.PI / 2, y: 2.4 });
+      torches.push({ x: hw, z, rot: -Math.PI / 2, y: 2.4 });
     }
-    for (const [x, z, r] of [[-2.6, -hh, 0], [2.6, -hh, 0], [-hw, -4, Math.PI / 2], [hw, -4, -Math.PI / 2], [-hw, 6, Math.PI / 2], [hw, 6, -Math.PI / 2]] as const) {
-      this.piece('torch_mounted', x, z, r, 2.4);
-      const L = new THREE.PointLight(0xff8a3a, 16, 11, 1.8);
-      L.position.set(x + Math.sin(r) * 0.9, 3.2, z + Math.cos(r) * 0.9);
-      this.scene.add(L);
-      this.torches.push(L);
+    this.instanced('torch_mounted', torches, false);
+    for (const t of torches) {
+      const p = new THREE.Vector3(t.x + Math.sin(t.rot) * 0.9, 3.2, t.z + Math.cos(t.rot) * 0.9);
+      this.torchSpots.push(p);
+      const fl = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: 0xff9a3a, blending: THREE.AdditiveBlending, depthWrite: false }));
+      fl.position.copy(p);
+      fl.scale.setScalar(1.6);
+      this.roomGroup.add(fl);
     }
-    // 소품
-    for (const p of run.props) this.piece(p.kind, p.x, p.z, p.rot);
+    if (!this.torches.length) {
+      for (let i = 0; i < 5; i++) {
+        const L = new THREE.PointLight(0xff8a3a, 16, 13, 1.8);
+        this.scene.add(L);
+        this.torches.push(L);
+      }
+    }
+    // 소품(종류별로 묶어서)
+    const byKind = new Map<string, { x: number; z: number; rot: number }[]>();
+    for (const p of run.props) {
+      if (!byKind.has(p.kind)) byKind.set(p.kind, []);
+      byKind.get(p.kind)!.push({ x: p.x, z: p.z, rot: p.rot });
+    }
+    for (const [k, list] of byKind) this.instanced(k, list, true);
     this.exitGlow.position.set(0, 2.5, -hh + 1);
     this.exitGlow.intensity = 0;
   }
@@ -254,7 +318,7 @@ export class View {
     root.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh) {
-        m.castShadow = true;
+        m.castShadow = e.side === 'hero';
         const mat = (m.material as THREE.MeshStandardMaterial).clone();
         if (look.tint) mat.color.multiply(new THREE.Color(look.tint));
         mat.emissive = new THREE.Color(0x000000);
@@ -276,7 +340,7 @@ export class View {
       wo.traverse((o) => {
         const m = o as THREE.Mesh;
         if (m.isMesh) {
-          m.castShadow = true;
+          m.castShadow = e.side === 'hero';
           const mat = (m.material as THREE.MeshStandardMaterial).clone();
           mat.emissive = new THREE.Color(0);
           m.material = mat;
@@ -288,6 +352,11 @@ export class View {
     attach('handslot.r', look.right);
     attach('handslot.l', look.left);
     root.scale.setScalar(look.scale ?? 1);
+    const blob = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: this.blobTex, transparent: true, depthWrite: false, opacity: 0.75 }));
+    blob.rotation.x = -Math.PI / 2;
+    blob.position.y = 0.04;
+    blob.scale.setScalar(e.r * 1.6);
+    root.add(blob);
     const mixer = new THREE.AnimationMixer(root);
     const actions = new Map<string, THREE.AnimationAction>();
     for (const c of g.animations) actions.set(c.name, mixer.clipAction(c));
@@ -401,16 +470,40 @@ export class View {
     const flick = 1 + Math.sin(this.time * 13) * 0.04 + Math.sin(this.time * 7.3) * 0.05;
     this.lantern.position.set(h.x, 5.5, h.z + 1.2);
     this.lantern.intensity = 34 * flick * (run.bless.reach ? 1.15 : 1);
-    for (let i = 0; i < this.torches.length; i++) this.torches[i].intensity = 16 * (1 + Math.sin(this.time * 11 + i * 2.1) * 0.12 + Math.sin(this.time * 23 + i) * 0.06);
+    // 가까운 횃불 5개에만 빛을 줌
+    const near = [...this.torchSpots].sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z));
+    for (let i = 0; i < this.torches.length; i++) {
+      const sp = near[i];
+      if (!sp) continue;
+      this.torches[i].position.copy(sp);
+      this.torches[i].intensity = 16 * (1 + Math.sin(this.time * 11 + i * 2.1) * 0.12 + Math.sin(this.time * 23 + i) * 0.06);
+    }
+    // 회오리·돌진 잔상
+    if (this.tornado) {
+      this.tornado.position.set(h.x, 0, h.z);
+      if (run.spinT <= 0) {
+        this.scene.remove(this.tornado);
+        this.tornado = null;
+      } else {
+        this.tornado.children.forEach((c, i) => (c.rotation.z -= dt * (14 + i * 4)));
+        if (Math.random() < 0.8) this.emit(h.x + (Math.random() - 0.5) * 6, 0.5 + Math.random() * 2, h.z + (Math.random() - 0.5) * 6, 1, 0xffe3a0, 3, 0.4);
+      }
+    }
+    if (run.chargeT > 0) {
+      this.emit(h.x, 1.0, h.z, 3, 0x9fd8ff, 1.5, 0.45);
+      this.emitBig(h.x, 0.6, h.z, 1, 0x3a5a88, 0.8, 0.5);
+    }
+    if (run.buffT > 0 && Math.random() < 0.5) this.emit(h.x, 1.6, h.z, 1, 0x8fe3ff, 2, 0.4);
+    this.stepFx(dt);
     this.sun.position.set(h.x - 8, 24, h.z + 6);
     this.sun.target.position.set(h.x, 0, h.z);
     // 카메라
-    const tx = THREE.MathUtils.clamp(h.x * 0.55, -4, 4);
-    const tz = THREE.MathUtils.clamp(h.z, -ROOM.hh + 9, ROOM.hh - 10.5);
+    const tx = THREE.MathUtils.clamp(h.x, -ROOM.hw + 7, ROOM.hw - 7);
+    const tz = THREE.MathUtils.clamp(h.z, -ROOM.hh + 9, ROOM.hh - 7.5);
     this.camTarget.lerp(new THREE.Vector3(tx, 0, tz), Math.min(1, dt * 5));
     const sh = this.shake > 0 ? this.shake : 0;
     this.shake = Math.max(0, this.shake - dt * 2.5);
-    this.camera.position.set(this.camTarget.x + (Math.random() - 0.5) * sh, 20 + (Math.random() - 0.5) * sh, this.camTarget.z + 16);
+    this.camera.position.set(this.camTarget.x + (Math.random() - 0.5) * sh, 22 + (Math.random() - 0.5) * sh, this.camTarget.z + 17);
     this.camera.lookAt(this.camTarget.x, 0, this.camTarget.z - 2);
     this.stepParticles(dt);
     this.stepRings(dt);
@@ -431,8 +524,12 @@ export class View {
           g.add(m);
           m = g;
         } else {
-          m = new THREE.Mesh(new THREE.SphereGeometry(s.r, 12, 10), new THREE.MeshBasicMaterial({ color: col }));
-          (m as THREE.Mesh).scale.setScalar(1);
+          const g = new THREE.Group();
+          g.add(new THREE.Mesh(new THREE.SphereGeometry(s.r * 0.6, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff })));
+          const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false }));
+          glow.scale.setScalar(s.r * 5);
+          g.add(glow);
+          m = g;
         }
         this.scene.add(m);
         this.shotMeshes.set(s.id, m);
@@ -535,8 +632,11 @@ export class View {
           const cv = this.chars.get(run.hero.id);
           if (cv) cv.flash = 0.12;
         } else {
-          this.emit(ev.x, 1.3, ev.z, ev.crit ? 14 : 6, ev.crit ? 0xffd36b : 0xdfe8ff, ev.crit ? 6 : 4, 0.35);
-          if (ev.crit) this.shake = Math.max(this.shake, 0.25);
+          this.emit(ev.x, 1.3, ev.z, ev.crit ? 12 : 4, ev.crit ? 0xffd36b : 0xdfe8ff, ev.crit ? 7 : 4, 0.35);
+          if (ev.crit) {
+            this.shake = Math.max(this.shake, 0.18);
+            this.burst(ev.x, 1.3, ev.z, 1.6, 0xffd36b, 0.16);
+          }
           for (const [id, cv] of this.chars) {
             const e = run.enemies.find((x) => x.id === id);
             if (e && Math.abs(e.x - ev.x) < 0.01 && Math.abs(e.z - ev.z) < 0.01) cv.flash = 0.1;
@@ -546,14 +646,19 @@ export class View {
       }
       case 'swing': {
         const h = run.hero;
-        this.slash(h.x, h.z, h.face, run.def.range * run.reach(), run.def.arc);
+        this.swirl(h.x, h.z, run.def.range * run.reach());
         break;
       }
+      case 'fire':
+        if (ev.id === run.hero.id) this.burst(run.hero.x, 1.6, run.hero.z, 1.4, 0x8fe3ff, 0.15);
+        break;
       case 'die':
-        this.emit(ev.x, 1.2, ev.z, ev.boss ? 80 : 18, 0xcfd8e8, ev.boss ? 9 : 5, 0.7);
+        this.emit(ev.x, 1.2, ev.z, ev.boss ? 80 : 12, 0xcfd8e8, ev.boss ? 9 : 5, 0.7);
+        this.emitBig(ev.x, 0.6, ev.z, ev.boss ? 30 : 3, 0x6a5a8a, 1.5, 0.8);
         if (ev.boss) {
           this.shake = 1.2;
-          this.ring(ev.x, ev.z, 10, 0xffd36b, 1.2);
+          this.ring(ev.x, ev.z, 12, 0xffd36b, 1.2);
+          this.lightFlash(ev.x, ev.z, 0xffd36b, 120, 0.8);
           this.chestObj = this.piece(run.chest ? 'chest_gold' : 'chest', ev.x, ev.z, 0);
         }
         break;
@@ -561,47 +666,195 @@ export class View {
         this.slowMo = 0.35;
         this.ring(run.hero.x, run.hero.z, 4, 0x8fe3ff, 0.45);
         this.emit(run.hero.x, 1.3, run.hero.z, 24, 0x8fe3ff, 6, 0.5);
+        this.lightFlash(run.hero.x, run.hero.z, 0x8fe3ff, 50, 0.35);
         break;
       case 'dodge':
         this.emit(run.hero.x, 0.6, run.hero.z, 8, 0x9fb4ff, 2, 0.35);
+        this.emitBig(run.hero.x, 0.3, run.hero.z, 3, 0x2a3550, 1, 0.4);
         break;
-      case 'boom': {
-        const col = ev.kind === 'fire' ? 0xff7a2a : ev.kind === 'frost' ? 0x7fd8ff : ev.kind === 'slam' ? 0xff5a3a : 0xffc45a;
-        this.ring(ev.x, ev.z, ev.r, col, 0.5);
-        this.emit(ev.x, 0.8, ev.z, ev.kind === 'spark' ? 14 : 40, col, ev.kind === 'frost' ? 5 : 8, 0.7);
-        if (ev.kind === 'slam') this.shake = Math.max(this.shake, 0.8);
-        if (ev.kind === 'fire') this.shake = Math.max(this.shake, 0.4);
+      case 'boom':
+        if (ev.kind === 'fire') this.fireBlast(ev.x, ev.z, ev.r);
+        else if (ev.kind === 'frost') this.frostNova(ev.x, ev.z, ev.r);
+        else if (ev.kind === 'slam') {
+          this.ring(ev.x, ev.z, ev.r, 0xff5a3a, 0.5);
+          this.decal(ev.x, ev.z, ev.r * 0.9, 0x000000, 0.55, 2.5);
+          this.emitBig(ev.x, 0.4, ev.z, 14, 0x6a4a3a, 3, 0.9);
+          this.shake = Math.max(this.shake, 0.8);
+        } else {
+          this.burst(ev.x, 1, ev.z, ev.r * 1.4, 0xffc45a, 0.25);
+          this.emit(ev.x, 0.8, ev.z, 14, 0xffc45a, 6, 0.5);
+        }
         break;
-      }
       case 'skill':
-        if (run.heroId === 'knight' && ev.which === 1) this.ring(ev.x, ev.z, ev.r, 0xffe3a0, 0.5);
-        if (run.heroId === 'knight' && ev.which === 2) this.emit(ev.x, 1, ev.z, 20, 0xffe3a0, 5, 0.4);
+        if (run.heroId === 'knight' && ev.which === 1) this.startTornado(run, ev.r);
+        if (run.heroId === 'knight' && ev.which === 2) {
+          this.ring(ev.x, ev.z, 3, 0x9fd8ff, 0.35);
+          this.lightFlash(ev.x, ev.z, 0x9fd8ff, 40, 0.3);
+        }
         break;
       case 'spawn': {
         const e = run.enemies.find((x) => x.id === ev.id);
         if (e) {
-          this.emit(e.x, 0.3, e.z, e.type === 'boss' ? 60 : 14, 0x8a5bff, e.type === 'boss' ? 6 : 3, 0.8);
-          if (e.type === 'boss') this.shake = 0.8;
+          this.emit(e.x, 0.3, e.z, e.type === 'boss' ? 60 : 8, 0x8a5bff, e.type === 'boss' ? 6 : 3, 0.8);
+          if (e.type === 'boss') {
+            this.shake = 0.8;
+            this.lightFlash(e.x, e.z, 0x8a5bff, 90, 1);
+          }
         }
         break;
       }
+      case 'heal':
+        this.emit(run.hero.x, 1.2, run.hero.z, 16, 0x6bff8a, 3, 0.6);
+        break;
       case 'clear':
-        this.ring(run.hero.x, run.hero.z, 8, 0xffd36b, 0.8);
+        this.ring(run.hero.x, run.hero.z, 10, 0xffd36b, 0.8);
         break;
       default:
         break;
     }
   }
 
-  private slash(x: number, z: number, face: number, r: number, arc: number) {
-    const g = new THREE.RingGeometry(r * 0.55, r, 28, 1, -arc / 2 + Math.PI / 2, arc);
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xfff0c8, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
-    m.rotation.x = -Math.PI / 2;
-    m.rotation.z = face - Math.PI / 2;
-    m.position.set(x, 1.1, z);
-    this.scene.add(m);
-    this.slashes.push({ m, t: 0.18 });
+  // ── 효과 ──
+  private addFx(obj: THREE.Object3D, max: number, up: (k: number, dt: number) => void) {
+    this.scene.add(obj);
+    this.fx.push({ obj, t: 0, max, up });
+    up(0, 0);
   }
+  private stepFx(dt: number) {
+    for (const f of this.fx) {
+      f.t += dt;
+      f.up(Math.min(1, f.t / f.max), dt);
+    }
+    for (const f of this.fx.filter((x) => x.t >= x.max)) {
+      this.scene.remove(f.obj);
+      f.obj.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.geometry) m.geometry.dispose();
+      });
+    }
+    this.fx = this.fx.filter((x) => x.t < x.max);
+    for (const L of this.flashes) L.intensity = Math.max(0, L.intensity - dt * (L.userData.fade ?? 100));
+  }
+  private flatMat(tex: THREE.Texture, col: number) {
+    return new THREE.MeshBasicMaterial({ map: tex, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  }
+  /** 기본 공격 360도 베기 */
+  private swirl(x: number, z: number, r: number) {
+    const g = new THREE.Group();
+    const a = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.flatMat(this.swirlTex, 0xfff0c8));
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.flatMat(this.swirlTex, 0xffb85c));
+    a.rotation.x = b.rotation.x = -Math.PI / 2;
+    a.position.y = 1.0;
+    b.position.y = 0.5;
+    g.add(a, b);
+    g.position.set(x, 0, z);
+    const start = Math.random() * Math.PI * 2;
+    this.addFx(g, 0.24, (k) => {
+      a.rotation.z = start - k * Math.PI * 1.6;
+      b.rotation.z = start - k * Math.PI * 1.3 + 0.6;
+      a.scale.setScalar(r * (0.75 + 0.3 * k));
+      b.scale.setScalar(r * (0.6 + 0.4 * k));
+      (a.material as THREE.MeshBasicMaterial).opacity = 1 - k;
+      (b.material as THREE.MeshBasicMaterial).opacity = 0.7 * (1 - k);
+    });
+    for (let i = 0; i < 8; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      this.emit(x + Math.sin(ang) * r * 0.9, 1, z + Math.cos(ang) * r * 0.9, 1, 0xffe3a0, 2.5, 0.3);
+    }
+  }
+  /** 회전 베기: 영웅을 따라다니는 회오리 */
+  private startTornado(run: Run, r: number) {
+    if (this.tornado) this.scene.remove(this.tornado);
+    const g = new THREE.Group();
+    for (let i = 0; i < 4; i++) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.flatMat(this.swirlTex, i % 2 ? 0xffd36b : 0xfff0c8));
+      m.rotation.x = -Math.PI / 2;
+      m.position.y = 0.4 + i * 0.65;
+      m.scale.setScalar(r * (1 - i * 0.12));
+      (m.material as THREE.MeshBasicMaterial).opacity = 0.85 - i * 0.12;
+      g.add(m);
+    }
+    g.position.set(run.hero.x, 0, run.hero.z);
+    this.scene.add(g);
+    this.tornado = g;
+    this.ring(run.hero.x, run.hero.z, r, 0xffe3a0, 0.5);
+    this.lightFlash(run.hero.x, run.hero.z, 0xffd36b, 50, 1);
+  }
+  /** 화염 폭발 */
+  private fireBlast(x: number, z: number, r: number) {
+    const ball = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: 0xffa040, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.addFx(ball, 0.12, (k) => {
+      ball.position.set(x, 9 * (1 - k) + 0.5, z);
+      ball.scale.setScalar(2.2);
+    });
+    this.burst(x, 1.2, z, r * 2.6, 0xff8a2a, 0.45);
+    this.burst(x, 1.2, z, r * 1.4, 0xfff0c0, 0.2);
+    this.ring(x, z, r, 0xff7a2a, 0.45);
+    this.decal(x, z, r * 0.9, 0x000000, 0.6, 3);
+    this.emitBig(x, 0.5, z, 26, 0xff6a1a, 5, 0.7, 4);
+    this.emitBig(x, 1.0, z, 10, 0x3a2a22, 2, 1.2, 3);
+    this.emit(x, 0.6, z, 30, 0xffc45a, 9, 0.6);
+    this.lightFlash(x, z, 0xff8a2a, 140, 0.5);
+    this.shake = Math.max(this.shake, 0.45);
+  }
+  /** 서리 고리: 얼음 가시가 솟음 */
+  private frostNova(x: number, z: number, r: number) {
+    const g = new THREE.Group();
+    const geo = new THREE.ConeGeometry(0.35, 2.2, 5);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xbfeaff, emissive: 0x3a8ad8, emissiveIntensity: 0.8, roughness: 0.2, transparent: true });
+    const n = 16;
+    const spikes: THREE.Mesh[] = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.2;
+      const d = r * (0.55 + Math.random() * 0.35);
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(Math.sin(a) * d, 0, Math.cos(a) * d);
+      m.rotation.set((Math.random() - 0.5) * 0.5, 0, (Math.random() - 0.5) * 0.5);
+      spikes.push(m);
+      g.add(m);
+    }
+    g.position.set(x, 0, z);
+    this.addFx(g, 1.1, (k) => {
+      const up = k < 0.15 ? k / 0.15 : k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
+      for (const m of spikes) {
+        m.scale.set(1, Math.max(0.01, up), 1);
+        m.position.y = 1.1 * up - 0.1;
+      }
+      mat.opacity = Math.min(1, up * 1.2);
+    });
+    this.ring(x, z, r, 0x7fd8ff, 0.5);
+    this.decal(x, z, r, 0x2a7ad8, 0.45, 2.5, true);
+    this.emit(x, 1, z, 34, 0xcff4ff, 6, 0.8);
+    this.lightFlash(x, z, 0x7fd8ff, 90, 0.5);
+  }
+  /** 바닥 자국(그을음·서리) */
+  private decal(x: number, z: number, r: number, col: number, op: number, life: number, add = false) {
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 2),
+      new THREE.MeshBasicMaterial({ map: add ? this.glowTex : this.blobTex, color: add ? col : 0xffffff, transparent: true, depthWrite: false, opacity: op, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending }),
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.06, z);
+    m.scale.setScalar(r);
+    this.addFx(m, life, (k) => ((m.material as THREE.MeshBasicMaterial).opacity = op * (1 - k * k)));
+  }
+  /** 순간 번쩍(빛 구슬) */
+  private burst(x: number, y: number, z: number, size: number, col: number, life: number) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false }));
+    sp.position.set(x, y, z);
+    this.addFx(sp, life, (k) => {
+      sp.scale.setScalar(size * (0.5 + k));
+      sp.material.opacity = 1 - k;
+    });
+  }
+  private lightFlash(x: number, z: number, col: number, power: number, life: number) {
+    const L = this.flashes.reduce((a, b) => (a.intensity <= b.intensity ? a : b));
+    L.color.setHex(col);
+    L.position.set(x, 3, z);
+    L.intensity = power;
+    L.userData.fade = power / life;
+  }
+
   private ring(x: number, z: number, r: number, col: number, life: number) {
     const m = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 48), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
     m.rotation.x = -Math.PI / 2;
@@ -641,6 +894,15 @@ export class View {
       this.parts.push({ p: new THREE.Vector3(x, y, z), v: new THREE.Vector3(Math.cos(a) * s, Math.random() * speed * 0.8, Math.sin(a) * s), life: life * (0.6 + Math.random() * 0.4), max: life, c, g: -6 });
     }
   }
+  emitBig(x: number, y: number, z: number, n: number, col: number, speed: number, life: number, rise = 1.5) {
+    const c = new THREE.Color(col);
+    for (let i = 0; i < n; i++) {
+      if (this.bigParts.length > 250) this.bigParts.shift();
+      const a = Math.random() * Math.PI * 2;
+      const s = speed * (0.3 + Math.random() * 0.7);
+      this.bigParts.push({ p: new THREE.Vector3(x, y, z), v: new THREE.Vector3(Math.cos(a) * s, rise * (0.5 + Math.random()), Math.sin(a) * s), life: life * (0.6 + Math.random() * 0.4), max: life, c, g: 0 });
+    }
+  }
   private stepParticles(dt: number) {
     const pos = this.partGeo.getAttribute('position') as THREE.BufferAttribute;
     const col = this.partGeo.getAttribute('color') as THREE.BufferAttribute;
@@ -660,6 +922,23 @@ export class View {
     this.partGeo.setDrawRange(0, n);
     pos.needsUpdate = true;
     col.needsUpdate = true;
+    const bp = this.bigGeo.getAttribute('position') as THREE.BufferAttribute;
+    const bc = this.bigGeo.getAttribute('color') as THREE.BufferAttribute;
+    let m = 0;
+    for (const p of this.bigParts) {
+      p.life -= dt;
+      if (p.life <= 0) continue;
+      p.v.multiplyScalar(1 - dt * 3);
+      p.p.addScaledVector(p.v, dt);
+      const k = p.life / p.max;
+      bp.setXYZ(m, p.p.x, Math.max(0.1, p.p.y), p.p.z);
+      bc.setXYZ(m, p.c.r * k * 0.8, p.c.g * k * 0.8, p.c.b * k * 0.8);
+      m++;
+    }
+    this.bigParts = this.bigParts.filter((p) => p.life > 0);
+    this.bigGeo.setDrawRange(0, m);
+    bp.needsUpdate = true;
+    bc.needsUpdate = true;
   }
 
   /** 월드 좌표 → 화면 좌표(0~1) */
@@ -687,4 +966,44 @@ function seeded(s: number) {
     a = (a * 1664525 + 1013904223) >>> 0;
     return a / 4294967296;
   };
+}
+
+function swirlTexture() {
+  // 둥글게 휘감는 베기 자국(가운데는 비고, 한쪽으로 꼬리가 흐려짐)
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d')!;
+  const cx = 128;
+  for (let i = 0; i < 220; i++) {
+    const t = i / 220;
+    const a = t * Math.PI * 2;
+    const alpha = Math.pow(t, 1.6);
+    const w = 6 + 22 * t;
+    g.strokeStyle = `rgba(255,255,255,${alpha * 0.55})`;
+    g.lineWidth = w;
+    g.beginPath();
+    g.arc(cx, cx, 100 - w / 2 + 6, a, a + 0.05);
+    g.stroke();
+  }
+  const gr = g.createRadialGradient(cx, cx, 60, cx, cx, 128);
+  gr.addColorStop(0, 'rgba(255,255,255,0)');
+  gr.addColorStop(0.75, 'rgba(255,255,255,0.12)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+function blobTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d')!;
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(0,0,0,0.9)');
+  gr.addColorStop(0.6, 'rgba(0,0,0,0.5)');
+  gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
 }

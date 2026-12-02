@@ -1,5 +1,5 @@
 // 등불 원정대 — 규칙(화면 없음). 한 판 = 던전 5층. 화면(view.ts)은 이 상태를 읽어 그리기만 해요.
-import { BLESSINGS, ENEMIES, FLOORS, HEROES, REWARD, UPGRADES, wavesFor, type Blessing, type EnemyId, type HeroId } from './data';
+import { BLESSINGS, ENEMIES, FLOORS, HEROES, MAX_ALIVE, REWARD, UPGRADES, wavesFor, type Blessing, type EnemyId, type HeroId } from './data';
 
 export type Anim = 'idle' | 'run' | 'attack' | 'attack2' | 'cast' | 'dodge' | 'hit' | 'die' | 'spawn' | 'spin' | 'block' | 'cheer' | 'shoot';
 
@@ -56,6 +56,7 @@ export interface Orb {
   z: number;
   v: number;
   age: number;
+  heal?: boolean; // 빨간 회복 구슬
 }
 export interface Prop {
   x: number;
@@ -80,6 +81,7 @@ export type Ev =
   | { t: 'autoOff'; why: string }
   | { t: 'bonus'; v: number; why: string }
   | { t: 'hurt'; v: number }
+  | { t: 'heal'; v: number }
   | { t: 'fire'; id: number }
   | { t: 'won' }
   | { t: 'lost' };
@@ -102,6 +104,7 @@ export interface Input {
   dodge: boolean;
   s1: boolean;
   s2: boolean;
+  autoAtk?: boolean; // 자동 공격(적이 가까이 있을 때만 휘두름)
 }
 
 export interface Result {
@@ -137,7 +140,7 @@ const angDiff = (a: number, b: number) => {
 };
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
-export const ROOM = { hw: 10, hh: 14 }; // 방 반폭·반높이(월드 단위, 바닥 조각 4×4)
+export const ROOM = { hw: 22, hh: 30 }; // 방 반폭·반높이(월드 단위, 바닥 조각 4×4)
 
 export class Run {
   rnd: () => number;
@@ -196,7 +199,7 @@ export class Run {
     this.save = save;
     const h = HEROES[heroId];
     const hp = Math.round(h.hp * (1 + this.up('hp')));
-    this.hero = this.mk('hero', heroId, 0, ROOM.hh - 4, hp, 0.65);
+    this.hero = this.mk('hero', heroId, 0, ROOM.hh - 5, hp, 0.65);
     this.hero.state = 'chase';
     this.hero.face = Math.PI;
     this.enterFloor(1);
@@ -258,10 +261,11 @@ export class Run {
     this.waves = wavesFor(f, this.rnd);
     this.waveIdx = 0;
     this.waveDelay = 1.2;
+    this.pending = [];
     this.hitThisFloor = false;
     this.autoUsedFloor = this.auto;
     this.hero.x = 0;
-    this.hero.z = ROOM.hh - 4;
+    this.hero.z = ROOM.hh - 5;
     this.hero.face = Math.PI;
     this.buildProps();
     if (this.auto && !this.autoAllowed()) {
@@ -274,32 +278,52 @@ export class Run {
   private buildProps() {
     const P: Prop[] = [];
     const r = this.rnd;
-    // 기둥(부딪힘) — 층마다 다른 배치
-    const layouts = [
-      [[-5, -4], [5, -4], [-5, 5], [5, 5]],
-      [[-6, 0], [6, 0], [0, -7]],
-      [[-4, -6], [4, -6], [-4, 2], [4, 2]],
-      [[-6, -7], [6, -7], [0, 0], [-6, 6], [6, 6]],
-      [[-7, -8], [7, -8], [-7, 4], [7, 4]],
-    ];
-    const lay = this.floor === FLOORS ? layouts[4] : layouts[Math.floor(r() * 4)];
-    for (const [x, z] of lay) P.push({ x, z, r: 0.85, kind: this.floor === FLOORS ? 'pillar_decorated' : 'pillar', rot: 0, solid: true });
-    // 벽가 장식(안 부딪힘, 가장자리)
-    const deco = ['barrel_large', 'barrel_small_stack', 'box_stacked', 'crates_stacked', 'keg', 'trunk_large_A', 'table_medium_broken', 'rubble_half', 'sword_shield_broken', 'candle_triple'];
-    for (let i = 0; i < 9; i++) {
+    const hw = ROOM.hw;
+    const hh = ROOM.hh;
+    const free = (x: number, z: number, m: number) =>
+      !P.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + m) && Math.hypot(x, z - (hh - 5)) > 6 && Math.abs(x) < hw - 2 && Math.abs(z) < hh - 2;
+    if (this.floor === FLOORS) {
+      // 보스 방: 둥글게 선 기둥
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        P.push({ x: Math.sin(a) * 15, z: -4 + Math.cos(a) * 15, r: 0.85, kind: 'pillar_decorated', rot: 0, solid: true });
+      }
+    } else {
+      // 기둥 줄(복도 느낌) + 흩어진 기둥
+      const cols = 3 + Math.floor(r() * 2);
+      for (let i = 0; i < cols; i++) {
+        const z = -hh + 8 + (i * (hh * 2 - 18)) / (cols - 1);
+        for (const x of [-9, 9]) if (r() < 0.85) P.push({ x: x + (r() - 0.5) * 2, z, r: 0.85, kind: 'pillar', rot: 0, solid: true });
+      }
+      for (let i = 0; i < 40 && P.length < 18; i++) {
+        const x = (r() * 2 - 1) * (hw - 4);
+        const z = (r() * 2 - 1) * (hh - 6);
+        if (free(x, z, 5)) P.push({ x, z, r: 0.85, kind: 'pillar', rot: 0, solid: true });
+      }
+      // 방 안 짐 무더기(부딪힘)
+      const piles = ['barrel_large', 'crates_stacked', 'box_stacked', 'barrel_small_stack', 'keg', 'trunk_large_A', 'table_medium_broken'];
+      for (let i = 0; i < 60 && P.length < 30; i++) {
+        const x = (r() * 2 - 1) * (hw - 4);
+        const z = (r() * 2 - 1) * (hh - 6);
+        if (free(x, z, 4)) P.push({ x, z, r: 1.0, kind: piles[Math.floor(r() * piles.length)], rot: r() * Math.PI * 2, solid: true });
+      }
+    }
+    // 벽가 장식(가장자리)
+    const deco = ['barrel_large', 'barrel_small_stack', 'box_stacked', 'crates_stacked', 'keg', 'trunk_large_A', 'table_medium_broken', 'rubble_half', 'sword_shield_broken', 'candle_triple', 'shelf_small_candles'];
+    for (let i = 0; i < 26; i++) {
       const side = Math.floor(r() * 3);
       const k = deco[Math.floor(r() * deco.length)];
       let x = 0;
       let z = 0;
       if (side === 0) {
-        x = -ROOM.hw + 1.4;
-        z = -ROOM.hh + 3 + r() * (ROOM.hh * 2 - 8);
+        x = -hw + 1.4;
+        z = -hh + 3 + r() * (hh * 2 - 8);
       } else if (side === 1) {
-        x = ROOM.hw - 1.4;
-        z = -ROOM.hh + 3 + r() * (ROOM.hh * 2 - 8);
+        x = hw - 1.4;
+        z = -hh + 3 + r() * (hh * 2 - 8);
       } else {
-        x = (r() < 0.5 ? -1 : 1) * (3.5 + r() * 5);
-        z = -ROOM.hh + 1.5;
+        x = (r() < 0.5 ? -1 : 1) * (3.5 + r() * (hw - 5));
+        z = -hh + 1.5;
       }
       P.push({ x, z, r: 1.0, kind: k, rot: r() * Math.PI * 2, solid: true });
     }
@@ -422,28 +446,40 @@ export class Run {
       h.face = Math.atan2(mx, mz);
       h.moving = true;
     } else h.moving = false;
-    // 공격(가까운 적을 자동으로 향함)
-    if (inp.attack && this.atkT <= 0 && this.spinT <= 0) {
-      const tgt = this.nearest(h, this.def.melee ? this.def.range * this.reach() + 2.5 : this.def.range);
-      if (tgt) h.face = Math.atan2(tgt.x - h.x, tgt.z - h.z);
+    // 공격(버전 2: 360도. 기사는 주변 전체, 마법사는 가까운 적 3마리)
+    const reachR = this.def.melee ? this.def.range * this.reach() + 0.6 : this.def.range;
+    const want = inp.attack || (inp.autoAtk && !!this.nearest(h, reachR + 0.5));
+    if (want && this.atkT <= 0 && this.spinT <= 0) {
       this.atkT = this.rate();
       if (this.def.melee) {
+        const tgt = this.nearest(h, reachR + 1);
+        if (tgt && !h.moving) h.face = Math.atan2(tgt.x - h.x, tgt.z - h.z);
         this.play(h, h.animN % 2 ? 'attack' : 'attack2');
         const R = this.def.range * this.reach();
         for (const e of this.enemies) {
           if (e.state === 'dead') continue;
           const d = dist(e, h);
           if (d > R + e.r) continue;
-          const a = Math.atan2(e.x - h.x, e.z - h.z);
-          if (d > 1.2 && Math.abs(angDiff(a, h.face)) > this.def.arc / 2) continue;
+          if (this.def.arc < 6.2) {
+            const a = Math.atan2(e.x - h.x, e.z - h.z);
+            if (d > 1.2 && Math.abs(angDiff(a, h.face)) > this.def.arc / 2) continue;
+          }
           this.damage(e, this.atk(), true);
         }
         this.events.push({ t: 'swing', id: h.id });
       } else {
+        const tg = this.enemies
+          .filter((e) => e.state !== 'dead' && e.state !== 'spawn' && dist(e, h) < this.def.range)
+          .sort((a, b) => dist(a, h) - dist(b, h))
+          .slice(0, 3);
         this.play(h, 'shoot');
-        const dx = Math.sin(h.face);
-        const dz = Math.cos(h.face);
-        this.shots.push({ id: this.nid++, x: h.x + dx * 0.8, z: h.z + dz * 0.8, dx, dz, speed: 19, dmg: this.atk(), from: 'hero', life: this.def.range / 19, r: 0.45 * this.reach(), kind: 'bolt' });
+        const dirs = tg.length ? tg.map((e) => Math.atan2(e.x - h.x, e.z - h.z)) : [h.face];
+        if (tg.length && !h.moving) h.face = dirs[0];
+        for (const a of dirs) {
+          const dx = Math.sin(a);
+          const dz = Math.cos(a);
+          this.shots.push({ id: this.nid++, x: h.x + dx * 0.8, z: h.z + dz * 0.8, dx, dz, speed: 21, dmg: this.atk(), from: 'hero', life: this.def.range / 21, r: 0.45 * this.reach(), kind: 'bolt' });
+        }
         this.events.push({ t: 'fire', id: h.id });
       }
     } else if (!h.moving && this.atkT < -0.4 && this.spinT <= 0 && h.anim !== 'idle' && h.anim !== 'hit') this.play(h, 'idle');
@@ -580,6 +616,7 @@ export class Run {
     const boss = e.type === 'boss';
     const n = boss ? 10 : 1;
     for (let i = 0; i < n; i++) this.orbs.push({ id: this.nid++, x: e.x + (this.rnd() - 0.5) * (boss ? 4 : 0.6), z: e.z + (this.rnd() - 0.5) * (boss ? 4 : 0.6), v: def.shards / n, age: 0 });
+    if (!boss && this.rnd() < 0.06) this.orbs.push({ id: this.nid++, x: e.x, z: e.z, v: 0, age: 0, heal: true });
     this.events.push({ t: 'die', id: e.id, x: e.x, z: e.z, boss });
     if (this.bless.boom && !boss) {
       const R = 2.6;
@@ -662,10 +699,10 @@ export class Run {
           this.play(e, 'cheer');
           e.state = 'recover';
           e.t = 1.0;
-          const n = rage ? 4 : 3;
+          const n = rage ? 7 : 5;
           for (let i = 0; i < n; i++) {
             const a = (i / n) * Math.PI * 2 + this.rnd();
-            this.spawnEnemy(this.rnd() < 0.5 ? 'minion' : 'rogue', e.x + Math.sin(a) * 4, e.z + Math.cos(a) * 4);
+            this.spawnEnemy(this.rnd() < 0.5 ? 'minion' : this.rnd() < 0.5 ? 'rogue' : 'archer', e.x + Math.sin(a) * 4, e.z + Math.cos(a) * 4);
           }
           continue;
         }
@@ -843,6 +880,11 @@ export class Run {
       }
       if (d < 0.7 && o.age > 0.6) {
         o.age = -99;
+        if (o.heal) {
+          h.hp = Math.min(h.maxHp, h.hp + h.maxHp * 0.1);
+          this.events.push({ t: 'heal', v: Math.round(h.maxHp * 0.1) });
+          continue;
+        }
         const v = o.v * this.shardMul();
         if (this.auto) this.autoShards += v * REWARD.autoRate;
         else this.manual += v;
@@ -858,13 +900,16 @@ export class Run {
     let px = x ?? 0;
     let pz = z ?? 0;
     if (x === undefined) {
-      for (let i = 0; i < 20; i++) {
-        px = (this.rnd() * 2 - 1) * (ROOM.hw - 3);
-        pz = -ROOM.hh + 3 + this.rnd() * (ROOM.hh * 2 - 8);
+      // 큰 맵: 영웅 주변 8~14칸 둘레(화면 가장자리 밖)에서 나타남
+      for (let i = 0; i < 30; i++) {
+        const a = this.rnd() * Math.PI * 2;
+        const d = 8 + this.rnd() * 6;
+        px = Math.max(-ROOM.hw + 2, Math.min(ROOM.hw - 2, h.x + Math.sin(a) * d));
+        pz = Math.max(-ROOM.hh + 2.5, Math.min(ROOM.hh - 2, h.z + Math.cos(a) * d));
         if (Math.hypot(px - h.x, pz - h.z) > 7 && !this.props.some((p) => Math.hypot(px - p.x, pz - p.z) < p.r + 1.2)) break;
       }
     }
-    const hp = Math.round(def.hp * (1 + 0.28 * (this.floor - 1)));
+    const hp = Math.round(def.hp * (1 + 0.22 * (this.floor - 1)));
     const e = this.mk('enemy', type, px, pz, hp, def.r);
     this.moveEnt(e, 0, 0);
     e.t = type === 'boss' ? 2.2 : 1.0;
@@ -874,15 +919,29 @@ export class Run {
     this.events.push({ t: 'spawn', id: e.id });
   }
 
+  private pending: EnemyId[] = [];
+  private trickle = 0;
   private stepWaves(dt: number) {
     const alive = this.enemies.filter((e) => e.state !== 'dead').length;
+    // 대기 중인 적을 조금씩 내보냄(한꺼번에 너무 많지 않게)
+    if (this.pending.length) {
+      this.trickle -= dt;
+      if (this.trickle <= 0 && alive < MAX_ALIVE) {
+        this.trickle = 0.18;
+        this.spawnEnemy(this.pending.shift()!);
+      }
+      return;
+    }
     if (this.waveIdx < this.waves.length) {
-      if (alive <= (this.waveIdx === 0 ? 0 : 1)) {
+      const prev = this.waveIdx ? this.waves[this.waveIdx - 1].length : 0;
+      if (alive <= Math.max(1, Math.floor(prev * 0.25))) {
         this.waveDelay -= dt;
         if (this.waveDelay <= 0) {
           const w = this.waves[this.waveIdx++];
-          if (w[0] === 'boss') this.spawnEnemy('boss', 0, -ROOM.hh + 7);
-          else for (const t of w) this.spawnEnemy(t);
+          if (w[0] === 'boss') {
+            const h = this.hero;
+            this.spawnEnemy('boss', Math.max(-ROOM.hw + 4, Math.min(ROOM.hw - 4, h.x)), Math.max(-ROOM.hh + 5, h.z - 12));
+          } else this.pending.push(...w);
           this.waveDelay = 1.0;
         }
       }
