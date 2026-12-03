@@ -31,13 +31,13 @@ function storeSet(k: string, v: string) { try { localStorage.setItem(k, v); } ca
 let g: Game; let view: View; const H = 0;
 let sel: { kind: 'unit' | 'city'; id: number } | null = null; let reach: Reach | null = null; let targets: number[] = [];
 let strikeCity: number | null = null; let playing = false; const skipped = new Set<number>();
-const pref = (() => { try { return JSON.parse(storeGet(PREF_KEY) || '{}'); } catch { return {}; } })() as { fast?: boolean };
+const pref = (() => { try { return JSON.parse(storeGet(PREF_KEY) || '{}'); } catch { return {}; } })() as { fast?: boolean; freeMoves?: boolean };
 
 async function boot() {
   const app = $('app');
   app.innerHTML = `<canvas id="c"></canvas>
   <div id="hud"></div><div id="research"></div>
-  <div id="side"><button class="btn" id="b-tech" title="기술">🔬</button><button class="btn" id="b-dip" title="외교">🤝</button><button class="btn" id="b-menu" title="메뉴">☰</button></div>
+  <div id="side"><button class="btn" id="b-tech" title="기술">🔬</button><button class="btn" id="b-dip" title="외교">🤝</button><button class="btn" id="b-menu" title="메뉴">☰</button><button class="btn" id="b-test" title="시험 도구">🧪</button></div>
   <div id="toasts"></div>
   <div id="bottom"><div id="panel"></div><button class="btn gold" id="endturn">턴 끝내기</button></div>
   <div class="busy-ind" id="busy">상대 나라 차례…</div>
@@ -48,7 +48,7 @@ async function boot() {
   catch (e) { $('load').innerHTML = `<div>모델을 불러오지 못했습니다.<br>새로고침 해 주세요.</div><small style="color:#a9bccd">${esc(String(e))}</small>`; return; }
   $('load').remove();
   view.onTap = onTap;
-  $('b-tech').onclick = () => openTech(); $('b-dip').onclick = () => openDip(); $('b-menu').onclick = () => openMenu();
+  $('b-tech').onclick = () => openTech(); $('b-dip').onclick = () => openDip(); $('b-menu').onclick = () => openMenu(); $('b-test').onclick = () => openTest();
   $('endturn').onclick = () => onEndTurnButton(); $('research').onclick = () => openTech();
   const qs = new URLSearchParams(location.search);
   if (qs.get('auto')) { startNew({ nation: qs.get('nation') || 'korea', size: (qs.get('size') as MapSize) || 'small', diff: 'normal', seed: Number(qs.get('seed') || 7) }); return; }
@@ -193,7 +193,7 @@ function noteEvent(ev: Ev) {
   }
 }
 async function afterAction(keepUnit?: number) {
-  await drain(); refresh(); save_();
+  await drain(); applyFreeMoves(); refresh(); save_();
   if (g.winner) { showEnd(); return; }
   const u = keepUnit !== undefined ? unitById(g, keepUnit) : undefined;
   if (u && u.owner === H && (u.moves > 0 && !u.acted) ) selectUnit(u);
@@ -206,7 +206,7 @@ async function doEndTurn() {
   await new Promise(r => setTimeout(r, 30));
   endTurn(g); skipped.clear();
   await drain();
-  refresh(); save_();
+  applyFreeMoves(); refresh(); save_();
   if (g.winner || !g.players[H].alive) { showEnd(); return; }
   toast(`턴 ${g.turn} · ${yearOf(g.turn)}`);
   autoSelect();
@@ -350,6 +350,78 @@ function openMenu() {
     ($('m-save') as HTMLElement).onclick = () => { save_(); toast('저장했습니다', 'good'); closeModal(); };
     ($('m-new') as HTMLElement).onclick = () => { closeModal(); showStart(); };
   });
+}
+// ---------- 시험 도구(대장 요청 12/03): 자원·기술·이동 넉넉히, 턴 건너뛰기 ----------
+function applyFreeMoves() {
+  if (!pref.freeMoves || !g) return;
+  for (const u of g.units) if (u.owner === H) { u.moves = 30; u.acted = false; u.cd = 0; }
+}
+function openTest() {
+  const p = g.players[H];
+  modal(`<h2>🧪 시험 도구</h2><div style="font-size:12px;color:#a9bccd;margin-bottom:8px">시험용입니다. 본 게임에서는 뺍니다.</div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+    <button class="btn gold" id="t-gold">💰 금 +5,000 (지금 ${Math.floor(p.gold)})</button>
+    <button class="btn gold" id="t-prod">⚒ 모든 우리 도시: 만드는 것 바로 완성 + 인구 +3</button>
+    <button class="btn blue" id="t-sci">🔬 기술 포인트 +2,000 (연구 중인 것부터 바로 끝남)</button>
+    <button class="btn blue" id="t-sciall">🔬 지금 시대 기술 모두 끝내기</button>
+    <button class="btn ${pref.freeMoves ? 'gold' : ''}" id="t-move">👣 넉넉한 이동·행동: ${pref.freeMoves ? '켜짐 (이동 30, 공격·스킬 계속 가능)' : '꺼짐'}</button>
+    <button class="btn" id="t-map">🗺 지도 모두 보기</button>
+    <div style="font-size:13px;color:#ffd54a;margin-top:6px">⏩ 턴 건너뛰기 (상대 나라 발전 보기 · 우리 나라는 쉬며 연구만 자동)</div>
+    <div class="seg" style="margin:0">${[10, 50, 100, 150, 200].map(n => `<button class="btn" data-skip="${n}">${n}턴</button>`).join('')}</div>
+    <button class="btn" id="t-stat">📊 나라별 발전 상태 보기</button></div>`, () => {
+    ($('t-gold') as HTMLElement).onclick = () => { p.gold += 5000; afterTest('금 +5,000'); };
+    ($('t-prod') as HTMLElement).onclick = () => {
+      let n = 0;
+      for (const c of g.cities.filter(c => c.owner === H)) { c.pop += 3; c.food = 0; if (c.build && c.build !== 'spaceship') { const cost = buyCost(g, c, c.build); p.gold += cost; if (buy(g, c, c.build)) n++; else p.gold -= cost; } else if (c.build === 'spaceship') c.prodStore = buildCost(g, c, 'spaceship'); }
+      afterTest(`도시 ${n}곳 완성 · 인구 +3`);
+    };
+    ($('t-sci') as HTMLElement).onclick = () => { p.sci += 2000; finishResearch(); afterTest('기술 포인트 +2,000'); };
+    ($('t-sciall') as HTMLElement).onclick = () => {
+      const era = Math.min(...TECHS.filter(t => !p.techs.includes(t.id)).map(t => t.era));
+      if (!isFinite(era)) { toast('모든 기술을 끝냈습니다'); return; }
+      for (const t of TECHS) if (t.era <= era && !p.techs.includes(t.id)) p.techs.push(t.id);
+      if (p.research && p.techs.includes(p.research)) p.research = null; if (p.goal && p.techs.includes(p.goal)) p.goal = null;
+      afterTest(`${ERAS[era]} 시대 기술 모두 완료`);
+    };
+    ($('t-move') as HTMLElement).onclick = () => { pref.freeMoves = !pref.freeMoves; storeSet(PREF_KEY, JSON.stringify(pref)); applyFreeMoves(); refresh(); openTest(); };
+    ($('t-map') as HTMLElement).onclick = () => { p.seen = g.tiles.map(t => t.i); afterTest('지도를 모두 밝혔습니다'); };
+    document.querySelectorAll<HTMLElement>('[data-skip]').forEach(b => b.onclick = () => skipTurns(Number(b.dataset.skip)));
+    ($('t-stat') as HTMLElement).onclick = () => openStats();
+  });
+}
+function finishResearch() {
+  const p = g.players[H];
+  for (let guard = 0; guard < 40; guard++) {
+    if (!p.research) { const av = availableTechs(p); if (!av.length) break; av.sort((a, b) => techCost(a.id) - techCost(b.id)); p.research = av[0].id; }
+    const cost = techCost(p.research); if (p.sci < cost) break;
+    p.sci -= cost; p.techs.push(p.research); toast(`🔬 ${TECH[p.research].name} 완료`, 'tech');
+    if (p.goal === p.research) p.goal = null; p.research = p.goal ? techPath(p, p.goal)[0] : null;
+  }
+}
+function afterTest(msg: string) { closeModal(); g.events = []; view.sync(g); refresh(); save_(); toast('🧪 ' + msg, 'good'); if (sel && sel.kind === 'unit') { const u = unitById(g, sel.id); if (u) selectUnit(u); } }
+async function skipTurns(n: number) {
+  if (playing) return; closeModal(); clearSel(); playing = true; const bi = $('busy'); bi.classList.add('on');
+  const p = g.players[H]; const start = g.turn;
+  for (let k = 0; k < n; k++) {
+    if (!p.research) { const av = availableTechs(p); if (av.length) { av.sort((a, b) => techCost(a.id) - techCost(b.id)); p.research = av[0].id; } }
+    endTurn(g); g.events = [];
+    if (g.winner || !p.alive) break;
+    if (k % 5 === 4) { bi.textContent = `턴 건너뛰는 중… ${k + 1}/${n}`; await new Promise(r => setTimeout(r, 0)); }
+  }
+  view.sync(g); playing = false; bi.classList.remove('on'); applyFreeMoves(); refresh(); save_();
+  toast(`⏩ ${g.turn - start}턴 건너뜀 · 지금 ${g.turn}턴 ${yearOf(g.turn)}`, 'good', 4000);
+  if (g.winner || !p.alive) { showEnd(); return; }
+  openStats();
+}
+function openStats() {
+  const rows = [...g.players].sort((a, b) => score(g, b) - score(g, a)).map(o => {
+    const n = NATION[o.nation]; const cs = g.cities.filter(c => c.owner === o.id); const era = Math.max(0, ...o.techs.map(t => TECH[t].era));
+    const units = g.units.filter(u => u.owner === o.id && !defOf(u).civil); const best = units.reduce((b, u) => (defOf(u).cs > (b ? defOf(b).cs : 0) ? u : b), undefined as Unit | undefined);
+    return `<tr><td><span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${n.css}"></span> ${n.name}${o.id === H ? ' (나)' : ''}${o.alive ? '' : ' ☠'}</td><td>${ERAS[era]}</td><td>${o.techs.length}</td><td>${cs.length}</td><td>${cs.reduce((s, c) => s + c.pop, 0)}</td><td>${units.length}${best ? '<br><small>' + defOf(best).name + '</small>' : ''}</td><td>${Math.round(power(g, o.id))}</td><td>${score(g, o)}</td><td>${o.war.map(w => NATION[g.players[w].nation].name).join(', ') || '-'}</td></tr>`;
+  }).join('');
+  modal(`<h2>📊 나라별 발전 상태 · ${g.turn}턴</h2><div style="overflow-x:auto;touch-action:pan-x pan-y"><table style="width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap">
+    <tr style="color:#ffd54a;text-align:left"><th>나라</th><th>시대</th><th>기술</th><th>도시</th><th>인구</th><th>군대</th><th>군사력</th><th>점수</th><th>전쟁 상대</th></tr>${rows}</table></div>
+    <style>#modal td,#modal th{padding:6px 5px;border-bottom:1px solid #2a3a4c;vertical-align:top}</style>`);
 }
 function openHelp() {
   modal(`<h2>게임 방법</h2><div class="help">
