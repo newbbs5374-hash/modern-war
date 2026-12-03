@@ -10,7 +10,7 @@ import { cityById, unitById, visibleSet, type Ev, type Game } from './logic';
 export const R = 2.2;
 const SQ3 = Math.sqrt(3);
 const BASE = import.meta.env.BASE_URL + 'civ/m/';
-const FILES = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'b1', 'c1', 'c2', 'c4', 'c5', 'c6', 'c7', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'e1', 'e2', 'e3', 'e4', 'e5',
+const FILES = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'b1', 'c1', 'c2', 'c4', 'c5', 'c6', 'c7', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'e1', 'e2', 'e3', 'e4', 'e5', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'g7', 'c3', 'c4t',
   'anim-thrust', 'anim-sit', 'anim-dying_back', 'anim-hit2', 'anim-horse_idle', 'anim-horse_walk', 'anim-horse_canter'];
 
 const TY = { grass: 0, plains: 0, desert: 0, tundra: 0, hill: 0.35, forest: 0.05, mountain: 0.45, coast: -0.3, ocean: -0.34 };
@@ -56,7 +56,9 @@ class ViewImpl {
     const keep = (c, set) => { c.tracks = c.tracks.filter(t => set.has(t.name.slice(0, t.name.lastIndexOf('.')))); return c; };
     const hn = names('a1'), bn = names('b1');
     for (const k of ['a4', 'a3', 'a6', 'a1', 'anim-thrust', 'anim-sit', 'anim-dying_back', 'anim-hit2']) for (const c of this.G[k].animations) if (!this.CLIPS[c.name]) this.CLIPS[c.name] = keep(strip(c, /Hips\.position$/), hn);
-    for (const k of ['anim-horse_idle', 'anim-horse_walk', 'anim-horse_canter']) for (const c of this.G[k].animations) this.HCLIPS[c.name] = keep(strip(c, /(root|hips)\.position$/), bn);
+    // 따로 받은 동작 파일(anim-*)은 위치 단위가 모델과 달라 엉덩이 위치값을 뺌
+    for (const n of ['thrust', 'sit', 'dying_back', 'hit2']) if (this.CLIPS[n]) this.CLIPS[n].tracks = this.CLIPS[n].tracks.filter(t => !/\.position$/.test(t.name));
+    for (const k of ['anim-horse_idle', 'anim-horse_walk', 'anim-horse_canter']) for (const c of this.G[k].animations) { const cc = keep(c.clone(), bn); cc.tracks = cc.tracks.filter(t => !/\.position$/.test(t.name)); this.HCLIPS[c.name] = cc; } // 말 동작의 위치값은 단위가 달라 빼고 회전만 씀
     // 투석기 몸통·미사일 차량 크기 정보
     this.tex = { fire: radialTex('rgba(255,240,200,1)', 'rgba(255,120,20,0)'), smoke: radialTex('rgba(120,115,110,.9)', 'rgba(90,90,90,0)'), dust: radialTex('rgba(190,170,130,.8)', 'rgba(160,140,100,0)'), flash: radialTex('rgba(255,255,255,1)', 'rgba(255,220,150,0)') };
   }
@@ -262,24 +264,36 @@ class ViewImpl {
     m.customProgramCacheKey = () => 'team' + color; this.matCache.set(id, m); return m;
   }
   tint(obj, color) { obj.traverse(o => { if (o.isMesh) { o.castShadow = true; o.material = this.teamMat(o.material, color); } }); }
-  makeSoldier(model, color, weapon, i, slots) {
+  makeSoldier(model, color, weapon, i, slots, type) {
     const m = SkeletonUtils.clone(this.G[model].scene); normalize(m, 1.25, 'y'); this.tint(m, color);
     m.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
-    if (weapon) attachWeapon(m, weapon);
+    if (weapon) attachWeapon(m, weapon, this.G); if (type === 'swordsman' || type === 'knight') attachShield(m, this.G);
     const holder = new THREE.Group(); holder.add(m);
     const sl = slots[i] || [0, 0]; holder.position.set(sl[0], 0, sl[1]);
     const s = { holder, model: m, mixer: new THREE.AnimationMixer(m), alive: true, slot: sl, action: null };
     this.play(s, 'Idle_9', { loop: true, t: Math.random() * 2 });
     return s;
   }
-  makeRider(color, weapon, i, slots) {
+  makeRider(color, weapon, i, slots, shield = false) {
     const holder = new THREE.Group(); const sl = slots[i]; holder.position.set(sl[0], 0, sl[1]);
     const horse = SkeletonUtils.clone(this.G.b1.scene); normalize(horse, 2.1); horse.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); holder.add(horse);
-    const rider = SkeletonUtils.clone(this.G.a5.scene); normalize(rider, 1.2, 'y'); this.tint(rider, color); rider.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
-    if (weapon) attachWeapon(rider, weapon);
-    rider.position.set(0, 0.55, -0.05); holder.add(rider);
+    const rider = SkeletonUtils.clone(this.G.a5.scene); normalize(rider, 1.3, 'y'); this.tint(rider, color); rider.traverse(o => { if (o.isMesh) o.frustumCulled = false; });
+    if (weapon) attachWeapon(rider, weapon, this.G); if (shield) attachShield(rider, this.G);
+    holder.add(rider);
     const s = { holder, model: rider, horse, mixer: new THREE.AnimationMixer(rider), hmixer: new THREE.AnimationMixer(horse), alive: true, slot: sl, action: null, haction: null, mounted: true };
-    this.play(s, 'sit', { loop: true }); this.playHorse(s, 'horse_idle', { loop: true, t: Math.random() });
+    this.play(s, 'sit', { loop: true, fade: 0 }); this.playHorse(s, 'horse_idle');
+    if (!this._rideFit) {
+      // 서 있는 말의 실제 뼈 위치로 크기·안장 높이를 잼(한 번만)
+      s.hmixer.update(0.01); s.mixer.update(0.5); holder.updateMatrixWorld(true);
+      const inv = new THREE.Matrix4().copy(holder.matrixWorld).invert(); const p = new THREE.Vector3();
+      let top = 0, spine = null, hipsY = 0;
+      horse.traverse(o => { if (o.isBone) { o.getWorldPosition(p); p.applyMatrix4(inv); top = Math.max(top, p.y); if (/spine_0?[23]$/i.test(o.name) && (!spine || p.y > spine.y)) spine = p.clone(); } });
+      rider.traverse(o => { if (o.isBone && /Hips$/.test(o.name)) { o.getWorldPosition(p); p.applyMatrix4(inv); hipsY = p.y; } });
+      const f = top > 0 ? 1.75 / top : 1; if (!spine) spine = new THREE.Vector3(0, top * 0.6, 0);
+      this._rideFit = { f, saddle: spine.multiplyScalar(f), hipsY };
+    }
+    const fit = this._rideFit; horse.scale.multiplyScalar(fit.f); horse.position.multiplyScalar(fit.f);
+    rider.position.set(fit.saddle.x, fit.saddle.y - fit.hipsY + 0.08, fit.saddle.z);
     return s;
   }
   makeUnit(id, type, owner, tile, hp) {
@@ -287,9 +301,9 @@ class ViewImpl {
     const root = new THREE.Group(); this.scene.add(root);
     const v = { id, type, owner, tile, hp, d, root, soldiers: [], color, face: owner === this.human ? 0 : Math.PI };
     const inf = { settler: ['a5', null, 2], warrior: ['a1', 'club', 3], archer: ['a3', 'bow', 3], spearman: ['a2', 'spear', 3], swordsman: ['a4', 'sword', 3], crossbow: ['a3', 'bow', 3], musket: ['a6', 'rifle', 3], infantry: ['a6', 'rifle', 3], mg: ['a6', 'rifle', 3], future: ['a6', 'rifle', 3] }[type];
-    if (inf) { const slots = inf[2] === 3 ? SLOTS3 : SLOTS2; for (let k = 0; k < inf[2]; k++) v.soldiers.push(this.makeSoldier(inf[0], color, inf[1], k, slots)); v.soldiers.forEach(s => root.add(s.holder)); if (type === 'future') v.soldiers.forEach(s => s.holder.scale.setScalar(1.1)); }
-    else if (d.anim === 'mounted') { for (let k = 0; k < 2; k++) { const s = this.makeRider(color, type === 'knight' ? 'sword' : 'spear', k, [[-0.6, 0], [0.6, -0.2]]); v.soldiers.push(s); root.add(s.holder); } }
-    else if (d.anim === 'tank') { const t = this.splitTank(); this.tint(t, color); if (type === 'railtank') { t.scale.setScalar(1.12); } v.tank = t; root.add(t); }
+    if (inf) { const slots = inf[2] === 3 ? SLOTS3 : SLOTS2; for (let k = 0; k < inf[2]; k++) v.soldiers.push(this.makeSoldier(inf[0], color, inf[1], k, slots, type)); v.soldiers.forEach(s => root.add(s.holder)); if (type === 'future') v.soldiers.forEach(s => s.holder.scale.setScalar(1.1)); }
+    else if (d.anim === 'mounted') { for (let k = 0; k < 2; k++) { const s = this.makeRider(color, type === 'knight' ? 'sword' : 'spear', k, [[-0.6, 0], [0.6, -0.2]], type === 'knight'); v.soldiers.push(s); root.add(s.holder); } }
+    else if (d.anim === 'tank') { const t = type === 'railtank' ? this.railTank() : this.splitTank(); this.tint(t, color); v.tank = t; root.add(t); }
     else if (d.anim === 'missile') { const t = this.modelClone('c5', 2.9); t.rotation.y = Math.PI / 2; this.tint(t, color); v.truck = t; root.add(t); }
     else if (d.anim === 'siege') { v.cat = this.makeCatapult(color); root.add(v.cat); }
     else if (d.anim === 'naval') { const s = this.modelClone('c7', 3.2); s.rotation.y = Math.PI / 2; this.tint(s, color); v.ship = s; root.add(s); }
@@ -317,6 +331,17 @@ class ViewImpl {
     hull.add(hm); turret.add(tm); turret.position.set(pivot.x, 0, pivot.z); hull.add(turret); root.add(hull);
     root.userData = { hull, turret, muzzleZ, muzzleY }; return root;
   }
+  // 레일건 전차: Meshy 몸통(C3) + 포탑(C4)
+  railTank() {
+    const root = new THREE.Group(); const hull = new THREE.Group(); const turret = new THREE.Group();
+    const h = this.modelClone('c3', 3.0); h.updateMatrixWorld(true); let hb = new THREE.Box3().setFromObject(h); const hs = hb.getSize(new THREE.Vector3());
+    const hw = new THREE.Group(); hw.add(h); if (hs.x > hs.z) hw.rotation.y = Math.PI / 2; hull.add(hw); hw.updateMatrixWorld(true); hb = new THREE.Box3().setFromObject(hw);
+    const t = this.modelClone('c4t', 2.3); const tw = new THREE.Group(); tw.add(t); tw.rotation.y = Math.PI / 2; turret.add(tw); tw.updateMatrixWorld(true); const tb = new THREE.Box3().setFromObject(tw);
+    const tc = tb.getCenter(new THREE.Vector3()); tw.position.set(-tc.x, 0, -(tb.min.z + (tb.max.z - tb.min.z) * 0.3));
+    turret.position.set(0, hb.max.y * 0.78, 0); hull.add(turret); root.add(hull);
+    root.userData = { hull, turret, muzzleZ: tb.max.z - (tb.min.z + (tb.max.z - tb.min.z) * 0.3), muzzleY: (tb.max.y - tb.min.y) * 0.5 };
+    return root;
+  }
   drawBanner(v) {
     const key = [v.hp, v.lv, v.fort, v.owner].join('|'); if (v.bkey === key) return; v.bkey = key;
     const cv = v.banner.material.map.image; cv.width = 128; cv.height = 132; const x = cv.getContext('2d'); x.clearRect(0, 0, 128, 132);
@@ -341,7 +366,10 @@ class ViewImpl {
     if (s.action && s.action !== a) a.crossFadeFrom(s.action, fade, false); a.play(); s.action = a; return clip.duration;
   }
   playHorse(s, name, { loop = true, t = 0, speed = 1 } = {}) {
-    if (!s.hmixer) return; const clip = this.HCLIPS[name]; if (!clip) return;
+    if (!s.hmixer) return;
+    // horse_idle은 누워 쉬는 동작이라, 서 있는 자세는 걷기 첫 장면을 멈춰서 씀
+    if (name === 'horse_idle') { name = 'horse_walk'; t = 0; speed = 0; }
+    const clip = this.HCLIPS[name]; if (!clip) return;
     const a = s.hmixer.clipAction(clip); a.reset(); a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.timeScale = speed; a.time = t;
     if (s.haction && s.haction !== a) a.crossFadeFrom(s.haction, 0.2, false); a.play(); s.haction = a;
   }
@@ -354,7 +382,7 @@ class ViewImpl {
 
   // ---------- 카메라·입력 ----------
   resize() { const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
-  lookAt(tile, instant = false, dist) { const p = this.hexPos(tile); const goal = { target: new THREE.Vector3(p.x, 0, p.z), dist: dist ?? this.cam.dist }; if (instant) { this.cam.target.copy(goal.target); this.camFocus = null; } else { this.camFocus = goal; this.releaseLater(); } }
+  lookAt(tile, instant = false, dist) { const p = this.hexPos(tile); const goal = { target: new THREE.Vector3(p.x, 0, p.z), dist: dist ?? this.cam.dist }; if (instant) { this.cam.target.copy(goal.target); this.cam.dist = goal.dist; this.camFocus = null; } else { this.camFocus = goal; this.releaseLater(); } }
   releaseLater() { clearTimeout(this._rel); this._rel = setTimeout(() => { if (!this.busy) this.camFocus = null; }, 900); }
   // 세로 화면에서도 두 유닛이 다 보이게 거리 계산
   focusPair(a, b, dist) {
@@ -535,7 +563,7 @@ class ViewImpl {
   }
   flyArrow(from, to) {
     if (!this.arrowGeo) { this.arrowGeo = new THREE.CylinderGeometry(0.015, 0.015, 0.7, 4).rotateX(Math.PI / 2); this.arrowMat = new THREE.MeshStandardMaterial({ color: 0x5a4030 }); }
-    const m = new THREE.Mesh(this.arrowGeo, this.arrowMat); this.scene.add(m); const h = 2.5 + from.distanceTo(to) * 0.12; const prev = from.clone();
+    let m; if (this.G.g7) { m = new THREE.Group(); const a = this.modelClone('g7', 0.8); a.rotation.y = Math.PI / 2; a.traverse(o => { if (o.isMesh) o.castShadow = false; }); m.add(a); } else m = new THREE.Mesh(this.arrowGeo, this.arrowMat); this.scene.add(m); const h = 2.5 + from.distanceTo(to) * 0.12; const prev = from.clone();
     return this.tween(0.9, k => { const p = from.clone().lerp(to, k); p.y += Math.sin(k * Math.PI) * h; m.position.copy(p); m.lookAt(p.clone().add(p.clone().sub(prev))); prev.copy(p); }).then(() => { this.puff('dust', to, { size: 0.5, life: 0.4 }); this.wait(1.2).then(() => this.scene.remove(m)); });
   }
   async rifleFx(A, pa, pd, hitD) {
@@ -673,10 +701,40 @@ function weapon(kind) {
   if (kind === 'rifle') { add(new THREE.BoxGeometry(0.05, 0.75, 0.08), wMat.dark, 0, 0.25, 0); add(new THREE.BoxGeometry(0.04, 0.14, 0.12), wMat.dark, 0, 0.02, 0.06); }
   return g;
 }
-function attachWeapon(model, kind) {
+// Meshy 무기(G1~G6): 긴 쪽을 +Y로 세우고 손잡이를 원점에. [파일, 길이, 끝 방향(-1: 끝이 -X), 손잡이 위치(아래에서 비율)]
+const WSPEC = { sword: ['g1', 0.9, -1, 0.1], spear: ['g2', 1.95, -1, 0.35], club: ['g5', 0.62, 1, 0.1], rifle: ['g6', 0.85, -1, 0.3], bow: ['g3', 1.05, -1, 0.5] };
+const wCache = {};
+function meshWeapon(kind, G) {
+  const sp = WSPEC[kind]; if (!sp || !G || !G[sp[0]]) return null;
+  const src = G[sp[0]].scene.clone(true); normalize(src, sp[1]);
+  const inner = new THREE.Group(); inner.add(src); inner.rotation.z = sp[2] < 0 ? -Math.PI / 2 : Math.PI / 2;
+  const mid = new THREE.Group(); mid.add(inner); mid.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(mid); const c = b.getCenter(new THREE.Vector3());
+  inner.position.set(-c.x, -(b.min.y + (b.max.y - b.min.y) * sp[3]), -c.z);
+  src.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  return mid;
+}
+function attachWeapon(model, kind, G) {
   const handName = kind === 'bow' ? 'LeftHand' : 'RightHand'; let hand; model.traverse(o => { if (o.isBone && o.name.endsWith(handName)) hand = o; }); if (!hand) return;
-  const w = weapon(kind); hand.add(w); model.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws); const ms = new THREE.Vector3(); model.getWorldScale(ms);
-  void ms; const k = 1 / ws.x; w.scale.setScalar(k); w.position.set(0, 0.08 * k, 0); if (kind !== 'bow') w.rotation.set(Math.PI / 2, 0, 0);
+  const w = meshWeapon(kind, G) || weapon(kind); hand.add(w); model.updateMatrixWorld(true); const ws = new THREE.Vector3(); hand.getWorldScale(ws);
+  const k = 1 / ws.x; w.scale.setScalar(k); w.position.set(0, 0.08 * k, 0);
+  if (kind !== 'bow') {
+    // 뼈대 기본 자세(A자)에서 무기가 몸 앞(+Z)을 향하게: 손 기준 회전을 세계 기준으로 계산
+    const want = new THREE.Quaternion(); model.getWorldQuaternion(want); want.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), kind === 'rifle' ? Math.PI / 2 : Math.PI / 2.6));
+    const hq = new THREE.Quaternion(); hand.getWorldQuaternion(hq); w.quaternion.copy(hq.invert().multiply(want));
+  }
+}
+// 방패(G4): 왼팔 바깥쪽, 앞을 바라보게
+function attachShield(model, G) {
+  if (!G || !G.g4) return; let arm; model.traverse(o => { if (o.isBone && o.name.endsWith('LeftForeArm')) arm = o; }); if (!arm) return;
+  const s = G.g4.scene.clone(true); normalize(s, 0.55); const c = new THREE.Box3().setFromObject(s).getCenter(new THREE.Vector3()); s.position.sub(c);
+  s.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  const w = new THREE.Group(); w.add(s); arm.add(w); model.updateMatrixWorld(true);
+  const ws = new THREE.Vector3(); arm.getWorldScale(ws); w.scale.setScalar(1 / ws.x);
+  // 세계 기준으로 모델 왼쪽(+X)을 보게 돌린 뒤 팔 기준으로 바꿈
+  const want = new THREE.Quaternion(); model.getWorldQuaternion(want); want.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2));
+  const armQ = new THREE.Quaternion(); arm.getWorldQuaternion(armQ); w.quaternion.copy(armQ.invert().multiply(want));
+  w.position.set(0, 0.14 / ws.x, 0);
 }
 // 화면 쪽은 타입 검사를 끈 파일이라 밖에서는 느슨한 타입으로 씀
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
