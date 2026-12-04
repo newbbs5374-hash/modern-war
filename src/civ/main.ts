@@ -67,6 +67,7 @@ function showStart() {
     <h3>지도 크기</h3><div class="seg">${(Object.keys(MAPS) as MapSize[]).map(k => `<button class="btn ${k === size ? 'on' : ''}" data-s="${k}">${MAPS[k].name}<br><small style="font-weight:400">상대 ${MAPS[k].ais}나라</small></button>`).join('')}</div>
     <h3>난이도</h3><div class="seg">${(Object.keys(DIFFS) as Diff[]).map(k => `<button class="btn ${k === diff ? 'on' : ''}" data-d="${k}">${DIFFS[k].name}</button>`).join('')}</div>
     <button class="btn gold" id="go" style="width:100%;padding:14px;font-size:17px;margin-top:6px">새 게임 시작</button>
+    <a class="btn" href="units.html" target="_top" style="display:block;text-align:center;margin-top:8px;text-decoration:none">🎬 유닛 동작 보기</a>
     <div class="sub" style="margin-top:12px">승리: 정복(다른 나라 수도 모두 차지) · 과학(이주선 발사) · 점수(${MAPS[size].turns}턴 끝)</div>`;
     s.querySelectorAll<HTMLElement>('[data-n]').forEach(b => b.onclick = () => { nat = b.dataset.n!; draw(); });
     s.querySelectorAll<HTMLElement>('[data-s]').forEach(b => b.onclick = () => { size = b.dataset.s as MapSize; draw(); });
